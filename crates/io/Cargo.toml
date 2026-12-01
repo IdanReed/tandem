@@ -1,0 +1,18 @@
+[package]
+name = "habits-io"
+description = "Loop Habit Tracker file formats: Loop .db (schema v26) import/export with upstream migrations, and CSV export"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+habits-domain = { path = "../domain" }
+rusqlite = { version = "0.43.0", default-features = false, features = ["bundled", "backup"] }
+thiserror = "2.0.21"
+zip = { version = "9.9.0", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+tempfile = "3.27.0"
