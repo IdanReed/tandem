@@ -93,7 +93,7 @@ pub struct HistoryChartViewModel {
     /// Row labels, drawn right of the grid: "Sun", "Mon", … from the first weekday.
     pub weekday_labels: Vec<String>,
     /// The same as one letter ("S", "M", …), which upstream uses when the
-    /// chart is under 80 px wide.
+    /// chart is under 80 dp wide.
     pub narrow_weekday_labels: Vec<String>,
     /// Oldest week first.
     pub columns: Vec<HistoryColumn>,

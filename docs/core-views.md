@@ -57,7 +57,7 @@ pub fn menu(habit: &Habit) -> Vec<ShowMenuItem>
 
 Shared by the cards and the widgets.
 
-**`HistoryChartViewModel`** (calendar grid): `weekday_labels` (row labels right of the grid, from the first weekday; `narrow_weekday_labels` when under 80 px wide), `columns: Vec<HistoryColumn { header, cells }>`. One column per week, at least `MIN_HISTORY_COLUMNS` (53) and enough to reach the oldest entry. `header` is a short month name, a year or "". `cells` are rows top to bottom; the last column stops at today. `HistoryCell { day, day_label, square, notes_dot, is_today, edit }`:
+**`HistoryChartViewModel`** (calendar grid): `weekday_labels` (row labels right of the grid, from the first weekday; `narrow_weekday_labels` when the chart is under 80 dp wide, upstream's widget threshold), `columns: Vec<HistoryColumn { header, cells }>`. One column per week, at least `MIN_HISTORY_COLUMNS` (53) and enough to reach the oldest entry. `header` is a short month name, a year or "". `cells` are rows top to bottom; the last column stops at today. `HistoryCell { day, day_label, square, notes_dot, is_today, edit }`:
 
 | `square` | Colour |
 |---|---|
