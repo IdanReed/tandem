@@ -17,7 +17,7 @@ struct HelloView: View {
         }
         .multilineTextAlignment(.center)
         .padding()
-        .task { model.load() }
+        .onAppear { model.load() }
     }
 }
 #endif
