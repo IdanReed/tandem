@@ -1,0 +1,43 @@
+[package]
+name = "habits-ffi"
+description = "BoltFFI bridge over habits-core; an EffectRouter sends Store to a Rust SQLite handler and every other effect to the shell"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+# cdylib: host-side JVM tests / desktop; staticlib: what `boltffi pack`
+# links into the Android .so and the Apple xcframework; lib: Rust tests.
+crate-type = ["cdylib", "staticlib", "lib"]
+
+[[bin]]
+# Foreign type generation (Kotlin/Swift) for the shell-visible types.
+#   cargo run -p habits-ffi --features codegen --bin codegen -- kotlin <out-dir>
+name = "codegen"
+required-features = ["codegen"]
+
+[features]
+# Name is load-bearing: `#[effect(facet_typegen)]` expands to
+# `#[cfg(feature = "facet_typegen")]` in *this* crate.
+facet_typegen = ["crux_core/facet_typegen", "habits-core/facet_typegen"]
+codegen = ["facet_typegen", "dep:facet_generate"]
+
+[dependencies]
+habits-core = { path = "../core" }
+# Exact pins: docs/adr/0002-crux-boltffi-pins.md. `boltffi` must equal the
+# CLI version in nix/boltffi.nix.
+boltffi = "=0.29.3"
+crux_core = "=0.20.0"
+facet = "=0.46.5"
+# Not used directly: pins crux_core's typegen backend so `cargo update`
+# can't move it (crux_core 0.20.0 asks for ^0.19).
+facet_generate = { version = "=0.19.1", optional = true }
+rusqlite = { version = "0.43", features = ["bundled"] }
+serde = { version = "1.0", features = ["derive"] }
+
+[dev-dependencies]
+crux_core = { version = "=0.20.0", features = ["testing"] }
+tempfile = "3.27"
+
+[lints]
+workspace = true
