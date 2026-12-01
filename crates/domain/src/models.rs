@@ -140,6 +140,23 @@ impl WeekdayList {
     pub fn is_empty(self) -> bool {
         !self.0.iter().any(|&d| d)
     }
+
+    /// Upstream `toArray()`.
+    pub fn to_array(self) -> [bool; 7] {
+        self.0
+    }
+}
+
+impl std::fmt::Display for WeekdayList {
+    /// Upstream `toString()`: `{weekdays: [false,true,…]}`.
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let days: Vec<&str> = self
+            .0
+            .iter()
+            .map(|&d| if d { "true" } else { "false" })
+            .collect();
+        write!(f, "{{weekdays: [{}]}}", days.join(","))
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -195,6 +212,16 @@ impl Habit {
     pub fn is_numerical(&self) -> bool {
         self.habit_type == HabitType::Numerical
     }
+
+    pub fn has_reminder(&self) -> bool {
+        self.reminder.is_some()
+    }
+
+    /// Upstream `copyFrom`: every persisted attribute, including the uuid.
+    /// (Upstream's local row `id` is not part of this model.)
+    pub fn copy_from(&mut self, other: &Habit) {
+        self.clone_from(other);
+    }
 }
 
 /// One day's value for a habit. For numerical habits `value` is the amount
@@ -230,6 +257,28 @@ impl Entry {
             value,
             notes: notes.into(),
             completed: false,
+        }
+    }
+
+    /// Upstream `Entry(date, value, notes, completed)`.
+    pub fn full(date: LocalDate, value: i32, notes: impl Into<String>, completed: bool) -> Self {
+        Entry {
+            date,
+            value,
+            notes: notes.into(),
+            completed,
+        }
+    }
+
+    /// Upstream `formattedValue`.
+    pub fn formatted_value(&self) -> String {
+        match self.value {
+            Entry::YES_MANUAL => "YES_MANUAL".to_owned(),
+            Entry::YES_AUTO => "YES_AUTO".to_owned(),
+            Entry::NO => "NO".to_owned(),
+            Entry::SKIP => "SKIP".to_owned(),
+            Entry::UNKNOWN => "UNKNOWN".to_owned(),
+            v => v.to_string(),
         }
     }
 

@@ -34,6 +34,29 @@ impl DayOfWeek {
     pub fn from_days_since_sunday(n: i32) -> DayOfWeek {
         Self::ALL[n.rem_euclid(7) as usize]
     }
+
+    /// Upstream's integer weekday preference (`firstWeekdayInt`, also
+    /// `Calendar.DAY_OF_WEEK`): 1 = Sunday … 7 = Saturday. Upstream indexes
+    /// `DayOfWeek.entries[n - 1]`, so values outside 1..=7 are rejected.
+    pub fn from_calendar_int(n: i32) -> Option<DayOfWeek> {
+        (1..=7).contains(&n).then(|| Self::ALL[(n - 1) as usize])
+    }
+
+    /// Inverse of [`DayOfWeek::from_calendar_int`].
+    pub fn to_calendar_int(self) -> i32 {
+        self as i32 + 1
+    }
+}
+
+/// Upstream `TruncateField`: the bucket a date is truncated to in grouped
+/// views (bar chart, score chart, target card).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum TruncateField {
+    Day,
+    WeekNumber,
+    Month,
+    Quarter,
+    Year,
 }
 
 /// Upstream `getWeekdaySequence`: seven weekdays starting at `first`.
@@ -215,10 +238,30 @@ impl LocalDate {
         LocalDate::from_ymd(self.year(), 1, 1)
     }
 
+    /// Upstream `truncateDate` (EntryList.kt): the first day of the bucket
+    /// containing this date. `first_weekday` only matters for weeks.
+    pub fn truncate(self, field: TruncateField, first_weekday: DayOfWeek) -> LocalDate {
+        match field {
+            TruncateField::Day => self,
+            TruncateField::WeekNumber => self.start_of_week(first_weekday),
+            TruncateField::Month => self.start_of_month(),
+            TruncateField::Quarter => self.start_of_quarter(),
+            TruncateField::Year => self.start_of_year(),
+        }
+    }
+
     /// `YYYY-MM-DD`, as used in CSV exports.
     pub fn to_csv_string(self) -> String {
         let (y, m, d) = self.ymd();
         format!("{y:04}-{m:02}-{d:02}")
+    }
+}
+
+impl std::fmt::Display for LocalDate {
+    /// Upstream `LocalDate.toString()`: `LocalDate(2015-1-25)`.
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let (y, m, d) = self.ymd();
+        write!(f, "LocalDate({y}-{m}-{d})")
     }
 }
 
