@@ -1319,6 +1319,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "habits-parity-data"
+version = "0.1.0"
+dependencies = [
+ "habits-domain",
+ "habits-io",
+ "serde",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
 name = "habits-server"
 version = "0.1.0"
 dependencies = [

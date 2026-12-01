@@ -1,0 +1,23 @@
+[package]
+name = "habits-parity-data"
+description = "T5 visual parity: the deterministic dataset (fixtures/parity) both apps are screenshotted with"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[[bin]]
+name = "parity-data"
+path = "src/main.rs"
+
+[dependencies]
+habits-domain = { path = "../domain", features = ["testing"] }
+habits-io = { path = "../io" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[dev-dependencies]
+tempfile = "3.27.0"
+
+[lints]
+workspace = true
