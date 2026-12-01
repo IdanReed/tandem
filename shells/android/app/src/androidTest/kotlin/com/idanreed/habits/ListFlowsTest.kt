@@ -58,6 +58,17 @@ class ListFlowsTest {
     }
 
     @Test
+    fun opensTheHabitScreenAndComesBack() {
+        compose.createHabit("Meditate")
+        compose.tapHabit("Meditate")
+        // :charts' ShowHabitScreen, with its parity tags.
+        compose.awaitTag("detail.scroll")
+        compose.awaitTag("card.subtitle")
+        scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        compose.awaitTag("habit:Meditate")
+    }
+
+    @Test
     fun longPressTogglesAndShortPressOpensThePopup() {
         compose.createHabit("Meditate")
         // Default: a long press toggles (upstream CheckmarkButtonView).

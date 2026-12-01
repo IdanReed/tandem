@@ -11,6 +11,7 @@ import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
@@ -81,6 +82,12 @@ fun ComposeTestRule.longPress(tag: String) {
 fun ComposeTestRule.longPressHabit(name: String) {
     awaitTag("habit:$name")
     onNodeWithTag("habit:$name").performTouchInput { longClick(Offset(width * 0.15f, centerY)) }
+}
+
+/** A tap on a habit card's name (its centre is on the buttons). */
+fun ComposeTestRule.tapHabit(name: String) {
+    awaitTag("habit:$name")
+    onNodeWithTag("habit:$name").performTouchInput { click(Offset(width * 0.15f, centerY)) }
 }
 
 /** Settings rows are in a lazy list: scroll to the row, then tap it. */
