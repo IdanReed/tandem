@@ -47,7 +47,7 @@ final class FixtureTests: XCTestCase {
             .map { String($0.dropLast(5)) }
             .sorted()
         // 36 B1 + 29 B4 fixtures at the time of writing; new ones are picked up.
-        XCTAssertGreaterThanOrEqual(names.count, 65)
+        XCTAssertGreaterThanOrEqual(names.count, 67)
         var types: [String: Int] = [:]
         for name in names {
             let json = try Repo.fixture(name)

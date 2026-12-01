@@ -96,7 +96,7 @@ Interactive widgets need App Intents, which xtool can't build, so iOS widgets ar
 
 | | Linux, now (`swift-linux-test`) | Needs the SDK (`ios-build`) | Needs a device or a Mac |
 |---|---|---|---|
-| Generated types | every fixture (65) decodes, re-encodes to the same bytes and reads back as the same JSON; S2 wire bytes; every event variant | | |
+| Generated types | every fixture (67) decodes, re-encodes to the same bytes and reads back as the same JSON; S2 wire bytes; every event variant | | |
 | BoltFFI bindings + habits-ffi | linked on x86_64 Linux, driven end to end | aarch64-apple-ios staticlib (bundled SQLite against the iPhoneOS SDK), the hand-built xcframework | simulator slice use |
 | Core, handlers | fakes: dispatch order, resolve/no-resolve, Time, Http status mapping, Auth (PKCE vector, single flight, state/nonce/invalid_grant, http refusal, synchronous Store, revocation), notification plan (fixture, triggers, categories, 64 cap, responses), widget store, deep links, BackgroundSync | | |
 | Real core over FFI | create, toggle, popup with notes, relaunch on the same SQLite file; detail screen; reminder plan from a real habit and a Yes response; widget slot configured and its payload updated; CSV export shared | | |
