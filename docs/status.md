@@ -12,7 +12,7 @@ The orchestrator keeps this file up to date. It's the resume point after compact
 | S4 oracle harness | agent | worktree | in progress | |
 | M1 domain contract | orchestrator | main | done | f383fb8: time, models, EntryList container, recompute signature |
 | M1 A-algo (crates/domain) | agent | worktree | in progress | started early: does not depend on spikes |
-| M1 A-io (crates/io) | agent | merged d43b28f | done | 92 tests; 15/15 csv_export files byte-identical from fixture data. Held: csv_golden.rs (scratchpad/held), commit after A-algo |
+| M1 A-io (crates/io) | agent | merged d43b28f | done | 92 tests; 15/15 csv_export files byte-identical from fixture data. Held: crates/io/tests/pending/csv_golden.rs (not compiled; move to tests/ after A-algo) |
 
 ## Blocked on user
 - Arm the deadman watchdog (the auto-mode classifier blocked the assistant from doing it).
