@@ -8,8 +8,13 @@ license.workspace = true
 [dependencies]
 habits-domain = { path = "../domain" }
 serde = { version = "1", features = ["derive"] }
+# Not used directly: `float_roundtrip` makes serde_json parse floats exactly, so
+# `HabitField::TargetValue` survives the JSON wire format and stores bit for bit
+# (the default fast parser can be off by one ULP, which breaks convergence).
+serde_json = { version = "1", features = ["float_roundtrip"] }
 
 [dev-dependencies]
+proptest = "1.12"
 serde_json = "1"
 
 [lints]
