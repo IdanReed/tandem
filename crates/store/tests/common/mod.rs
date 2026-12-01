@@ -1,0 +1,476 @@
+//! Multi-replica simulation: N devices (each a `DeviceStore` file, an
+//! in-memory `ReplicaState` and an `HlcClock` with its own skew) per account,
+//! one `ServerStore`, random local edits and random sync schedules with
+//! lost requests and lost responses.
+#![allow(dead_code)]
+
+use std::collections::HashSet;
+use std::path::PathBuf;
+
+use habits_domain::{
+    Entry, Frequency, Habit, HabitType, LocalDate, PaletteColor, Reminder, TargetType, WeekdayList,
+};
+use habits_store::{DeviceStore, ServerStore};
+use habits_sync::{
+    API_VERSION, Change, HabitField, Hlc, HlcClock, ReplicaState, SyncRequest, habit_changes,
+    key_between,
+};
+use proptest::prelude::*;
+
+
+/// Chooses one of `n` things (a device, a habit, a slot); shrinks towards 0.
+#[derive(Clone, Copy, Debug)]
+pub struct Pick(pub u32);
+
+impl Pick {
+    pub fn index(self, n: usize) -> usize {
+        self.0 as usize % n
+    }
+}
+
+pub fn pick() -> impl Strategy<Value = Pick> {
+    any::<u32>().prop_map(Pick)
+}
+
+#[derive(Clone, Copy, Debug)]
+pub enum Fate {
+    Delivered,
+    /// The server committed the request but the device never saw the reply.
+    LostResponse,
+    /// The request never reached the server.
+    LostRequest,
+}
+
+#[derive(Clone, Debug)]
+pub enum LocalOp {
+    Create(String, HabitType),
+    Edit(Pick, HabitField),
+    Toggle(Pick, i32, i32),
+    Note(Pick, i32, String),
+    Reorder(Pick, Pick),
+    Archive(Pick, bool),
+    Delete(Pick),
+}
+
+#[derive(Clone, Debug)]
+pub enum Op {
+    Local(Pick, LocalOp),
+    /// Device, fate, outbox batch limit (`None` = everything).
+    Sync(Pick, Fate, Option<usize>),
+    /// App restart: rebuild the device from its database.
+    Reopen(Pick),
+    /// Sign out and back in (only when the outbox is empty).
+    Reset(Pick),
+    Advance(i64),
+    /// The device's wall clock jumps (possibly backwards).
+    Skew(Pick, i64),
+}
+
+fn text() -> impl Strategy<Value = String> {
+    prop_oneof![Just(String::new()), "[a-d]{1,4}", Just("ğüş ✓".to_owned())]
+}
+
+/// Edits a user can make to an existing habit (not order, not delete).
+pub fn edit_field() -> impl Strategy<Value = HabitField> {
+    prop_oneof![
+        text().prop_map(HabitField::Name),
+        text().prop_map(HabitField::Question),
+        text().prop_map(HabitField::Description),
+        text().prop_map(HabitField::Category),
+        (0i32..20).prop_map(|c| HabitField::Color(PaletteColor(c))),
+        (1i32..8, 1i32..8).prop_map(|(n, d)| HabitField::Frequency(Frequency::new(n, d))),
+        prop_oneof![Just(HabitType::YesNo), Just(HabitType::Numerical)]
+            .prop_map(HabitField::HabitType),
+        prop_oneof![Just(TargetType::AtLeast), Just(TargetType::AtMost)]
+            .prop_map(HabitField::TargetType),
+        (-1.0e4f64..1.0e4).prop_map(HabitField::TargetValue),
+        text().prop_map(HabitField::Unit),
+        proptest::option::of((0i32..24, 0i32..60, 1i32..128).prop_map(|(hour, minute, d)| {
+            Reminder {
+                hour,
+                minute,
+                days: WeekdayList::from_packed(d),
+            }
+        }))
+        .prop_map(HabitField::Reminder),
+    ]
+}
+
+fn entry_value() -> impl Strategy<Value = i32> {
+    prop_oneof![
+        Just(Entry::UNKNOWN),
+        Just(Entry::NO),
+        Just(Entry::YES_MANUAL),
+        Just(Entry::SKIP),
+        0i32..50_000,
+    ]
+}
+
+pub fn local_op() -> impl Strategy<Value = LocalOp> {
+    prop_oneof![
+        2 => (text(), prop_oneof![Just(HabitType::YesNo), Just(HabitType::Numerical)])
+            .prop_map(|(n, t)| LocalOp::Create(n, t)),
+        3 => (pick(), edit_field()).prop_map(|(i, f)| LocalOp::Edit(i, f)),
+        4 => (pick(), 0i32..8, entry_value()).prop_map(|(i, d, v)| LocalOp::Toggle(i, d, v)),
+        1 => (pick(), 0i32..8, text()).prop_map(|(i, d, s)| LocalOp::Note(i, d, s)),
+        2 => (pick(), pick()).prop_map(|(i, j)| LocalOp::Reorder(i, j)),
+        1 => (pick(), any::<bool>()).prop_map(|(i, a)| LocalOp::Archive(i, a)),
+        1 => pick().prop_map(LocalOp::Delete),
+    ]
+}
+
+pub fn op() -> impl Strategy<Value = Op> {
+    let fate = prop_oneof![
+        6 => Just(Fate::Delivered),
+        2 => Just(Fate::LostResponse),
+        1 => Just(Fate::LostRequest),
+    ];
+    prop_oneof![
+        10 => (pick(), local_op()).prop_map(|(d, o)| Op::Local(d, o)),
+        5 => (pick(), fate, proptest::option::of(1usize..6))
+            .prop_map(|(d, f, l)| Op::Sync(d, f, l)),
+        1 => pick().prop_map(Op::Reopen),
+        1 => pick().prop_map(Op::Reset),
+        2 => (0i64..5_000).prop_map(Op::Advance),
+        1 => (pick(), -120_000i64..120_000).prop_map(|(d, s)| Op::Skew(d, s)),
+    ]
+}
+
+/// Picks a key for a habit moved between `prev` and `next` (display
+/// neighbours). Concurrent inserts can leave neighbours with equal keys (ties
+/// are broken by uuid), and a habit whose `OrderKey` has not arrived yet has
+/// the empty key; then the move lands just after `prev` (or before `next`).
+pub fn key_for_slot(prev: Option<&str>, next: Option<&str>) -> String {
+    let prev = prev.filter(|k| !k.is_empty());
+    let next = next.filter(|k| !k.is_empty());
+    match (prev, next) {
+        (Some(a), Some(b)) if a < b => key_between(Some(a), Some(b)),
+        (Some(a), _) => key_between(Some(a), None),
+        (None, b) => key_between(None, b),
+    }
+}
+
+pub struct Device {
+    pub account: usize,
+    pub path: PathBuf,
+    pub store: DeviceStore,
+    pub state: ReplicaState,
+    pub clock: HlcClock,
+    pub cursor: u64,
+    pub skew: i64,
+    pub created: u32,
+    pub tag: usize,
+}
+
+impl Device {
+    fn open(account: usize, tag: usize, path: PathBuf, skew: i64) -> Device {
+        let store = DeviceStore::open(&path).unwrap();
+        let snap = store.load().unwrap();
+        Device {
+            account,
+            path,
+            store,
+            state: snap.state,
+            clock: HlcClock::restore(snap.last_hlc),
+            cursor: snap.cursor,
+            skew,
+            created: 0,
+            tag,
+        }
+    }
+}
+
+pub struct Account {
+    pub user_id: i64,
+    /// Every change any of this account's devices wrote.
+    pub log: Vec<Change>,
+    /// JSON of `log`, to check that responses only carry this account's data.
+    pub own: HashSet<String>,
+}
+
+pub struct World {
+    pub dir: tempfile::TempDir,
+    pub server_path: PathBuf,
+    pub server: ServerStore,
+    pub accounts: Vec<Account>,
+    pub devices: Vec<Device>,
+    pub now: i64,
+}
+
+impl World {
+    /// `layout[a]` lists the clock skews of account `a`'s devices.
+    pub fn new(layout: &[Vec<i64>]) -> World {
+        let dir = scratch_dir();
+        let server_path = dir.path().join("server.db");
+        let server = ServerStore::open(&server_path).unwrap();
+        let mut accounts = Vec::new();
+        let mut devices = Vec::new();
+        for (a, skews) in layout.iter().enumerate() {
+            let user = server
+                .upsert_user(&format!("sub-{a}"), &format!("user{a}"), "")
+                .unwrap();
+            accounts.push(Account {
+                user_id: user.id,
+                log: Vec::new(),
+                own: HashSet::new(),
+            });
+            for &skew in skews {
+                let tag = devices.len();
+                let path = dir.path().join(format!("device-{tag}.db"));
+                devices.push(Device::open(a, tag, path, skew));
+            }
+        }
+        World {
+            dir,
+            server_path,
+            server,
+            accounts,
+            devices,
+            now: 1_700_000_000_000,
+        }
+    }
+
+    pub fn run(&mut self, op: &Op) {
+        match op {
+            Op::Local(d, o) => {
+                let d = d.index(self.devices.len());
+                self.local(d, o);
+            }
+            Op::Sync(d, fate, limit) => {
+                let d = d.index(self.devices.len());
+                self.sync(d, *fate, limit.unwrap_or(usize::MAX));
+            }
+            Op::Reopen(d) => {
+                let d = d.index(self.devices.len());
+                self.reopen(d);
+            }
+            Op::Reset(d) => {
+                let d = d.index(self.devices.len());
+                let dev = &mut self.devices[d];
+                if dev.store.outbox(1).unwrap().is_empty() {
+                    let old = dev.store.load().unwrap().node;
+                    dev.store.reset().unwrap();
+                    let snap = dev.store.load().unwrap();
+                    assert_ne!(snap.node, old);
+                    assert_eq!(snap.state, ReplicaState::new());
+                    dev.state = snap.state;
+                    dev.clock = HlcClock::restore(snap.last_hlc);
+                    dev.cursor = 0;
+                }
+            }
+            Op::Advance(ms) => self.now += ms,
+            Op::Skew(d, s) => {
+                let d = d.index(self.devices.len());
+                self.devices[d].skew = *s;
+            }
+        }
+    }
+
+    fn local(&mut self, d: usize, op: &LocalOp) {
+        let now = self.now;
+        let dev = &mut self.devices[d];
+        let live = dev.state.habits();
+        let pick = |i: &Pick| (!live.is_empty()).then(|| &live[i.index(live.len())]);
+        let hlc = dev.clock.tick(now + dev.skew);
+        let field = |habit: &Habit, field: HabitField| Change::Habit {
+            habit: habit.uuid.clone(),
+            field,
+            hlc,
+        };
+        let changes: Vec<Change> = match op {
+            LocalOp::Create(name, habit_type) => {
+                dev.created += 1;
+                let mut h = Habit::new(format!("{:08x}{:024x}", dev.tag, dev.created));
+                h.name = name.clone();
+                h.habit_type = *habit_type;
+                let last = live.last().map(|h| dev.state.habit(&h.uuid).unwrap().order_key.value.clone());
+                let mut out = habit_changes(None, &h, hlc);
+                out.push(field(&h, HabitField::OrderKey(key_for_slot(last.as_deref(), None))));
+                out
+            }
+            LocalOp::Edit(i, f) => pick(i).map(|h| vec![field(h, f.clone())]).unwrap_or_default(),
+            LocalOp::Toggle(i, day, value) => pick(i)
+                .map(|h| {
+                    vec![Change::EntryValue {
+                        habit: h.uuid.clone(),
+                        day: LocalDate(*day),
+                        value: *value,
+                        hlc,
+                    }]
+                })
+                .unwrap_or_default(),
+            LocalOp::Note(i, day, notes) => pick(i)
+                .map(|h| {
+                    vec![Change::EntryNotes {
+                        habit: h.uuid.clone(),
+                        day: LocalDate(*day),
+                        notes: notes.clone(),
+                        hlc,
+                    }]
+                })
+                .unwrap_or_default(),
+            LocalOp::Reorder(i, to) => match pick(i) {
+                None => vec![],
+                Some(h) => {
+                    let mut order: Vec<&Habit> = live.iter().filter(|o| o.uuid != h.uuid).collect();
+                    let slot = to.index(order.len() + 1);
+                    let key = |o: Option<&&Habit>| {
+                        o.map(|o| dev.state.habit(&o.uuid).unwrap().order_key.value.clone())
+                    };
+                    let prev = key(slot.checked_sub(1).and_then(|s| order.get(s)));
+                    let next = key(order.get(slot));
+                    order.insert(slot, h);
+                    vec![field(h, HabitField::OrderKey(key_for_slot(prev.as_deref(), next.as_deref())))]
+                }
+            },
+            LocalOp::Archive(i, a) => pick(i).map(|h| vec![field(h, HabitField::Archived(*a))]).unwrap_or_default(),
+            LocalOp::Delete(i) => pick(i).map(|h| vec![field(h, HabitField::Deleted(true))]).unwrap_or_default(),
+        };
+        if changes.is_empty() {
+            return;
+        }
+        dev.state.apply_all(&changes);
+        dev.store.apply_local(&changes, dev.clock.last()).unwrap();
+        let account = &mut self.accounts[dev.account];
+        for c in &changes {
+            account.own.insert(serde_json::to_string(c).unwrap());
+        }
+        account.log.extend(changes);
+    }
+
+    /// One sync round trip for device `d`.
+    pub fn sync(&mut self, d: usize, fate: Fate, limit: usize) {
+        let now = self.now;
+        let dev = &mut self.devices[d];
+        let account = &self.accounts[dev.account];
+        let batch = dev.store.outbox(limit).unwrap();
+        let req = SyncRequest {
+            api_version: API_VERSION,
+            node: dev.clock.node(),
+            cursor: dev.cursor,
+            changes: batch.iter().map(|(_, c)| c.clone()).collect(),
+        };
+        if let Fate::LostRequest = fate {
+            return;
+        }
+        let resp = self.server.sync(account.user_id, &req).unwrap();
+        for c in &resp.changes {
+            assert!(
+                account.own.contains(&serde_json::to_string(c).unwrap()),
+                "account {} received a change it never wrote: {c:?}",
+                dev.account
+            );
+        }
+        if let Fate::LostResponse = fate {
+            return;
+        }
+        for c in &resp.changes {
+            dev.clock.observe(c.hlc(), now + dev.skew);
+        }
+        dev.state.apply_all(&resp.changes);
+        dev.store
+            .apply_remote(&resp.changes, resp.cursor, dev.clock.last())
+            .unwrap();
+        if let Some((id, _)) = batch.last() {
+            dev.store.ack(*id).unwrap();
+        }
+        dev.cursor = resp.cursor;
+    }
+
+    fn reopen(&mut self, d: usize) {
+        let dev = &mut self.devices[d];
+        // Close the database before reopening the file.
+        dev.store = DeviceStore::open_in_memory().unwrap();
+        let mut reopened = Device::open(dev.account, dev.tag, dev.path.clone(), dev.skew);
+        reopened.created = dev.created;
+        assert_eq!(reopened.state, dev.state, "device {d}: state lost across restart");
+        assert_eq!(reopened.cursor, dev.cursor);
+        assert_eq!(reopened.clock.node(), dev.clock.node());
+        // The restored clock may lag the in-memory one (ticks that wrote
+        // nothing are not persisted) but never re-issues a stamp in use.
+        let next = reopened.clock.clone().tick(i64::MIN);
+        assert!(next > reopened.state.max_hlc(), "restored clock is behind the state");
+        *dev = reopened;
+    }
+
+    /// Every device pushes everything, then every device pulls.
+    pub fn final_round(&mut self) {
+        for _ in 0..2 {
+            for d in 0..self.devices.len() {
+                self.sync(d, Fate::Delivered, usize::MAX);
+            }
+        }
+    }
+
+    /// Server, every device in memory, every device reloaded from disk, a
+    /// fresh full pull and the union of everything written all agree, per
+    /// account.
+    pub fn assert_converged(&self) {
+        for (a, account) in self.accounts.iter().enumerate() {
+            let server = self.server.load_state(account.user_id).unwrap();
+            let mut oracle = ReplicaState::new();
+            oracle.apply_all(&account.log);
+            assert_eq!(server, oracle, "account {a}: server lost or invented writes");
+
+            let full = self
+                .server
+                .sync(
+                    account.user_id,
+                    &SyncRequest {
+                        api_version: API_VERSION,
+                        node: 0,
+                        cursor: 0,
+                        changes: vec![],
+                    },
+                )
+                .unwrap();
+            let mut pulled = ReplicaState::new();
+            pulled.apply_all(&full.changes);
+            assert_eq!(pulled, server, "account {a}: full pull differs from state");
+
+            for (d, dev) in self.devices.iter().enumerate().filter(|(_, d)| d.account == a) {
+                assert_eq!(dev.state, server, "device {d} (memory) diverged");
+                let snap = dev.store.load().unwrap();
+                assert_eq!(snap.state, server, "device {d} (disk) diverged");
+                assert_eq!(snap.outbox_len, 0, "device {d} outbox not drained");
+                assert_eq!(snap.cursor, full.cursor);
+                assert_eq!(dev.state.habits(), server.habits());
+            }
+        }
+        let reopened = ServerStore::open(&self.server_path).unwrap();
+        for account in &self.accounts {
+            assert_eq!(
+                reopened.load_state(account.user_id).unwrap(),
+                self.server.load_state(account.user_id).unwrap(),
+                "server state lost across restart"
+            );
+        }
+    }
+}
+
+/// A temporary directory for real database files, on tmpfs when there is one
+/// (`/dev/shm`, also present in the Nix build sandbox): the simulation
+/// creates thousands of files, and fsync on a real disk would dominate it.
+pub fn scratch_dir() -> tempfile::TempDir {
+    let shm = std::path::Path::new("/dev/shm");
+    if shm.is_dir()
+        && let Ok(dir) = tempfile::tempdir_in(shm)
+    {
+        return dir;
+    }
+    tempfile::tempdir().unwrap()
+}
+
+pub fn skew() -> impl Strategy<Value = i64> {
+    -60_000i64..60_000
+}
+
+/// Total number of local changes written across accounts.
+pub fn total_writes(world: &World) -> usize {
+    world.accounts.iter().map(|a| a.log.len()).sum()
+}
+
+/// Sanity: the simulation exercised the interesting paths at all.
+pub fn hlc_of(c: &Change) -> Hlc {
+    c.hlc()
+}
