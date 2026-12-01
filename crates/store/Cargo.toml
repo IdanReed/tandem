@@ -1,0 +1,15 @@
+[package]
+name = "habits-store"
+description = "SQLite persistence for replicas: DeviceStore (app install) and ServerStore (all users + sync log)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+habits-domain = { path = "../domain" }
+habits-sync = { path = "../sync" }
+rusqlite = { version = "0.43", features = ["bundled"] }
+thiserror = "2"
+
+[lints]
+workspace = true

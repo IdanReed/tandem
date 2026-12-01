@@ -1,0 +1,16 @@
+[package]
+name = "habits-sync"
+description = "Offline-first replication: hybrid logical clocks, per-field LWW registers, fractional order keys, sync API types"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+habits-domain = { path = "../domain" }
+serde = { version = "1", features = ["derive"] }
+
+[dev-dependencies]
+serde_json = "1"
+
+[lints]
+workspace = true
