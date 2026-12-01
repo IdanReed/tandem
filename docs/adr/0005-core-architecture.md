@@ -72,7 +72,7 @@ Model
 
 One shell-facing `Event` enum, grouped per screen, with internal events last and skipped for serde and facet (S2 gotcha 4):
 
-`App` (start, foreground, back, system theme, background sync) · `List` · `Dialog` (answers to the open dialog) · `Edit` · `Detail` · `Settings` · `Account` · `Import` · `Notification` · `Widget` · `Intro` · `Internal(Box<Internal>)`.
+`App` (start, foreground, back, system theme, background sync) · `List` · `Dialog` (answers to the open dialog) · `Edit` · `Detail` · `Settings` (every row by key, account and sync included) · `Import` · `Notification` · `Widget` · `Intro` · `Internal(Box<Internal>)`.
 
 Text input stays in the shell until an action: the edit form sends all its fields with `Save`, dialogs send their text with their button. The core validates and parses (upstream's `toDouble`, `NumberFormat.parse`, `Integer.parseInt` semantics) and reports errors in the view model. Search is the exception, as upstream filters on every keystroke.
 
@@ -96,7 +96,7 @@ trigger (debounce 2 s after an edit │ foreground │ periodic 15 min │ manua
             └─ lost response → nothing acked; the next sync re-sends (the server is idempotent)
 ```
 
-Sign-out (`Account` → confirm) runs `Auth::SignOut` and `Store::Reset`, then reloads the (now empty) replica.
+Sign-out (Settings → Sign out → confirm) runs `Auth::SignOut` and `Store::Reset`, then reloads the (now empty) replica.
 
 ### FFI (`habits-ffi`)
 
