@@ -13,6 +13,7 @@ The orchestrator keeps this file up to date. It's the resume point after compact
 | M2 contract | orchestrator | main | done | fa62cd2 habits-sync implemented (13 tests); store/dashboard signatures; ADR 0004 |
 | M2 B1 core app + ffi | agent | merged | done | 640 Rust tests; T1/T2/T3 green on main; 36 viewmodel fixtures; deviations core-1..9; Time is a core-owned effect (no crux_time) |
 | M2 review (security + sync) | agent | read-only | in progress | fix round, then tag m2 |
+| M3 C3 iOS shell (Linux-verified parts; SwiftUI unbuilt until SDK) | agent | worktree | in progress | |
 | M3 C2 Android detail/charts/widgets | agent | worktree | in progress | :charts + :widgets modules; WidgetDataStore / WidgetActionSink contract |
 | M3 C1 Android infra + list/edit/settings/account | agent | worktree | in progress | detail screen/charts/widgets are C2 (:charts, :widgets modules) |
 | M2 B2 store/server/auth/testkit | agent | merged | done | 474 tests; PROPTEST_CASES=10000 67/67; 8 HTTP scenarios; image 21.8MB; fixed serde_json float round-trip bug in sync |
