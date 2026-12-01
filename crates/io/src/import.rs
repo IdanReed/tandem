@@ -227,17 +227,16 @@ pub fn plan_import(file: &[LoopDbHabit], existing: &[(Habit, EntryList)]) -> Imp
             overlay: HashMap::new(),
         });
     }
-    let mut size = existing.len();
     let mut plan = ImportPlan::default();
     for item in file {
         let uuid = item.habit.uuid.as_str();
         let (change, slot) = match by_uuid.get(uuid) {
             Some(&slot) => (HabitChange::Update(item.habit.clone()), slot),
             None => {
-                let mut habit = item.habit.clone();
-                habit.position = i32::try_from(size).unwrap_or(i32::MAX);
-                size += 1;
+                // HabitList.add: the new habit's position is the list size.
                 let slot = working.len();
+                let mut habit = item.habit.clone();
+                habit.position = i32::try_from(slot).unwrap_or(i32::MAX);
                 working.push(WorkingEntries {
                     base: None,
                     overlay: HashMap::new(),
