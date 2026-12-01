@@ -40,7 +40,7 @@ impl Rng {
 
     /// True with probability `p`.
     pub fn chance(&mut self, p: f64) -> bool {
-        (self.next_u64() >> 11) as f64 / (1u64 << 53) as f64 < p
+        ((self.next_u64() >> 11) as f64 / (1u64 << 53) as f64) < p
     }
 }
 
@@ -121,7 +121,12 @@ fn specs() -> [Spec; HABITS] {
     [
         // Yes/no: every frequency form of the picker.
         reminder(yes_no("Wake up early", 1, 1), 6, 30, EVERY_DAY),
-        reminder(category(yes_no("Meditate", 1, 1), "Health"), 7, 0, EVERY_DAY),
+        reminder(
+            category(yes_no("Meditate", 1, 1), "Health"),
+            7,
+            0,
+            EVERY_DAY,
+        ),
         category(yes_no("Floss", 1, 1), "Health"),
         reminder(yes_no("Water plants", 1, 2), 8, 0, EVERY_DAY),
         yes_no("Call parents", 1, 3),

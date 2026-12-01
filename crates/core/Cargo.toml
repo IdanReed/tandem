@@ -29,6 +29,13 @@ crux_core = { version = "=0.20.0", features = ["testing"] }
 # Tests build their fixtures with upstream's HabitFixtures.
 habits-domain = { path = "../domain", features = ["testing"] }
 insta = { version = "1", features = ["json"] }
+# Benches only (`benches/core.rs` times `DeviceStore::load`); the core itself
+# never depends on the store (ADR 0005).
+habits-store = { path = "../store" }
+
+[[bench]]
+name = "core"
+harness = false
 
 [lints]
 workspace = true

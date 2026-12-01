@@ -1223,6 +1223,7 @@ dependencies = [
  "crux_macros",
  "facet",
  "habits-domain",
+ "habits-store",
  "habits-sync",
  "insta",
  "serde",
