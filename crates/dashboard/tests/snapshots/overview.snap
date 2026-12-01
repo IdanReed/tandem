@@ -1,0 +1,190 @@
+---
+source: crates/dashboard/tests/router.rs
+expression: html
+---
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex">
+<title>Habits</title>
+<link rel="icon" href="/static/favicon.svg?v=[hash]" type="image/svg+xml">
+<link rel="stylesheet" href="/static/app.css?v=[hash]">
+</head>
+<body class="tv " style="">
+<svg class="sprite" aria-hidden="true" focusable="false">
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M4.5 12.5l5 5L19.5 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-auto" viewBox="0 0 24 24"><path d="M4.5 12.5l5 5L19.5 7" fill="none" stroke="currentColor" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4.5 12.5l5 5L19.5 7" fill="none" stroke="var(--card)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-times" viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></symbol>
+<symbol id="i-skip" viewBox="0 0 24 24"><path d="M6 12h12" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></symbol>
+<symbol id="i-back" viewBox="0 0 24 24"><path d="M20 11H7.8l5.6-5.6L12 4l-8 8 8 8 1.4-1.4L7.8 13H20z"/></symbol>
+<symbol id="i-cal" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M5 4h14a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm0 6v9h14v-9zM7 1.5h2V6H7zm8 0h2V6h-2zM7 12h3v3H7zm4.5 0h3v3h-3z"/></symbol>
+<symbol id="i-bell" viewBox="0 0 24 24"><path d="M12 2.5a1.5 1.5 0 0 1 1.5 1.5v.7A6 6 0 0 1 18 10.5v4.8l2 2.2v1H4v-1l2-2.2v-4.8a6 6 0 0 1 4.5-5.8V4A1.5 1.5 0 0 1 12 2.5zM10 19.5h4a2 2 0 0 1-4 0z"/></symbol>
+<symbol id="i-tag" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M3 4.5A1.5 1.5 0 0 1 4.5 3h6.8l9.9 9.9-8.3 8.3L3 11.3zM7.5 6a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z"/></symbol>
+<symbol id="i-up" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm0 4.5L6.5 12h3.8v5.5h3.4V12h3.8z"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm0 15l5.5-5.5h-3.8V6h-3.4v5.5H6.5z"/></symbol>
+</svg>
+<header class="toolbar">
+<div class="titles"><h1>Habits</h1></div>
+</header>
+
+<main class="home">
+<input class="tab-radio" type="radio" name="tab" id="tab0" checked>
+<input class="tab-radio" type="radio" name="tab" id="tab1">
+<nav class="tabs" aria-label="Users">
+<label for="tab0" class="tab" data-i="0">alice</label>
+<label for="tab1" class="tab" data-i="1">bob</label>
+</nav>
+<div class="cols">
+<section class="ucol" data-i="0" aria-label="alice">
+<header class="ucol-head">
+<span class="avatar">A</span>
+<h2>alice</h2>
+<span class="count">5 habits</span>
+<label class="toggle"><input type="checkbox" class="show-archived"><span>Archived (1)</span></label>
+</header>
+<div class="list">
+<div class="list-head" aria-hidden="true"><span></span><span></span><span class="days"><span class="dh" title="Mon, Nov 30, 2026">MON<b>30</b></span><span class="dh" title="Sun, Nov 29, 2026">SUN<b>29</b></span><span class="dh" title="Sat, Nov 28, 2026">SAT<b>28</b></span><span class="dh" title="Fri, Nov 27, 2026">FRI<b>27</b></span><span class="dh" title="Thu, Nov 26, 2026">THU<b>26</b></span><span class="dh" title="Wed, Nov 25, 2026">WED<b>25</b></span><span class="dh" title="Tue, Nov 24, 2026">TUE<b>24</b></span></span></div>
+<a class="row tv" href="/u/alice/h/00000000000000000000000000000001" style="--h-l:#1976d2;--h-d:#64b5f6;">
+<span class="ring-wrap" title="Score 27%"><svg class="ring" width="15" height="15" viewBox="0 0 15 15" aria-hidden="true"><circle class="ring-bg" cx="7.5" cy="7.5" r="6" stroke-width="3"/><circle class="ring-fg" cx="7.5" cy="7.5" r="6" stroke-width="3" pathLength="100" stroke-dasharray="25 100" transform="rotate(-90 7.5 7.5)"/></svg></span>
+<span class="name">Read</span>
+<span class="cells">
+<span class="cell on" title="Mon, Nov 30, 2026: Done"><svg class="ic"><use href="#i-check"/></svg></span>
+<span class="cell on" title="Sun, Nov 29, 2026: Done"><svg class="ic"><use href="#i-check"/></svg></span>
+<span class="cell on" title="Sat, Nov 28, 2026: Done"><svg class="ic"><use href="#i-check"/></svg></span>
+<span class="cell skip" title="Fri, Nov 27, 2026: Skipped"><svg class="ic"><use href="#i-skip"/></svg></span>
+<span class="cell on" title="Thu, Nov 26, 2026: Done"><svg class="ic"><use href="#i-check"/></svg></span>
+<span class="cell on" title="Wed, Nov 25, 2026: Done"><svg class="ic"><use href="#i-check"/></svg></span>
+<span class="cell off" title="Tue, Nov 24, 2026: Not done"><svg class="ic"><use href="#i-times"/></svg></span>
+</span>
+</a>
+<div class="cat">Fitness</div>
+<a class="row tv" href="/u/alice/h/00000000000000000000000000000006" style="--h-l:#e64a19;--h-d:#ffab91;">
+<span class="ring-wrap" title="Score 7%"><svg class="ring" width="15" height="15" viewBox="0 0 15 15" aria-hidden="true"><circle class="ring-bg" cx="7.5" cy="7.5" r="6" stroke-width="3"/><circle class="ring-fg" cx="7.5" cy="7.5" r="6" stroke-width="3" pathLength="100" stroke-dasharray="6.25 100" transform="rotate(-90 7.5 7.5)"/></svg></span>
+<span class="name">Run</span>
+<span class="cells">
+<span class="cell num some" title="Mon, Nov 30, 2026: 0.1 miles"><span class="v">0.1</span><span class="u">miles</span></span>
+<span class="cell num some" title="Sun, Nov 29, 2026: 0.2 miles"><span class="v">0.2</span><span class="u">miles</span></span>
+<span class="cell num skip" title="Sat, Nov 28, 2026: Skipped
+Rain"><svg class="ic"><use href="#i-skip"/></svg><i class="dot"></i></span>
+<span class="cell num some" title="Fri, Nov 27, 2026: 0.3 miles"><span class="v">0.3</span><span class="u">miles</span></span>
+<span class="cell num off" title="Thu, Nov 26, 2026: No entry"><span class="v">0</span><span class="u">miles</span></span>
+<span class="cell num some" title="Wed, Nov 25, 2026: 0.4 miles"><span class="v">0.4</span><span class="u">miles</span></span>
+<span class="cell num off" title="Tue, Nov 24, 2026: No entry"><span class="v">0</span><span class="u">miles</span></span>
+</span>
+</a>
+<a class="row tv" href="/u/alice/h/00000000000000000000000000000007" style="--h-l:#5d4037;--h-d:#bcaaa4;">
+<span class="ring-wrap" title="Score 91%"><svg class="ring" width="15" height="15" viewBox="0 0 15 15" aria-hidden="true"><circle class="ring-bg" cx="7.5" cy="7.5" r="6" stroke-width="3"/><circle class="ring-fg" cx="7.5" cy="7.5" r="6" stroke-width="3" pathLength="100" stroke-dasharray="93.75 100" transform="rotate(-90 7.5 7.5)"/></svg></span>
+<span class="name">Soda</span>
+<span class="cells">
+<span class="cell num on" title="Mon, Nov 30, 2026: 0 cans"><span class="v">0</span><span class="u">cans</span></span>
+<span class="cell num some" title="Sun, Nov 29, 2026: 2 cans"><span class="v">2</span><span class="u">cans</span></span>
+<span class="cell num on" title="Sat, Nov 28, 2026: 1 cans"><span class="v">1</span><span class="u">cans</span></span>
+<span class="cell num on" title="Fri, Nov 27, 2026: 0.5 cans"><span class="v">0.5</span><span class="u">cans</span></span>
+<span class="cell num on" title="Thu, Nov 26, 2026: No entry"><span class="v">0</span><span class="u">cans</span></span>
+<span class="cell num some" title="Wed, Nov 25, 2026: 3 cans"><span class="v">3</span><span class="u">cans</span></span>
+<span class="cell num on" title="Tue, Nov 24, 2026: No entry"><span class="v">0</span><span class="u">cans</span></span>
+</span>
+</a>
+<div class="cat">Mind</div>
+<a class="row tv" href="/u/alice/h/00000000000000000000000000000002" style="--h-l:#f9a825;--h-d:#fff59d;">
+<span class="ring-wrap" title="Score 77%"><svg class="ring" width="15" height="15" viewBox="0 0 15 15" aria-hidden="true"><circle class="ring-bg" cx="7.5" cy="7.5" r="6" stroke-width="3"/><circle class="ring-fg" cx="7.5" cy="7.5" r="6" stroke-width="3" pathLength="100" stroke-dasharray="75 100" transform="rotate(-90 7.5 7.5)"/></svg></span>
+<span class="name">Meditate</span>
+<span class="cells">
+<span class="cell on" title="Mon, Nov 30, 2026: Done"><svg class="ic"><use href="#i-check"/></svg></span>
+<span class="cell on" title="Sun, Nov 29, 2026: Done
+Felt &#60;calm&#62; &#38; rested"><svg class="ic"><use href="#i-check"/></svg><i class="dot"></i></span>
+<span class="cell auto" title="Sat, Nov 28, 2026: Done (auto)"><svg class="ic"><use href="#i-auto"/></svg></span>
+<span class="cell on" title="Fri, Nov 27, 2026: Done"><svg class="ic"><use href="#i-check"/></svg></span>
+<span class="cell auto" title="Thu, Nov 26, 2026: Done (auto)"><svg class="ic"><use href="#i-auto"/></svg></span>
+<span class="cell on" title="Wed, Nov 25, 2026: Done"><svg class="ic"><use href="#i-check"/></svg></span>
+<span class="cell auto" title="Tue, Nov 24, 2026: Done (auto)"><svg class="ic"><use href="#i-auto"/></svg></span>
+</span>
+</a>
+<a class="row tv" href="/u/alice/h/00000000000000000000000000000003" style="--h-l:#00897b;--h-d:#80cbc4;">
+<span class="ring-wrap" title="Score 26%"><svg class="ring" width="15" height="15" viewBox="0 0 15 15" aria-hidden="true"><circle class="ring-bg" cx="7.5" cy="7.5" r="6" stroke-width="3"/><circle class="ring-fg" cx="7.5" cy="7.5" r="6" stroke-width="3" pathLength="100" stroke-dasharray="25 100" transform="rotate(-90 7.5 7.5)"/></svg></span>
+<span class="name">Wake up early</span>
+<span class="cells">
+<span class="cell on" title="Mon, Nov 30, 2026: Done"><svg class="ic"><use href="#i-check"/></svg></span>
+<span class="cell off" title="Sun, Nov 29, 2026: Not done
+Sick"><svg class="ic"><use href="#i-times"/></svg><i class="dot"></i></span>
+<span class="cell auto" title="Sat, Nov 28, 2026: Done (auto)
+Forgot to do it, really"><svg class="ic"><use href="#i-auto"/></svg><i class="dot"></i></span>
+<span class="cell on" title="Fri, Nov 27, 2026: Done"><svg class="ic"><use href="#i-check"/></svg></span>
+<span class="cell on" title="Thu, Nov 26, 2026: Done"><svg class="ic"><use href="#i-check"/></svg></span>
+<span class="cell on" title="Wed, Nov 25, 2026: Done"><svg class="ic"><use href="#i-check"/></svg></span>
+<span class="cell auto" title="Tue, Nov 24, 2026: Done (auto)
+&#34;Vacation&#34;"><svg class="ic"><use href="#i-auto"/></svg><i class="dot"></i></span>
+</span>
+</a>
+<a class="row tv archived" href="/u/alice/h/00000000000000000000000000000004" style="--h-l:#9e9e9e;--h-d:#9e9e9e;">
+<span class="ring-wrap" title="Score 1%"><svg class="ring" width="15" height="15" viewBox="0 0 15 15" aria-hidden="true"><circle class="ring-bg" cx="7.5" cy="7.5" r="6" stroke-width="3"/><circle class="ring-fg" cx="7.5" cy="7.5" r="6" stroke-width="3" pathLength="100" stroke-dasharray="0 100" transform="rotate(-90 7.5 7.5)"/></svg></span>
+<span class="name">Floss</span>
+<span class="cells">
+<span class="cell off" title="Mon, Nov 30, 2026: No entry"><svg class="ic"><use href="#i-times"/></svg></span>
+<span class="cell off" title="Sun, Nov 29, 2026: No entry"><svg class="ic"><use href="#i-times"/></svg></span>
+<span class="cell off" title="Sat, Nov 28, 2026: No entry"><svg class="ic"><use href="#i-times"/></svg></span>
+<span class="cell off" title="Fri, Nov 27, 2026: No entry"><svg class="ic"><use href="#i-times"/></svg></span>
+<span class="cell off" title="Thu, Nov 26, 2026: No entry"><svg class="ic"><use href="#i-times"/></svg></span>
+<span class="cell off" title="Wed, Nov 25, 2026: No entry"><svg class="ic"><use href="#i-times"/></svg></span>
+<span class="cell off" title="Tue, Nov 24, 2026: No entry"><svg class="ic"><use href="#i-times"/></svg></span>
+</span>
+</a>
+</div>
+</section>
+<section class="ucol" data-i="1" aria-label="bob">
+<header class="ucol-head">
+<span class="avatar">B</span>
+<h2>bob</h2>
+<span class="count">3 habits</span>
+</header>
+<div class="list">
+<div class="list-head" aria-hidden="true"><span></span><span></span><span class="days"><span class="dh" title="Mon, Nov 30, 2026">MON<b>30</b></span><span class="dh" title="Sun, Nov 29, 2026">SUN<b>29</b></span><span class="dh" title="Sat, Nov 28, 2026">SAT<b>28</b></span><span class="dh" title="Fri, Nov 27, 2026">FRI<b>27</b></span><span class="dh" title="Thu, Nov 26, 2026">THU<b>26</b></span><span class="dh" title="Wed, Nov 25, 2026">WED<b>25</b></span><span class="dh" title="Tue, Nov 24, 2026">TUE<b>24</b></span></span></div>
+<a class="row tv" href="/u/bob/h/00000000000000000000000000000008" style="--h-l:#e64a19;--h-d:#ffab91;">
+<span class="ring-wrap" title="Score 0%"><svg class="ring" width="15" height="15" viewBox="0 0 15 15" aria-hidden="true"><circle class="ring-bg" cx="7.5" cy="7.5" r="6" stroke-width="3"/><circle class="ring-fg" cx="7.5" cy="7.5" r="6" stroke-width="3" pathLength="100" stroke-dasharray="0 100" transform="rotate(-90 7.5 7.5)"/></svg></span>
+<span class="name">Walk</span>
+<span class="cells">
+<span class="cell num some" title="Mon, Nov 30, 2026: 0.23 steps"><span class="v">0.23</span><span class="u">steps</span></span>
+<span class="cell num off" title="Sun, Nov 29, 2026: No entry"><span class="v">0</span><span class="u">steps</span></span>
+<span class="cell num off" title="Sat, Nov 28, 2026: No entry"><span class="v">0</span><span class="u">steps</span></span>
+<span class="cell num off" title="Fri, Nov 27, 2026: No entry"><span class="v">0</span><span class="u">steps</span></span>
+<span class="cell num off" title="Thu, Nov 26, 2026: No entry"><span class="v">0</span><span class="u">steps</span></span>
+<span class="cell num some" title="Wed, Nov 25, 2026: 0.31 steps"><span class="v">0.31</span><span class="u">steps</span></span>
+<span class="cell num off" title="Tue, Nov 24, 2026: No entry"><span class="v">0</span><span class="u">steps</span></span>
+</span>
+</a>
+<a class="row tv" href="/u/bob/h/00000000000000000000000000000009" style="--h-l:#afb42b;--h-d:#e6ee9c;">
+<span class="ring-wrap" title="Score 41%"><svg class="ring" width="15" height="15" viewBox="0 0 15 15" aria-hidden="true"><circle class="ring-bg" cx="7.5" cy="7.5" r="6" stroke-width="3"/><circle class="ring-fg" cx="7.5" cy="7.5" r="6" stroke-width="3" pathLength="100" stroke-dasharray="43.75 100" transform="rotate(-90 7.5 7.5)"/></svg></span>
+<span class="name">Journal</span>
+<span class="cells">
+<span class="cell on" title="Mon, Nov 30, 2026: Done"><svg class="ic"><use href="#i-check"/></svg></span>
+<span class="cell off" title="Sun, Nov 29, 2026: No entry"><svg class="ic"><use href="#i-times"/></svg></span>
+<span class="cell on" title="Sat, Nov 28, 2026: Done"><svg class="ic"><use href="#i-check"/></svg></span>
+<span class="cell off" title="Fri, Nov 27, 2026: No entry"><svg class="ic"><use href="#i-times"/></svg></span>
+<span class="cell on" title="Thu, Nov 26, 2026: Done"><svg class="ic"><use href="#i-check"/></svg></span>
+<span class="cell off" title="Wed, Nov 25, 2026: No entry"><svg class="ic"><use href="#i-times"/></svg></span>
+<span class="cell on" title="Tue, Nov 24, 2026: Done"><svg class="ic"><use href="#i-check"/></svg></span>
+</span>
+</a>
+<a class="row tv" href="/u/bob/h/0000000000000000000000000000000a" style="--h-l:#388e3c;--h-d:#69f0ae;">
+<span class="ring-wrap" title="Score 0%"><svg class="ring" width="15" height="15" viewBox="0 0 15 15" aria-hidden="true"><circle class="ring-bg" cx="7.5" cy="7.5" r="6" stroke-width="3"/><circle class="ring-fg" cx="7.5" cy="7.5" r="6" stroke-width="3" pathLength="100" stroke-dasharray="0 100" transform="rotate(-90 7.5 7.5)"/></svg></span>
+<span class="name">Stretch</span>
+<span class="cells">
+<span class="cell off" title="Mon, Nov 30, 2026: No entry"><svg class="ic"><use href="#i-times"/></svg></span>
+<span class="cell off" title="Sun, Nov 29, 2026: No entry"><svg class="ic"><use href="#i-times"/></svg></span>
+<span class="cell off" title="Sat, Nov 28, 2026: No entry"><svg class="ic"><use href="#i-times"/></svg></span>
+<span class="cell off" title="Fri, Nov 27, 2026: No entry"><svg class="ic"><use href="#i-times"/></svg></span>
+<span class="cell off" title="Thu, Nov 26, 2026: No entry"><svg class="ic"><use href="#i-times"/></svg></span>
+<span class="cell off" title="Wed, Nov 25, 2026: No entry"><svg class="ic"><use href="#i-times"/></svg></span>
+<span class="cell off" title="Tue, Nov 24, 2026: No entry"><svg class="ic"><use href="#i-times"/></svg></span>
+</span>
+</a>
+</div>
+</section>
+</div>
+</main>
+
+</body>
+</html>
