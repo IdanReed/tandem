@@ -404,6 +404,18 @@ pub fn on_checkmark_picked(
     ])
 }
 
+/// Either popup's callback when only the notes changed (dismissed, or "Done"
+/// on the notes keyboard): the notes alone are written, never the value the
+/// popup opened with (deviation core-10). The value didn't change, so there
+/// is no confetti, as upstream.
+pub fn on_notes_edited(uuid: &str, date: LocalDate, notes: String) -> Cmd {
+    edits::submit(LocalEdit::new(Mutation::SetEntryNotes {
+        habit: uuid.to_owned(),
+        date,
+        notes,
+    }))
+}
+
 /// `ListHabitsScreen.showConfetti`: not at (0, 0), not with animations
 /// disabled. (The system animator scale check is the shell's.)
 fn confetti(color: PaletteColor, x: f32, y: f32, model: &Model) -> Cmd {

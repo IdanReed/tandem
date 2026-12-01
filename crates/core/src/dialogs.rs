@@ -31,24 +31,29 @@ pub fn update(event: DialogEvent, model: &mut Model) -> Cmd {
         ) => {
             let picked = match event {
                 DialogEvent::CheckmarkPicked { choice, notes } => {
-                    let v = match choice {
-                        CheckmarkChoice::Yes => Entry::YES_MANUAL,
-                        CheckmarkChoice::No => Entry::NO,
-                        CheckmarkChoice::Skip => Entry::SKIP,
-                        CheckmarkChoice::Unknown => Entry::UNKNOWN,
-                        CheckmarkChoice::KeepValue => value,
-                    };
-                    Some((v, trimmed(&notes)))
+                    let notes = trimmed(&notes);
+                    match choice {
+                        CheckmarkChoice::Yes => Answer::Value(Entry::YES_MANUAL, notes),
+                        CheckmarkChoice::No => Answer::Value(Entry::NO, notes),
+                        CheckmarkChoice::Skip => Answer::Value(Entry::SKIP, notes),
+                        CheckmarkChoice::Unknown => Answer::Value(Entry::UNKNOWN, notes),
+                        // "Done" on the notes keyboard: upstream saves the
+                        // value the popup opened with, i.e. only the notes.
+                        CheckmarkChoice::KeepValue => Answer::Notes(notes),
+                    }
                 }
                 // onDismiss: changed notes are saved with the original value.
                 DialogEvent::Dismissed { notes: Some(notes) } if trimmed(&notes) != original => {
-                    Some((value, trimmed(&notes)))
+                    Answer::Notes(trimmed(&notes))
                 }
-                _ => None,
+                _ => Answer::Nothing,
             };
             match picked {
-                Some((v, n)) => list::on_checkmark_picked(&habit, date, value, v, n, origin, model),
-                None => Command::done(),
+                Answer::Value(v, n) => {
+                    list::on_checkmark_picked(&habit, date, value, v, n, origin, model)
+                }
+                Answer::Notes(n) => list::on_notes_edited(&habit, date, n),
+                Answer::Nothing => Command::done(),
             }
         }
         (
@@ -63,32 +68,36 @@ pub fn update(event: DialogEvent, model: &mut Model) -> Cmd {
         ) => {
             let picked = match event {
                 DialogEvent::NumberSaved { text, notes } => {
-                    Some((parse_number(&text, value), trimmed(&notes)))
+                    Answer::Value(parse_number(&text, value), trimmed(&notes))
                 }
                 // The skip and unknown buttons type SKIP/1000 or UNKNOWN/1000
                 // into the field (DecimalFormat "#.###") and save.
-                DialogEvent::NumberSkipped { notes } => Some((
+                DialogEvent::NumberSkipped { notes } => Answer::Value(
                     parse_number(
                         &format::decimal_format(f64::from(Entry::SKIP) / 1000.0, 3),
                         value,
                     ),
                     trimmed(&notes),
-                )),
-                DialogEvent::NumberUnknown { notes } => Some((
+                ),
+                DialogEvent::NumberUnknown { notes } => Answer::Value(
                     parse_number(
                         &format::decimal_format(f64::from(Entry::UNKNOWN) / 1000.0, 3),
                         value,
                     ),
                     trimmed(&notes),
-                )),
+                ),
+                // onDismiss: changed notes are saved with the original value.
                 DialogEvent::Dismissed { notes: Some(notes) } if trimmed(&notes) != original => {
-                    Some((value, trimmed(&notes)))
+                    Answer::Notes(trimmed(&notes))
                 }
-                _ => None,
+                _ => Answer::Nothing,
             };
             match picked {
-                Some((v, n)) => list::on_number_picked(&habit, date, value, v, n, origin, model),
-                None => Command::done(),
+                Answer::Value(v, n) => {
+                    list::on_number_picked(&habit, date, value, v, n, origin, model)
+                }
+                Answer::Notes(n) => list::on_notes_edited(&habit, date, n),
+                Answer::Nothing => Command::done(),
             }
         }
 
@@ -248,6 +257,17 @@ pub fn update(event: DialogEvent, model: &mut Model) -> Cmd {
         // Anything else (a dismissal, a stale answer) just closes the dialog.
         _ => Command::done(),
     }
+}
+
+/// How a checkmark or number popup was closed.
+enum Answer<V> {
+    /// A value was picked or typed (with the notes as edited).
+    Value(V, String),
+    /// Only the notes changed. Upstream re-saves the value the popup opened
+    /// with; here only the notes are written, so a value another device set
+    /// while the popup was open isn't reverted (deviation core-10).
+    Notes(String),
+    Nothing,
 }
 
 /// Kotlin `trim()`, owned.

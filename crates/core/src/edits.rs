@@ -46,7 +46,9 @@ pub fn apply(edit: LocalEdit, model: &mut Model) -> Cmd {
     for mutation in &edit.mutations {
         mutation_changes(mutation, model, hlc, uuid_hlc, &mut set);
         match mutation {
-            Mutation::SetEntry { habit, .. } => cancels.push(habit.clone()),
+            Mutation::SetEntry { habit, .. } | Mutation::SetEntryNotes { habit, .. } => {
+                cancels.push(habit.clone());
+            }
             Mutation::Delete { habits } => cancels.extend(habits.iter().cloned()),
             _ => {}
         }
@@ -176,7 +178,12 @@ fn mutation_changes(
             notes,
         } => {
             if live(habit).is_some() {
-                set.extend(entry_changes(state, habit, *date, *value, notes, hlc));
+                set.extend(entry_changes(state, habit, *date, Some(*value), notes, hlc));
+            }
+        }
+        Mutation::SetEntryNotes { habit, date, notes } => {
+            if live(habit).is_some() {
+                set.extend(entry_changes(state, habit, *date, None, notes, hlc));
             }
         }
         Mutation::CreateHabit { habit } => {
@@ -190,9 +197,13 @@ fn mutation_changes(
                 set.push(field(&uuid, HabitField::OrderKey(key), hlc));
             }
         }
-        Mutation::EditHabit { habit } => {
+        Mutation::EditHabit { habit, baseline } => {
             if let Some(old) = live(&habit.uuid) {
-                set.extend(habit_changes(Some(old), habit, hlc));
+                let new = match baseline {
+                    Some(baseline) => rebase(old, baseline, habit),
+                    None => (**habit).clone(),
+                };
+                set.extend(habit_changes(Some(old), &new, hlc));
             }
         }
         Mutation::SetArchived { habits, archived } => {
@@ -262,14 +273,47 @@ fn mutation_changes(
     }
 }
 
+/// `live` with the fields where `edited` differs from `baseline` (what the
+/// user changed in the form) taken from `edited`. Every other field keeps its
+/// live value, which another device may have changed since the form opened.
+/// The fields are `habit_changes`' (the replicated ones).
+fn rebase(live: &Habit, baseline: &Habit, edited: &Habit) -> Habit {
+    let mut out = live.clone();
+    macro_rules! changed {
+        ($($field:ident),*) => {
+            $(
+                if edited.$field != baseline.$field {
+                    out.$field = edited.$field.clone();
+                }
+            )*
+        };
+    }
+    changed!(
+        name,
+        question,
+        description,
+        category,
+        color,
+        frequency,
+        habit_type,
+        target_type,
+        target_value,
+        unit,
+        archived,
+        reminder
+    );
+    out
+}
+
 /// Upstream `entries.add(Entry(date, value, notes))`: the registers that
 /// differ. A day without any entry gets its value written even when it is
-/// UNKNOWN, as upstream stores explicit UNKNOWN rows.
+/// UNKNOWN, as upstream stores explicit UNKNOWN rows. With no `value`, only
+/// the notes are written (a notes-only edit leaves the value register alone).
 fn entry_changes(
     state: &ReplicaState,
     habit: &str,
     day: LocalDate,
-    value: i32,
+    value: Option<i32>,
     notes: &str,
     hlc: Hlc,
 ) -> Vec<Change> {
@@ -280,7 +324,9 @@ fn entry_changes(
         }
         _ => (habits_domain::Entry::UNKNOWN, "", false),
     };
-    if !exists || old_value != value {
+    if let Some(value) = value
+        && (!exists || old_value != value)
+    {
         out.push(Change::EntryValue {
             habit: habit.to_owned(),
             day,
@@ -346,7 +392,7 @@ fn import_changes(
         order.sort_by(|a, b| (&a.1, &a.0).cmp(&(&b.1, &b.0)));
     }
     for ((uuid, day), (value, notes)) in entries {
-        set.extend(entry_changes(state, &uuid, day, value, &notes, hlc));
+        set.extend(entry_changes(state, &uuid, day, Some(value), &notes, hlc));
     }
 }
 

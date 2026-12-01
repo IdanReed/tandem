@@ -200,6 +200,10 @@ pub struct EditForm {
     pub form_id: u32,
     /// The habit being edited; `None` when creating.
     pub habit: Option<String>,
+    /// The edited habit as the form opened it. Saving writes only the fields
+    /// the user changed from it, so another device's edits to the other
+    /// fields while the form was open survive.
+    pub baseline: Option<Box<Habit>>,
     pub habit_type: HabitType,
     pub color: PaletteColor,
     pub freq_num: i32,
@@ -304,13 +308,28 @@ pub enum Mutation {
         value: i32,
         notes: String,
     },
+    /// A popup closed with only its notes changed (dismissed, or "Done" on
+    /// the notes keyboard): upstream `CreateRepetitionCommand` with the value
+    /// the popup opened with. Only the notes register is written, so a value
+    /// another device set while the popup was open survives (deviation
+    /// core-10).
+    SetEntryNotes {
+        habit: String,
+        date: LocalDate,
+        notes: String,
+    },
     /// Upstream `CreateHabitCommand`; the uuid is assigned when stamped.
     CreateHabit {
         habit: Box<Habit>,
     },
-    /// Upstream `EditHabitCommand`: every field of `habit` (by uuid).
+    /// Upstream `EditHabitCommand`: the fields of `habit` (by uuid). With a
+    /// `baseline` (the habit as the edit form opened it), only the fields
+    /// where `habit` differs from it are applied to the live habit, so a
+    /// field the user left alone keeps any value another device set since;
+    /// without one, every field.
     EditHabit {
         habit: Box<Habit>,
+        baseline: Option<Box<Habit>>,
     },
     SetArchived {
         habits: Vec<String>,

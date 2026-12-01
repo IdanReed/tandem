@@ -11,10 +11,12 @@ use habits_sync::{Change, HabitField, Hlc, ReplicaState, SyncRequest, SyncRespon
 
 use super::harness::{DAY_MS, Shell, json_response, status_response};
 use crate::effects::{AuthOperation, AuthResult, AuthSession, PlatformOperation};
-use crate::event::{AppEvent, DialogEvent, Event, ListEvent, SettingKey, SettingsEvent};
+use crate::event::{
+    AppEvent, CheckmarkChoice, DialogEvent, EditEvent, Event, ListEvent, SettingKey, SettingsEvent,
+};
 use crate::model::{LocalEdit, Mutation, Pending};
 use crate::sync::{BACKOFF_MS, BATCH_LIMIT, DEBOUNCE_MS, TokenResponse};
-use crate::view_model::SyncStateVm;
+use crate::view_model::{DialogVm, SyncStateVm, TextFieldVm};
 
 const SERVER: &str = "https://habits.svc.idanreed.com";
 const TOKEN_ENDPOINT: &str = "https://auth.idanreed.com/application/o/token/";
@@ -737,4 +739,194 @@ fn signing_in_waits_for_the_sign_out_to_finish() {
     serve(&mut shell, &mut server);
     assert_eq!(shell.view().sync.state, SyncStateVm::Idle);
     assert!(server.state.habits().is_empty());
+}
+
+// ── concurrent edits on two devices ──
+
+/// Long-press the habit, then "Edit".
+fn open_edit(shell: &mut Shell, uuid: &str) {
+    shell.send(Event::List(ListEvent::HabitLongPressed {
+        uuid: uuid.to_owned(),
+    }));
+    shell.send(Event::List(ListEvent::EditSelected));
+    assert!(shell.view().edit.is_some());
+}
+
+/// The edit form's Save with the texts it shows, except those given: what a
+/// shell sends when the user only retyped those fields.
+fn save_form(shell: &mut Shell, name: Option<&str>, unit: Option<&str>) {
+    let form = shell.view().edit.expect("the edit form is open");
+    let text = |f: Option<TextFieldVm>| f.map(|f| f.text).unwrap_or_default();
+    shell.send(Event::Edit(EditEvent::Save {
+        name: name.map_or(form.name.text, str::to_owned),
+        question: form.question.text,
+        notes: form.notes.text,
+        category: form.category.text,
+        unit: unit.map_or_else(|| text(form.unit), str::to_owned),
+        target: text(form.target),
+    }));
+    assert!(shell.view().edit.is_none(), "saved");
+}
+
+/// Push `from`'s edits, then pull them on `to`.
+fn sync_to(from: &mut Shell, to: &mut Shell, server: &mut FakeServer) {
+    from.send(Event::App(AppEvent::SyncRequested));
+    serve(from, server);
+    to.send(Event::App(AppEvent::SyncRequested));
+    serve(to, server);
+}
+
+#[test]
+fn saving_the_edit_form_keeps_remote_changes_to_untouched_fields() {
+    let mut a = signed_in(1);
+    let mut b = signed_in(2);
+    let mut server = FakeServer::new(a.now_ms);
+    serve(&mut a, &mut server);
+    serve(&mut b, &mut server);
+    a.send(Event::List(ListEvent::CreateHabit));
+    a.send(Event::Dialog(DialogEvent::HabitTypePicked {
+        numerical: true,
+    }));
+    a.send(Event::Edit(EditEvent::Save {
+        name: "Run".to_owned(),
+        question: String::new(),
+        notes: String::new(),
+        category: String::new(),
+        unit: "miles".to_owned(),
+        target: "2".to_owned(),
+    }));
+    let uuid = a.uuid_of("Run");
+    sync_to(&mut a, &mut b, &mut server);
+
+    // A opens the edit form.
+    open_edit(&mut a, &uuid);
+    // Meanwhile B changes the unit and the colour, and A pulls that.
+    b.now_ms += 60_000;
+    open_edit(&mut b, &uuid);
+    b.send(Event::Edit(EditEvent::PickColor));
+    b.send(Event::Dialog(DialogEvent::ColorPicked { color: 3 }));
+    save_form(&mut b, None, Some("km"));
+    sync_to(&mut b, &mut a, &mut server);
+    assert_eq!(a.habit(&uuid).unit, "km");
+    assert_eq!(a.habit(&uuid).color, PaletteColor(3));
+
+    // A's form still shows the old unit and colour; only the name changes.
+    a.now_ms += 60_000;
+    save_form(&mut a, Some("Jog"), None);
+    let habit = a.habit(&uuid);
+    assert_eq!(habit.name, "Jog");
+    assert_eq!(habit.unit, "km");
+    assert_eq!(habit.color, PaletteColor(3));
+
+    sync_to(&mut a, &mut b, &mut server);
+    assert_eq!(b.habit(&uuid), a.habit(&uuid));
+    assert_eq!(a.model.replica.state, b.model.replica.state);
+}
+
+#[test]
+fn closing_a_popup_with_new_notes_keeps_a_remote_value() {
+    let mut a = signed_in(1);
+    let mut b = signed_in(2);
+    let mut server = FakeServer::new(a.now_ms);
+    serve(&mut a, &mut server);
+    serve(&mut b, &mut server);
+    let uuid = create(&mut a, "Read");
+    sync_to(&mut a, &mut b, &mut server);
+    let today = a.today();
+    // Dismissed with new notes, and "Done" on the notes keyboard.
+    let answers = [
+        DialogEvent::Dismissed {
+            notes: Some(" tired ".to_owned()),
+        },
+        DialogEvent::CheckmarkPicked {
+            choice: CheckmarkChoice::KeepValue,
+            notes: "tired".to_owned(),
+        },
+    ];
+    for (i, answer) in answers.into_iter().enumerate() {
+        let date = today.minus(i as i32);
+        // A opens the checkmark popup (a short tap: short toggle is off).
+        a.send(Event::List(ListEvent::CellTapped {
+            uuid: uuid.clone(),
+            date: date.0,
+            x: 0.0,
+            y: 0.0,
+        }));
+        assert!(matches!(a.view().dialog, Some(DialogVm::Checkmark { .. })));
+        // Meanwhile B checks the day off, and A pulls that.
+        b.now_ms += 60_000;
+        edit(
+            &mut b,
+            Mutation::SetEntry {
+                habit: uuid.clone(),
+                date,
+                value: Entry::YES_MANUAL,
+                notes: String::new(),
+            },
+        );
+        sync_to(&mut b, &mut a, &mut server);
+        assert_eq!(a.original(&uuid, date).value, Entry::YES_MANUAL);
+
+        // A only types a note.
+        a.now_ms += 60_000;
+        a.send(Event::Dialog(answer));
+        assert!(a.view().dialog.is_none());
+        let entry = a.original(&uuid, date);
+        assert_eq!(entry.value, Entry::YES_MANUAL, "{date:?}");
+        assert_eq!(entry.notes, "tired");
+
+        sync_to(&mut a, &mut b, &mut server);
+        assert_eq!(b.original(&uuid, date), a.original(&uuid, date));
+    }
+    assert_eq!(a.model.replica.state, b.model.replica.state);
+}
+
+#[test]
+fn dismissing_the_number_popup_with_new_notes_keeps_a_remote_value() {
+    let mut a = signed_in(1);
+    let mut b = signed_in(2);
+    let mut server = FakeServer::new(a.now_ms);
+    serve(&mut a, &mut server);
+    serve(&mut b, &mut server);
+    let mut habit = habits_domain::Habit::new("");
+    habit.name = "Run".to_owned();
+    habit.habit_type = habits_domain::HabitType::Numerical;
+    edit(
+        &mut a,
+        Mutation::CreateHabit {
+            habit: Box::new(habit),
+        },
+    );
+    let uuid = a.uuid_of("Run");
+    sync_to(&mut a, &mut b, &mut server);
+    let today = a.today();
+    a.send(Event::List(ListEvent::CellTapped {
+        uuid: uuid.clone(),
+        date: today.0,
+        x: 0.0,
+        y: 0.0,
+    }));
+    assert!(matches!(a.view().dialog, Some(DialogVm::Number { .. })));
+    // Meanwhile B enters an amount, and A pulls that.
+    b.now_ms += 60_000;
+    edit(
+        &mut b,
+        Mutation::SetEntry {
+            habit: uuid.clone(),
+            date: today,
+            value: 5_000,
+            notes: String::new(),
+        },
+    );
+    sync_to(&mut b, &mut a, &mut server);
+    // A only types a note, then dismisses the popup.
+    a.now_ms += 60_000;
+    a.send(Event::Dialog(DialogEvent::Dismissed {
+        notes: Some("hilly".to_owned()),
+    }));
+    let entry = a.original(&uuid, today);
+    assert_eq!(entry.value, 5_000);
+    assert_eq!(entry.notes, "hilly");
+    sync_to(&mut a, &mut b, &mut server);
+    assert_eq!(a.model.replica.state, b.model.replica.state);
 }

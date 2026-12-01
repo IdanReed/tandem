@@ -263,6 +263,7 @@ fn edit_habit_command_test_execute() {
         &mut shell,
         Mutation::EditHabit {
             habit: Box::new(modified.habit),
+            baseline: None,
         },
     );
     assert_eq!(shell.habit(&uuid).name, "modified");

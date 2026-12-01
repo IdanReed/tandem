@@ -22,6 +22,7 @@ pub fn open_new(numerical: bool, model: &mut Model) {
     model.edit = Some(EditForm {
         form_id: model.next_form_id,
         habit: None,
+        baseline: None,
         habit_type: if numerical {
             HabitType::Numerical
         } else {
@@ -70,6 +71,7 @@ pub fn open_existing(uuid: &str, model: &mut Model) {
         target: format::java_double_to_string(habit.target_value),
         name_error: None,
         target_error: None,
+        baseline: Some(Box::new(habit)),
     });
     push_edit_route(model);
 }
@@ -167,10 +169,15 @@ fn save(
         return Command::done();
     }
 
+    // The form's fields over the habit as the form opened it: the fields the
+    // user didn't touch equal the baseline, so they aren't written (the live
+    // habit may have newer values from another device by now).
     let original = form.habit.as_deref().and_then(|u| model.cache.habit(u));
-    let mut habit = original
-        .cloned()
-        .unwrap_or_else(|| Habit::new(String::new()));
+    let mut habit = match (&form.baseline, original) {
+        (Some(baseline), Some(_)) => (**baseline).clone(),
+        (None, Some(live)) => live.clone(),
+        (_, None) => Habit::new(String::new()),
+    };
     habit.name = trim(&name).to_owned();
     habit.question = trim(&question).to_owned();
     habit.description = trim(&notes).to_owned();
@@ -192,6 +199,7 @@ fn save(
     let edit = if original.is_some() {
         LocalEdit::new(Mutation::EditHabit {
             habit: Box::new(habit),
+            baseline: form.baseline.clone(),
         })
         .with_message(strings::toast_habits_changed(1))
     } else {
