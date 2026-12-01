@@ -67,7 +67,9 @@ class FixtureScreenshotTest(private val case: String) {
         @JvmStatic
         @ParameterizedRobolectricTestRunner.Parameters(name = "{0}")
         fun cases(): List<Array<Any>> {
-            val fixtures = FixtureJson.fixtures("app", "list", "edit", "settings", "dialog", "intro", "about", "sync")
+            // The sync status sits at the bottom of Settings: the sync__ fixtures
+            // are rendered on a tall screen (TallFixtureScreenshotTest).
+            val fixtures = FixtureJson.fixtures("app", "list", "edit", "settings", "dialog", "intro", "about")
             val themed =
                 listOf(
                     "app__list@dark",
@@ -132,7 +134,7 @@ internal fun themeOf(variant: String?): ThemeVm =
  */
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [36], qualifiers = "w411dp-h1500dp-420dpi", application = ScreenshotApp::class)
+@Config(sdk = [36], qualifiers = "w411dp-h2600dp-420dpi", application = ScreenshotApp::class)
 class TallFixtureScreenshotTest(private val case: String) {
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
 

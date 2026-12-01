@@ -160,7 +160,11 @@ fun SyncStatus(sync: SyncVm, modifier: Modifier = Modifier) {
                     modifier = Modifier.testTag("sync-pending"),
                 )
             }
-            sync.error?.let { Text(it, color = Material.errorRed, fontSize = 14.sp, modifier = Modifier.testTag("sync-error")) }
+            sync.error?.let {
+                // Offline is a notice; only a failed round is shown as an error.
+                val color = if (sync.state == SyncStateVm.ERROR) Material.errorRed else colors.secondaryText
+                Text(it, color = color, fontSize = 14.sp, modifier = Modifier.testTag("sync-error"))
+            }
         }
     }
 }
