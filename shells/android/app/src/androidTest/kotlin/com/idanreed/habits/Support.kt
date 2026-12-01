@@ -2,6 +2,8 @@ package com.idanreed.habits
 
 import android.content.Context
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
@@ -43,12 +45,23 @@ fun uuidOf(name: String): String =
 
 const val TIMEOUT = 15_000L
 
+/**
+ * The nodes matching [matcher], or null while no Compose activity is resumed
+ * (another activity, such as the sign-in browser, is on top).
+ */
+fun ComposeTestRule.nodes(matcher: SemanticsMatcher): List<SemanticsNode>? =
+    try {
+        onAllNodes(matcher).fetchSemanticsNodes()
+    } catch (e: IllegalStateException) {
+        null
+    }
+
 fun ComposeTestRule.awaitTag(tag: String, timeout: Long = TIMEOUT) {
-    waitUntil(timeout) { onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().isNotEmpty() }
+    waitUntil(timeout) { nodes(hasTestTag(tag))?.isNotEmpty() == true }
 }
 
 fun ComposeTestRule.awaitNoTag(tag: String, timeout: Long = TIMEOUT) {
-    waitUntil(timeout) { onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().isEmpty() }
+    waitUntil(timeout) { nodes(hasTestTag(tag))?.isEmpty() == true }
 }
 
 fun ComposeTestRule.awaitCondition(timeout: Long = TIMEOUT, condition: () -> Boolean) = waitUntil(timeout, condition)
@@ -86,9 +99,7 @@ fun ComposeTestRule.type(tag: String, text: String) {
 fun ComposeTestRule.awaitCell(habit: String, daysAgo: Int, description: String) {
     val tag = "cell:$habit:$daysAgo"
     waitUntil(TIMEOUT) {
-        onAllNodes(hasTestTag(tag) and hasContentDescription(description, substring = false))
-            .fetchSemanticsNodes()
-            .isNotEmpty()
+        nodes(hasTestTag(tag) and hasContentDescription(description, substring = false))?.isNotEmpty() == true
     }
 }
 
