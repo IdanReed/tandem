@@ -38,6 +38,22 @@ crates/ffi/src/
 
 Types come from `cargo run -p habits-ffi --features codegen --bin codegen -- <kotlin|swift> <dir>`; the BoltFFI bindings from `boltffi pack` in `crates/ffi` (S2 report). facet_generate doesn't escape Swift keywords, so no shell-visible variant or field may be named like one once camel-cased (`Import`, `Switch`, `default`, …): `codegen swift` lists any it finds and fails.
 
+### Building the library
+
+`boltffi pack android` builds the Android `.so` itself. Anything else that links `habits-ffi` against BoltFFI's generated bindings (the iOS staticlib, the Swift tests on Linux) must build it the way `boltffi build` does, because the bindings call the exports of BoltFFI's *binding expansion* (`boltffi_init_class_habits_ffi_core_ffi_new`), and a plain `cargo build` of the crate exports older names (`boltffi_core_ffi_new`) that link no shell:
+
+```sh
+BOLTFFI_BINDING_EXPANSION=1 \
+BOLTFFI_BINDING_EXPANSION_ROOT="$PWD/crates/ffi" \
+BOLTFFI_BINDING_EXPANSION_SOURCE="$PWD/crates/ffi/src/lib.rs" \
+BOLTFFI_BINDING_EXPANSION_SURFACE=native \
+BOLTFFI_BINDING_METADATA_FEATURES="" \
+cargo rustc -p habits-ffi --lib --crate-type staticlib --target <triple> [--release] \
+  -- --cfg boltffi_binding_expansion
+```
+
+Build only the staticlib: the crate's cdylib would need the target's own linker (Apple's, for iOS). `ffi_staticlib` in `nix/ios.nix` is this command.
+
 ### Effects the shell performs
 
 | Effect | Operation | Answer with |
