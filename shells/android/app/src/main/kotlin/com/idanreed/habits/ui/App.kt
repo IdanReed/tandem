@@ -35,9 +35,8 @@ fun AppContent(vm: ViewModel, onEvent: (Event) -> Unit, openUrl: (String) -> Uni
                 return@Box
             }
             val list = @Composable { ListScreen(vm.list, onEvent) }
-            // WIDGETCONFIG belongs to :widgets' configure activity, which
-            // runs over us: keep drawing the route below it.
-            when (vm.stack.lastOrNull { it != RouteVm.WIDGETCONFIG } ?: RouteVm.LIST) {
+            // `widget_config` isn't a route: :widgets' configure activity draws it.
+            when (vm.stack.lastOrNull() ?: RouteVm.LIST) {
                 RouteVm.LIST -> list()
                 // :charts; the history editor is its dialog, and the core's
                 // popups (DialogHost below) stack above it.
@@ -48,7 +47,6 @@ fun AppContent(vm: ViewModel, onEvent: (Event) -> Unit, openUrl: (String) -> Uni
                 RouteVm.SETTINGS -> vm.settings?.let { SettingsScreen(it, vm.sync, onEvent) } ?: list()
                 RouteVm.INTRO -> vm.intro?.let { IntroScreen(it, onEvent) } ?: list()
                 RouteVm.ABOUT -> vm.about?.let { AboutScreen(it, onEvent, openUrl) } ?: list()
-                RouteVm.WIDGETCONFIG -> list()
             }
             vm.dialog?.let { DialogHost(it, onEvent) }
         }

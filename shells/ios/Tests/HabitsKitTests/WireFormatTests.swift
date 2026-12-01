@@ -75,6 +75,7 @@ final class WireFormatTests: XCTestCase {
             (.notification(.dismissed(habit: "h")), #"{"Notification":{"Dismissed":{"habit":"h"}}}"#),
             (.widget(.configure(widgetId: 1011, kind: .target)), #"{"Widget":{"Configure":{"widget_id":1011,"kind":"Target"}}}"#),
             (.widget(.picked(widgetId: 1001, habits: ["a", "b"])), #"{"Widget":{"Picked":{"widget_id":1001,"habits":["a","b"]}}}"#),
+            (.widget(.configureCancelled(widgetId: 1001)), #"{"Widget":{"ConfigureCancelled":{"widget_id":1001}}}"#),
             (.widget(.refresh), #"{"Widget":"Refresh"}"#),
             (.intro(.done), #"{"Intro":"Done"}"#),
         ]

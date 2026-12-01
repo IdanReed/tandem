@@ -36,9 +36,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.idanreed.habits.shared.AppEvent
 import com.idanreed.habits.shared.Event
-import com.idanreed.habits.shared.RouteVm
 import com.idanreed.habits.shared.ThemeVm
 import com.idanreed.habits.shared.WidgetEvent
 import com.idanreed.habits.shared.WidgetPickerViewModel
@@ -81,13 +79,10 @@ class WidgetConfigureActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
-        // Cancelled: close the picker the core opened (it is the top route).
+        // Cancelled: close the picker the core opened for this widget.
         val sink = HabitWidgets.sink
-        if (isFinishing && !picked && sink != null) {
-            val vm = sink.viewModel
-            if (vm.widgetConfig?.widgetId == widgetId && vm.stack.lastOrNull() == RouteVm.WIDGETCONFIG && vm.dialog == null) {
-                sink.send(Event.App(AppEvent.Back))
-            }
+        if (isFinishing && !picked && sink != null && widgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
+            sink.send(Event.Widget(WidgetEvent.ConfigureCancelled(widgetId)))
         }
         super.onDestroy()
     }

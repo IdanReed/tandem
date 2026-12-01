@@ -73,7 +73,7 @@ SwiftUI (HabitsApp, HabitsUI) ──Event──▶ Core (HabitsKit) ──bincod
 
 ### Screens
 
-Navigation follows `ViewModel.stack`: the list is the root, Detail, Settings and About are pushed; Edit, the intro and the widget picker are modal (an iOS adaptation of upstream's activities). A pop, a swipe-down or a Cancel sends `AppEvent.back`, which the core resolves (dialog, history editor, then screen).
+Navigation follows `ViewModel.stack`: the list is the root, Detail, Settings and About are pushed; Edit and the intro are modal (an iOS adaptation of upstream's activities). A pop, a swipe-down or a Cancel sends `AppEvent.back`, which the core resolves (dialog, history editor, then screen). The widget picker is `ViewModel.widgetConfig`, not a route: a sheet over everything, whose Cancel or swipe-down sends `WidgetEvent.configureCancelled`.
 
 | Screen | From | Notes |
 |---|---|---|

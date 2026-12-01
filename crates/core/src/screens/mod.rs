@@ -33,7 +33,6 @@ pub fn view(model: &Model) -> ViewModel {
                 Route::Settings => RouteVm::Settings,
                 Route::Intro => RouteVm::Intro,
                 Route::About => RouteVm::About,
-                Route::WidgetConfig { .. } => RouteVm::WidgetConfig,
             })
             .collect()
     };
@@ -62,13 +61,10 @@ pub fn view(model: &Model) -> ViewModel {
             .then(|| settings::view(model)),
         intro: model.nav.contains(&Route::Intro).then(intro::view),
         about: model.nav.contains(&Route::About).then(|| about_view(model)),
-        widget_config: model.nav.iter().find_map(|r| match r {
-            Route::WidgetConfig { widget_id, kind } => Some(WidgetConfigVm {
-                widget_id: *widget_id,
-                kind: *kind,
-                picker: crate::widgets::picker(*kind, model),
-            }),
-            _ => None,
+        widget_config: model.widget_config.map(|c| WidgetConfigVm {
+            widget_id: c.widget_id,
+            kind: c.kind,
+            picker: crate::widgets::picker(c.kind, model),
         }),
         dialog: model.dialog.as_ref().map(|d| dialog_view(d, model)),
         sync: sync::view(model),

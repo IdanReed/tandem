@@ -195,6 +195,9 @@ fn widgets_are_configured_and_pushed_after_edits() {
     let config = shell.view().widget_config.expect("the habit picker");
     assert_eq!(config.widget_id, 7);
     assert_eq!(config.picker.items[0].uuid, uuid);
+    // Not a screen of the app: the navigation stays as it was.
+    assert_eq!(shell.view().stack, vec![crate::view_model::RouteVm::List]);
+    assert!(shell.view().back_exits_app);
     shell.send(Event::Widget(WidgetEvent::Picked {
         widget_id: 7,
         habits: vec![uuid.clone()],
@@ -237,6 +240,47 @@ fn widgets_are_configured_and_pushed_after_edits() {
     assert!(matches!(widgets[0].view, WidgetViewModel::Error { .. }));
     // Removing the widget forgets it.
     shell.send(Event::Widget(WidgetEvent::Removed { widget_id: 7 }));
+    assert!(shell.model.prefs.widgets().is_empty());
+}
+
+#[test]
+fn the_widget_picker_is_beside_the_app_screens() {
+    let mut fixtures = HabitFixtures::default();
+    let habit = fixtures.create_empty_habit();
+    let mut shell = shell(&habit);
+    let uuid = habit.habit.uuid.clone();
+    // The app is on the habit screen when a widget is placed.
+    shell.send(Event::List(crate::event::ListEvent::HabitClicked {
+        uuid: uuid.clone(),
+    }));
+    shell.send(Event::Widget(WidgetEvent::Configure {
+        widget_id: 3,
+        kind: WidgetKind::History,
+    }));
+    let detail = vec![
+        crate::view_model::RouteVm::List,
+        crate::view_model::RouteVm::Detail,
+    ];
+    assert_eq!(shell.view().stack, detail);
+    // The app's back acts on the app, not on the picker.
+    shell.send(Event::App(crate::event::AppEvent::Back));
+    assert_eq!(shell.view().stack, vec![crate::view_model::RouteVm::List]);
+    assert_eq!(shell.view().widget_config.map(|c| c.widget_id), Some(3));
+    // A pick or a cancel for another widget changes nothing.
+    shell.send(Event::Widget(WidgetEvent::Picked {
+        widget_id: 4,
+        habits: vec![uuid.clone()],
+    }));
+    shell.send(Event::Widget(WidgetEvent::ConfigureCancelled {
+        widget_id: 4,
+    }));
+    assert!(shell.model.prefs.widgets().is_empty());
+    assert!(shell.view().widget_config.is_some());
+    // Cancelling closes it without configuring anything.
+    shell.send(Event::Widget(WidgetEvent::ConfigureCancelled {
+        widget_id: 3,
+    }));
+    assert!(shell.view().widget_config.is_none());
     assert!(shell.model.prefs.widgets().is_empty());
 }
 

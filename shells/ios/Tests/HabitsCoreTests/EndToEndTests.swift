@@ -160,7 +160,8 @@ final class EndToEndTests: XCTestCase {
 
         // Tapping an unconfigured slot opens the app's picker for it.
         shell.send(DeepLink.configureWidget(widgetId: slot.widgetId, kind: slot.kind).event)
-        XCTAssertTrue(shell.wait { $0.stack.last == .widgetConfig })
+        XCTAssertTrue(shell.wait { $0.widgetConfig != nil })
+        XCTAssertEqual(shell.view.stack, [.list], "the picker isn't a screen of the app")
         let picker = try XCTUnwrap(shell.view.widgetConfig)
         XCTAssertEqual(picker.widgetId, slot.widgetId)
         XCTAssertEqual(picker.picker.items.map(\.uuid), [row.uuid])

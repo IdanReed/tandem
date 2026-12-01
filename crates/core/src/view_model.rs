@@ -31,7 +31,9 @@ pub struct ViewModel {
     pub settings: Option<SettingsVm>,
     pub intro: Option<IntroVm>,
     pub about: Option<AboutVm>,
-    /// The habit picker of a widget being placed.
+    /// The habit picker of a widget being placed. Independent of `stack`:
+    /// it is drawn by the launcher's configure step (Android's configure
+    /// activity, an iOS sheet), over whatever the app shows.
     pub widget_config: Option<WidgetConfigVm>,
     pub dialog: Option<DialogVm>,
     pub sync: SyncVm,
@@ -46,11 +48,10 @@ pub enum RouteVm {
     Settings,
     Intro,
     About,
-    WidgetConfig,
 }
 
 /// Configuring a placed widget: pick its habit(s), then send
-/// `WidgetEvent::Picked { widget_id, .. }`.
+/// `WidgetEvent::Picked { widget_id, .. }`, or `ConfigureCancelled`.
 #[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 pub struct WidgetConfigVm {
     pub widget_id: i32,

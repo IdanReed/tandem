@@ -22,7 +22,6 @@ import androidx.glance.appwidget.ExperimentalGlanceRemoteViewsApi
 import androidx.glance.appwidget.GlanceRemoteViews
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
-import com.idanreed.habits.shared.AppEvent
 import com.idanreed.habits.shared.Event
 import com.idanreed.habits.shared.WidgetEvent
 import com.idanreed.habits.shared.WidgetKind
@@ -182,11 +181,11 @@ class WidgetBehaviourTest {
     }
 
     @Test
-    fun cancelling_closes_the_picker_route() {
+    fun cancelling_closes_the_picker() {
         val scenario = configure(23)
         scenario.onActivity { it.finish() }
         scenario.close()
-        assertEquals(Event.App(AppEvent.Back), sink.events.last())
+        assertEquals(Event.Widget(WidgetEvent.ConfigureCancelled(23)), sink.events.last())
         assertEquals(Activity.RESULT_CANCELED, scenario.result.resultCode)
     }
 }

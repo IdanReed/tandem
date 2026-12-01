@@ -33,9 +33,11 @@ struct HabitsApp: App {
 }
 
 /// Draws the last route of `ViewModel.stack`: the list at the root, detail,
-/// settings and about pushed; edit, the intro and the widget picker as
-/// modal screens (iOS presents forms and onboarding modally). Popping or
-/// swiping a modal away sends `AppEvent.back`, as Android's back does.
+/// settings and about pushed; edit and the intro as modal screens (iOS
+/// presents forms and onboarding modally). Popping or swiping a modal away
+/// sends `AppEvent.back`, as Android's back does. The widget picker
+/// (`ViewModel.widgetConfig`, not a route) is a sheet over all of it;
+/// closing it sends `WidgetEvent.configureCancelled`.
 struct RootView: View {
     @ObservedObject var model: AppModel
     @ObservedObject var core: Core
@@ -60,10 +62,20 @@ struct RootView: View {
             set: { shown in if !shown && vm.stack.last == route { core.update(.app(.back)) } })
     }
 
+    private var widgetConfigPresented: Binding<Bool> {
+        Binding(
+            get: { vm.widgetConfig != nil },
+            set: { shown in
+                if !shown, let config = vm.widgetConfig {
+                    core.update(.widget(.configureCancelled(widgetId: config.widgetId)))
+                }
+            })
+    }
+
     /// The dialog belongs to the topmost modal screen.
     private var dialogHost: DialogHost {
+        if vm.widgetConfig != nil { return .widgetConfig }
         if vm.stack.last == .edit { return .edit }
-        if vm.stack.last == .widgetConfig { return .widgetConfig }
         if vm.historyEditor != nil { return .historyEditor }
         return .root
     }
@@ -83,7 +95,7 @@ struct RootView: View {
                     .themed(vm.theme)
             }
         }
-        .sheet(isPresented: presented(.widgetConfig)) {
+        .sheet(isPresented: widgetConfigPresented) {
             if let config = vm.widgetConfig {
                 WidgetConfigScreen(core: core, config: config).themed(vm.theme)
             }

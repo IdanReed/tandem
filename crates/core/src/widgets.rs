@@ -10,7 +10,7 @@ use crate::cmd::{self, Cmd};
 use crate::edits;
 use crate::effects::{NotifyOperation, WidgetData, WidgetsOperation};
 use crate::event::WidgetEvent;
-use crate::model::{LocalEdit, Model, Mutation, Route};
+use crate::model::{LocalEdit, Model, Mutation, Route, WidgetConfiguring};
 use crate::prefs::WidgetConfig;
 use crate::screens::list;
 use crate::views::actions::{self, EntryAction};
@@ -35,23 +35,26 @@ pub fn update(event: WidgetEvent, model: &mut Model) -> Cmd {
             Command::done()
         }
         WidgetEvent::Configure { widget_id, kind } => {
-            model
-                .nav
-                .retain(|r| !matches!(r, Route::WidgetConfig { .. }));
-            model.nav.push(Route::WidgetConfig { widget_id, kind });
+            // A newer placement replaces a picker left open.
+            model.widget_config = Some(WidgetConfiguring { widget_id, kind });
+            Command::done()
+        }
+        WidgetEvent::ConfigureCancelled { widget_id } => {
+            if model
+                .widget_config
+                .is_some_and(|c| c.widget_id == widget_id)
+            {
+                model.widget_config = None;
+            }
             Command::done()
         }
         WidgetEvent::Picked { widget_id, habits } => {
-            let kind = model.nav.iter().find_map(|r| match r {
-                Route::WidgetConfig { widget_id: w, kind } if *w == widget_id => Some(*kind),
-                _ => None,
-            });
-            model
-                .nav
-                .retain(|r| !matches!(r, Route::WidgetConfig { .. }));
-            let Some(kind) = kind else {
+            let Some(WidgetConfiguring { kind, .. }) =
+                model.widget_config.filter(|c| c.widget_id == widget_id)
+            else {
                 return Command::done();
             };
+            model.widget_config = None;
             let mut widgets = model.prefs.widgets();
             widgets.retain(|w| w.widget_id != widget_id);
             widgets.push(WidgetConfig {

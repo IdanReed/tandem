@@ -165,18 +165,20 @@ fn compute(state: &ReplicaState, habit: &Habit, clock: Clock) -> HabitData {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Route {
     List,
-    Detail {
-        uuid: String,
-    },
+    Detail { uuid: String },
     Edit,
     Settings,
     Intro,
     About,
-    /// The habit picker of a newly placed widget.
-    WidgetConfig {
-        widget_id: i32,
-        kind: crate::views::widgets::WidgetKind,
-    },
+}
+
+/// A placed widget whose habits are being picked. Not a route: the picker
+/// belongs to the launcher's configure step (Android's configure activity,
+/// an iOS sheet), which runs beside the app's own screens.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct WidgetConfiguring {
+    pub widget_id: i32,
+    pub kind: crate::views::widgets::WidgetKind,
 }
 
 /// The list screen's own state (upstream adapter + menu behaviour).
@@ -530,6 +532,8 @@ pub struct Model {
     pub dialog: Option<Dialog>,
     /// The detail screen's history editor is open.
     pub history_editor: bool,
+    /// The widget whose habit picker is open, if any.
+    pub widget_config: Option<WidgetConfiguring>,
     /// The temporary copy of a file being imported.
     pub import_path: Option<String>,
     pub account: AccountState,
@@ -558,6 +562,7 @@ impl Default for Model {
             next_form_id: 0,
             dialog: None,
             history_editor: false,
+            widget_config: None,
             import_path: None,
             account: AccountState::default(),
             sync: SyncState::default(),

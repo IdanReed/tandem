@@ -1,7 +1,6 @@
 package com.idanreed.habits.widgets
 
 import com.idanreed.habits.shared.Event
-import com.idanreed.habits.shared.RouteVm
 import com.idanreed.habits.shared.ViewModel
 import com.idanreed.habits.shared.WidgetConfigVm
 import com.idanreed.habits.shared.WidgetKind
@@ -16,12 +15,8 @@ class FakeSink(override var viewModel: ViewModel = Fixtures.load("app__list")) :
         events += event
     }
 
-    /** The core's state after `Configure { widgetId, kind }`: the picker route on top. */
+    /** The core's state after `Configure { widgetId, kind }`: the picker is open. */
     fun configuring(widgetId: Int, kind: WidgetKind, picker: WidgetPickerViewModel) {
-        viewModel =
-            viewModel.copy(
-                stack = listOf(RouteVm.LIST, RouteVm.WIDGETCONFIG),
-                widgetConfig = WidgetConfigVm(widgetId, kind, picker),
-            )
+        viewModel = viewModel.copy(widgetConfig = WidgetConfigVm(widgetId, kind, picker))
     }
 }

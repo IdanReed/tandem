@@ -218,7 +218,9 @@ struct WidgetConfigScreen: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button { core.update(.app(.back)) } label: { Image(systemName: "xmark") }
+                    Button { core.update(.widget(.configureCancelled(widgetId: config.widgetId))) } label: {
+                        Image(systemName: "xmark")
+                    }
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button { save() } label: { Image(systemName: "checkmark") }

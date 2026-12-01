@@ -70,7 +70,7 @@ Build only the staticlib: the crate's cdylib would need the target's own linker 
 | | `Show { notification }` / `Cancel { habit }` | nothing; post or remove the habit's notification. Its buttons send `NotificationEvent::{Yes, No, Enter, Snooze}`, a tap `Opened`, a swipe `Dismissed`. A value typed into the notification itself (iOS's text-input Enter) is `EnterValue { habit, date, text }`: the core saves it as the number popup's Save would (trimmed, the day's notes kept) and cancels the notification, without opening a screen. Android's Enter opens the popup, as upstream (no `RemoteInput`). |
 | `Platform` | `PickFile` | nothing now; copy the picked file somewhere readable and send `ImportEvent::FilePicked { path }` (`None` if cancelled) |
 | | `ShareFile`, `OpenUrl`, `ShowMessage`, `Confetti`, `Haptic`, `OpenNotificationSettings` | nothing; just do it. Skip confetti when the system's animator scale is 0 (upstream). |
-| `Widgets` | `Update { widgets }` | nothing; redraw each placed widget from its `WidgetViewModel`. A newly placed widget sends `WidgetEvent::Configure { widget_id, kind }`; the core shows `ViewModel.widget_config`; the pick comes back as `WidgetEvent::Picked`. Taps send the `WidgetTap` event for the widget's `day`. |
+| `Widgets` | `Update { widgets }` | nothing; redraw each placed widget from its `WidgetViewModel`. A newly placed widget sends `WidgetEvent::Configure { widget_id, kind }`; the core sets `ViewModel.widget_config` (not a route: the launcher's configure step draws it over whatever the app shows); the pick comes back as `WidgetEvent::Picked`, a cancel as `ConfigureCancelled`. Taps send the `WidgetTap` event for the widget's `day`. |
 
 `Store` and `Io` never reach the shell.
 

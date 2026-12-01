@@ -400,15 +400,22 @@ pub enum WidgetEvent {
     OpenHabit {
         habit: String,
     },
-    /// A widget was placed: show the habit picker for it.
+    /// A widget was placed: show the habit picker for it
+    /// (`ViewModel.widget_config`).
     Configure {
         widget_id: i32,
         kind: WidgetKind,
     },
-    /// The habits picked for a widget (one, or several for a stack).
+    /// The habits picked for a widget (one, or several for a stack); closes
+    /// the picker.
     Picked {
         widget_id: i32,
         habits: Vec<String>,
+    },
+    /// The picker was closed without a pick (the configure activity's back,
+    /// the sheet swiped away).
+    ConfigureCancelled {
+        widget_id: i32,
     },
     Removed {
         widget_id: i32,

@@ -102,11 +102,11 @@ What reaches the sink:
 | Widget deleted | `WidgetEvent.Removed(widgetId)` |
 | Configure activity opened | `WidgetEvent.Configure(widgetId, kind)` |
 | Habit(s) picked | `WidgetEvent.Picked(widgetId, habits)` |
-| Picker cancelled (back / outside) | `AppEvent.Back`, if the picker is still the core's top route |
+| Picker cancelled (back / outside) | `WidgetEvent.ConfigureCancelled(widgetId)` |
 
 The configure activity shows `viewModel.widgetConfig` once its `widgetId` matches. A tap picks one habit, as upstream; a long press starts a multi-selection with an OK button, which makes a stack.
 
-`Configure` pushes `RouteVm.WIDGETCONFIG` onto the core's one navigation stack, and `Picked` or `Back` pops it. That route belongs to `WidgetConfigureActivity`: if `MainActivity` is alive meanwhile, it should keep drawing the route below it (and not treat `WIDGETCONFIG` as a screen of its own).
+`Configure` opens `ViewModel.widget_config`, and `Picked` or `ConfigureCancelled` (for the same widget id) closes it. It is not a route on the core's navigation stack: `WidgetConfigureActivity` draws it over the launcher while `MainActivity`, if alive, keeps drawing its own screens, and the app's back never closes the picker.
 
 ### 3. `WidgetDataStore`
 
