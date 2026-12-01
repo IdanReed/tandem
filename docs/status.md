@@ -14,6 +14,7 @@ The orchestrator keeps this file up to date. It's the resume point after compact
 | M2 B1 core app + ffi | agent | merged | done | 640 Rust tests; T1/T2/T3 green on main; 36 viewmodel fixtures; deviations core-1..9; Time is a core-owned effect (no crux_time) |
 | M2 review (security + sync) | agent | read-only | done | 4 findings: stale sync response leaks across accounts; the edit form clobbers remote edits; popup notes-dismiss re-asserts a stale value; worker panic hangs effects. Clean: JWT/JWKS, isolation, XSS, server txn |
 | F2 M2 review fixes (core/ffi) | agent | merged | done | RoundTag on all 6 sync continuations (+2 extra holes: late token refresh, sign-in during sign-out); edit form diffs vs baseline; SetEntryNotes; worker catch_unwind (Store → error state, Io keeps serving); 11 regression tests fail-before/pass-after |
+| H1 M4 hardening backlog (a–e) | agent | worktree | in progress | server-epoch re-upload, docs, ID tokens, dashboard clipping, plain logs |
 | M3 C3 iOS shell (Linux-verified parts; SwiftUI unbuilt until SDK) | agent | worktree | in progress | |
 | M3 C2 Android detail/charts/widgets | agent | worktree | in progress | :charts + :widgets modules; WidgetDataStore / WidgetActionSink contract |
 | M3 C1 Android infra + list/edit/settings/account | agent | worktree | in progress | detail screen/charts/widgets are C2 (:charts, :widgets modules) |
