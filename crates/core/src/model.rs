@@ -377,7 +377,8 @@ pub enum Pending {
         selected: Vec<String>,
     },
     AutoBackup,
-    Sync,
+    /// Start this round (dropped if it is no longer the running one).
+    Sync(RoundTag),
     /// Reminders are planned from the current wall-clock time.
     Reschedule,
     /// Snooze a reminder for `minutes`, or until the next `at` (hour, minute).
@@ -394,6 +395,12 @@ pub struct AccountState {
     pub loaded: bool,
     pub session: Option<AuthSession>,
     pub signing_in: bool,
+    /// Between sign-out and the wiped replica's reload: no sign-in may start,
+    /// or the old replica's outbox could be pushed to the new account.
+    pub signing_out: bool,
+    /// Bumped whenever the session changes hands (sign-in, sign-out, expiry,
+    /// load); a token refresh keeps it. Sync rounds carry it in their tag.
+    pub epoch: u64,
 }
 
 /// Why the last sync didn't complete.
@@ -407,9 +414,24 @@ pub enum SyncProblem {
     SessionExpired,
 }
 
+/// Which sync round a reply belongs to. Every step of a round (time, token
+/// refresh, outbox read, POST, `ApplyRemote`, `Ack`) carries its round's tag,
+/// and a reply is acted on only while that round is still the running one
+/// for the same account. A round can end before its replies come back
+/// (sign-out, expiry, a failure); a late reply must not merge into, persist
+/// to, or end the next round, least of all another account's.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct RoundTag {
+    /// Unique for the core's lifetime (`Model::sync_rounds`).
+    pub round: u64,
+    /// `AccountState::epoch` when the round started.
+    pub account: u64,
+}
+
 /// A sync round in progress (ADR 0004 device flow).
 #[derive(Clone, Debug, PartialEq)]
 pub struct SyncRound {
+    pub tag: RoundTag,
     /// The outbox batch being pushed.
     pub batch: Vec<(i64, habits_sync::Change)>,
     /// A 401 already led to a refresh and retry in this round.
@@ -488,6 +510,9 @@ pub struct Model {
     pub import_path: Option<String>,
     pub account: AccountState,
     pub sync: SyncState,
+    /// Sync rounds started so far. Never reset (sign-out resets `sync`), so a
+    /// round id is never reused while a reply to an older round may be out.
+    pub sync_rounds: u64,
     pub timers: Timers,
 }
 
@@ -512,6 +537,7 @@ impl Default for Model {
             import_path: None,
             account: AccountState::default(),
             sync: SyncState::default(),
+            sync_rounds: 0,
             timers: Timers::default(),
         }
     }

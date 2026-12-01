@@ -9,7 +9,7 @@ use facet::Facet;
 use serde::{Deserialize, Serialize};
 
 use crate::effects::{AuthResult, IoResult, StoreResult, TimeResult};
-use crate::model::Pending;
+use crate::model::{Pending, RoundTag};
 use crate::sync::{HttpOutcome, TokenResponse};
 use crate::views::show::ShowMenuAction;
 use crate::views::widgets::WidgetKind;
@@ -434,11 +434,12 @@ pub enum Internal {
     SessionStored(AuthResult),
     SignedOut(AuthResult),
     ResetDone(StoreResult),
-    OutboxRead(StoreResult),
-    SyncResponse(HttpOutcome<habits_sync::SyncResponse>),
-    RemoteApplied(StoreResult),
-    Acked(StoreResult),
-    TokenRefreshed(HttpOutcome<TokenResponse>),
+    // Sync round steps, tagged with their round (stale ones are dropped).
+    OutboxRead(RoundTag, StoreResult),
+    SyncResponse(RoundTag, HttpOutcome<habits_sync::SyncResponse>),
+    RemoteApplied(RoundTag, StoreResult),
+    Acked(RoundTag, StoreResult),
+    TokenRefreshed(RoundTag, HttpOutcome<TokenResponse>),
     Imported(IoResult),
     ImportFileDeleted(IoResult),
     Exported(IoResult),

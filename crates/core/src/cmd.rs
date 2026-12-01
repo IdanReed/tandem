@@ -12,7 +12,10 @@ use crate::model::{Model, Pending};
 
 pub type Cmd = Command<Effect, Event>;
 
-pub fn store(op: StoreOperation, then: fn(StoreResult) -> Internal) -> Cmd {
+pub fn store(
+    op: StoreOperation,
+    then: impl FnOnce(StoreResult) -> Internal + Send + 'static,
+) -> Cmd {
     Command::request_from_shell(op).then_send(move |r| Event::internal(then(r)))
 }
 

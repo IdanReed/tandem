@@ -93,11 +93,11 @@ pub fn internal(event: Internal, model: &mut Model) -> Cmd {
         Internal::SessionStored(_) => Command::done(),
         Internal::SignedOut(_) => sync::on_signed_out(model),
         Internal::ResetDone(r) => reloaded(r, model),
-        Internal::OutboxRead(r) => sync::on_outbox(r, model),
-        Internal::SyncResponse(r) => sync::on_response(r, model),
-        Internal::RemoteApplied(r) => sync::on_remote_applied(r, model),
-        Internal::Acked(r) => sync::on_acked(r, model),
-        Internal::TokenRefreshed(r) => sync::on_token_refreshed(r, model),
+        Internal::OutboxRead(tag, r) => sync::on_outbox(tag, r, model),
+        Internal::SyncResponse(tag, r) => sync::on_response(tag, r, model),
+        Internal::RemoteApplied(tag, r) => sync::on_remote_applied(tag, r, model),
+        Internal::Acked(tag, r) => sync::on_acked(tag, r, model),
+        Internal::TokenRefreshed(tag, r) => sync::on_token_refreshed(tag, r, model),
         Internal::Imported(r) => io_flows::on_imported(r, model),
         Internal::ImportFileDeleted(_) => Command::done(),
         Internal::Exported(r) => io_flows::on_exported(r, model),
@@ -113,6 +113,8 @@ fn loaded(result: StoreResult, model: &mut Model) -> Cmd {
 /// After sign-out's `Store::Reset`: the (empty) replica replaces the old one.
 fn reloaded(result: StoreResult, model: &mut Model) -> Cmd {
     let problem = apply_snapshot(result, model);
+    // The old account's data is gone: a sign-in may start now.
+    model.account.signing_out = false;
     model.cache.rebuild(&model.replica.state, model.clock());
     Command::all([problem, resumed(model)])
 }
@@ -214,7 +216,7 @@ fn on_now(time: TimeResult, pending: Pending, model: &mut Model) -> Cmd {
         Pending::ExportDb => io_flows::export_db(model),
         Pending::ExportCsv { selected } => io_flows::export_csv(selected, model),
         Pending::AutoBackup => io_flows::auto_backup(model),
-        Pending::Sync => sync::start_round(model),
+        Pending::Sync(tag) => sync::start_round(tag, model),
         Pending::Reschedule => {
             reminders::prune_snoozes(model);
             reminders::schedule_all(model)

@@ -562,3 +562,179 @@ fn last_synced_label_on_another_day() {
     shell.resolve_http(|_| HttpResult::Err(HttpError::Timeout));
     assert_eq!(shell.view().sync.label, "Last synced 2015-01-25 12:00 PM");
 }
+
+// ── stale continuations (a round that ended before its replies came back) ──
+
+/// A habit only the previous account's server knows.
+const FOREIGN: &str = "f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0";
+
+/// A response from the previous account's server.
+fn foreign_response(now_ms: i64) -> SyncResponse {
+    SyncResponse {
+        cursor: 7,
+        changes: vec![Change::Habit {
+            habit: FOREIGN.to_owned(),
+            field: HabitField::Name("Theirs".to_owned()),
+            hlc: Hlc {
+                wall_ms: now_ms,
+                counter: 0,
+                node: 7,
+            },
+        }],
+    }
+}
+
+/// Settings → Sign out → confirm.
+fn sign_out(shell: &mut Shell) {
+    shell.send(Event::Settings(SettingsEvent::Tapped {
+        key: SettingKey::SignOut,
+    }));
+    shell.send(Event::Dialog(DialogEvent::Confirmed));
+}
+
+/// Settings → Sign in, as someone else.
+fn sign_in_as_other(shell: &mut Shell) {
+    let mut other = session(shell.now_ms + 3_600_000);
+    other.access_token = "access-b".to_owned();
+    other.refresh_token = "refresh-b".to_owned();
+    other.username = "someone".to_owned();
+    other.email = "someone@example.com".to_owned();
+    shell.sign_in_result = AuthResult::Session {
+        session: Some(other),
+    };
+    shell.send(Event::Settings(SettingsEvent::Tapped {
+        key: SettingKey::SignIn,
+    }));
+}
+
+/// Nothing of the previous account's response reached the replica or the
+/// device store since `writes` Store operations had been issued.
+fn assert_not_merged(shell: &Shell, writes: usize) {
+    assert!(
+        shell.model.replica.state.habit(FOREIGN).is_none(),
+        "merged into the replica"
+    );
+    assert!(shell.model.cache.habit(FOREIGN).is_none());
+    assert_eq!(shell.model.replica.cursor, 0);
+    assert!(
+        shell.store_log[writes..].is_empty(),
+        "Store operations after the stale reply: {:?}",
+        &shell.store_log[writes..]
+    );
+    assert!(shell.store.state.habit(FOREIGN).is_none());
+    assert_eq!(shell.store.cursor, 0);
+}
+
+#[test]
+fn a_response_arriving_after_sign_out_is_dropped() {
+    let mut shell = signed_in(1);
+    // The startup round's POST is in flight when the user signs out.
+    assert_eq!(shell.http.len(), 1);
+    let mut late = shell.http.remove(0);
+    sign_out(&mut shell);
+    let writes = shell.store_log.len();
+    late.resolve(json_response(200, &foreign_response(shell.now_ms)))
+        .expect("http request resolves");
+    shell.settle();
+    assert_not_merged(&shell, writes);
+    let sync = shell.view().sync;
+    assert_eq!(sync.state, SyncStateVm::SignedOut);
+    assert_eq!(sync.label, "Not signed in");
+    assert_eq!(shell.model.sync.last_synced_ms, None);
+}
+
+#[test]
+fn a_response_for_the_previous_account_is_not_merged_into_the_next() {
+    let mut shell = signed_in(1);
+    let mut late = shell.http.remove(0);
+    sign_out(&mut shell);
+    sign_in_as_other(&mut shell);
+    assert_eq!(shell.http.len(), 1, "the new account's first round");
+    let writes = shell.store_log.len();
+    late.resolve(json_response(200, &foreign_response(shell.now_ms)))
+        .expect("http request resolves");
+    shell.settle();
+    assert_not_merged(&shell, writes);
+    assert_eq!(shell.view().sync.state, SyncStateVm::Syncing);
+    // The new account's round completes with its own data only.
+    let mut server = FakeServer::new(shell.now_ms);
+    server.token = "access-b".to_owned();
+    serve(&mut shell, &mut server);
+    let sync = shell.view().sync;
+    assert_eq!(sync.state, SyncStateVm::Idle);
+    assert_eq!(sync.account.as_deref(), Some("someone"));
+    assert!(shell.model.replica.state.habit(FOREIGN).is_none());
+    assert_eq!(shell.model.replica.state, server.state);
+}
+
+#[test]
+fn a_token_refreshed_for_the_previous_account_is_dropped() {
+    let mut shell = Shell::new().not_first_run();
+    shell.stored_session = Some(session(shell.now_ms - 1));
+    let mut shell = shell.start();
+    // The expired token's refresh is in flight when the user signs out.
+    assert_eq!(shell.http.len(), 1);
+    assert_eq!(shell.http[0].operation.url, TOKEN_ENDPOINT);
+    let mut late = shell.http.remove(0);
+    sign_out(&mut shell);
+    sign_in_as_other(&mut shell);
+    assert_eq!(shell.http.len(), 1, "the new account's first round");
+    let auth_ops = shell.auth_log.len();
+    late.resolve(json_response(
+        200,
+        &TokenResponse {
+            access_token: "access-a2".to_owned(),
+            refresh_token: Some("refresh-a2".to_owned()),
+            expires_in: Some(300),
+        },
+    ))
+    .expect("http request resolves");
+    shell.settle();
+    let current = shell.model.account.session.clone().expect("signed in");
+    assert_eq!(current.access_token, "access-b");
+    assert_eq!(current.refresh_token, "refresh-b");
+    assert_eq!(
+        shell.stored_session.map(|s| s.access_token).as_deref(),
+        Some("access-b")
+    );
+    assert!(
+        shell.auth_log[auth_ops..].is_empty(),
+        "{:?}",
+        &shell.auth_log[auth_ops..]
+    );
+    assert_eq!(shell.http.len(), 1, "no second request in the new round");
+}
+
+#[test]
+fn signing_in_waits_for_the_sign_out_to_finish() {
+    let mut shell = signed_in(1);
+    let mut server = FakeServer::new(shell.now_ms);
+    serve(&mut shell, &mut server);
+    // An edit not synced yet: it belongs to this account only.
+    create(&mut shell, "Mine");
+    shell.park_sign_out = true;
+    sign_out(&mut shell);
+    // The keystore hasn't answered yet; the old replica is still on disk.
+    sign_in_as_other(&mut shell);
+    assert!(
+        shell.http.is_empty(),
+        "the old outbox went to the new account"
+    );
+    assert!(
+        !shell
+            .auth_log
+            .iter()
+            .any(|a| matches!(a, AuthOperation::SignIn { .. })),
+        "a sign-in started before the replica was wiped"
+    );
+    shell.finish_sign_out();
+    assert!(shell.model.cache.habits.is_empty(), "the replica is wiped");
+    assert!(shell.store.outbox.is_empty());
+    // Now a sign-in goes through, with the wiped replica.
+    sign_in_as_other(&mut shell);
+    let mut server = FakeServer::new(shell.now_ms);
+    server.token = "access-b".to_owned();
+    serve(&mut shell, &mut server);
+    assert_eq!(shell.view().sync.state, SyncStateVm::Idle);
+    assert!(server.state.habits().is_empty());
+}

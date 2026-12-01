@@ -185,6 +185,8 @@ pub struct Shell {
     pub utc_offset_ms: i32,
     pub platform: PlatformInfo,
     pub store: FakeStore,
+    /// Every Store operation, in the order the core issued them.
+    pub store_log: Vec<StoreOperation>,
     commands: Vec<Command<Effect, Event>>,
     pub timers: Vec<(u64, Request<TimeOperation>)>,
     pub http: Vec<Request<HttpRequest>>,
@@ -196,6 +198,9 @@ pub struct Shell {
     /// What `Auth::SignIn` answers.
     pub sign_in_result: AuthResult,
     pub auth_log: Vec<AuthOperation>,
+    /// Park `Auth::SignOut` instead of answering it (a slow keystore).
+    pub park_sign_out: bool,
+    pub parked_auth: Vec<Request<AuthOperation>>,
     pub platform_log: Vec<PlatformOperation>,
     pub notify_log: Vec<NotifyOperation>,
     pub widgets_log: Vec<WidgetsOperation>,
@@ -225,6 +230,7 @@ impl Shell {
                 app_version: "0.1.0".to_owned(),
             },
             store: FakeStore::default(),
+            store_log: Vec::new(),
             commands: Vec::new(),
             timers: Vec::new(),
             http: Vec::new(),
@@ -234,6 +240,8 @@ impl Shell {
             stored_session: None,
             sign_in_result: AuthResult::Cancelled,
             auth_log: Vec::new(),
+            park_sign_out: false,
+            parked_auth: Vec::new(),
             platform_log: Vec::new(),
             notify_log: Vec::new(),
             widgets_log: Vec::new(),
@@ -306,6 +314,7 @@ impl Shell {
         match effect {
             Effect::Render(_) => self.renders += 1,
             Effect::Store(mut request) => {
+                self.store_log.push(request.operation.clone());
                 let output = self.store.handle(&request.operation);
                 request.resolve(output).expect("store request resolves");
             }
@@ -328,6 +337,10 @@ impl Shell {
             }
             Effect::Auth(mut request) => {
                 self.auth_log.push(request.operation.clone());
+                if self.park_sign_out && request.operation == AuthOperation::SignOut {
+                    self.parked_auth.push(request);
+                    return;
+                }
                 let output = match &request.operation {
                     AuthOperation::Load => AuthResult::Session {
                         session: self.stored_session.clone(),
@@ -384,6 +397,17 @@ impl Shell {
         for mut request in std::mem::take(&mut self.http) {
             let output = respond(&request.operation);
             request.resolve(output).expect("http request resolves");
+        }
+        self.settle();
+    }
+
+    /// Answers the parked `Auth::SignOut` requests, then settles.
+    pub fn finish_sign_out(&mut self) {
+        for mut request in std::mem::take(&mut self.parked_auth) {
+            self.stored_session = None;
+            request
+                .resolve(AuthResult::Done)
+                .expect("auth request resolves");
         }
         self.settle();
     }
