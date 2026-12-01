@@ -12,7 +12,8 @@ The orchestrator keeps this file up to date. It's the resume point after compact
 | S4 oracle harness | agent | merged | done | hermetic Gradle (fetchDeps); T4 10k cases seed 1 and seed 7: 0 mismatches, --score-tol 0 (bit-exact); corpus replay in T1 |
 | M2 contract | orchestrator | main | done | fa62cd2 habits-sync implemented (13 tests); store/dashboard signatures; ADR 0004 |
 | M2 B1 core app + ffi | agent | merged | done | 640 Rust tests; T1/T2/T3 green on main; 36 viewmodel fixtures; deviations core-1..9; Time is a core-owned effect (no crux_time) |
-| M2 review (security + sync) | agent | read-only | in progress | fix round, then tag m2 |
+| M2 review (security + sync) | agent | read-only | done | 4 findings: stale sync response leaks across accounts; the edit form clobbers remote edits; popup notes-dismiss re-asserts a stale value; worker panic hangs effects. Clean: JWT/JWKS, isolation, XSS, server txn |
+| F2 M2 review fixes (core/ffi) | agent | worktree | in progress | tag m2 after merge |
 | M3 C3 iOS shell (Linux-verified parts; SwiftUI unbuilt until SDK) | agent | worktree | in progress | |
 | M3 C2 Android detail/charts/widgets | agent | worktree | in progress | :charts + :widgets modules; WidgetDataStore / WidgetActionSink contract |
 | M3 C1 Android infra + list/edit/settings/account | agent | worktree | in progress | detail screen/charts/widgets are C2 (:charts, :widgets modules) |
