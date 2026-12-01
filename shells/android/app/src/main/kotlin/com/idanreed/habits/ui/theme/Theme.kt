@@ -1,6 +1,10 @@
 package com.idanreed.habits.ui.theme
 
+import androidx.compose.material.ripple.RippleAlpha
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RippleConfiguration
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
@@ -179,6 +183,14 @@ object Fonts {
         )
 }
 
+/** Material's default ripple alphas, minus the hover overlay. */
+@OptIn(ExperimentalMaterial3Api::class)
+private val NoHoverRipple =
+    RippleConfiguration(
+        rippleAlpha = RippleAlpha(draggedAlpha = 0.16f, focusedAlpha = 0.1f, hoveredAlpha = 0f, pressedAlpha = 0.1f),
+    )
+
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HabitsTheme(theme: ThemeVm, content: @Composable () -> Unit) {
     val colors = HabitsColors.of(theme)
@@ -214,7 +226,13 @@ fun HabitsTheme(theme: ThemeVm, content: @Composable () -> Unit) {
             )
         }
     MaterialTheme(colorScheme = scheme) {
-        CompositionLocalProvider(LocalHabitsColors provides colors, content = content)
+        CompositionLocalProvider(
+            LocalHabitsColors provides colors,
+            // Upstream's views draw no hover highlight under a mouse pointer;
+            // pressed ripples stay (the T5 harness scrolls with the wheel).
+            LocalRippleConfiguration provides NoHoverRipple,
+            content = content,
+        )
     }
 }
 
