@@ -753,12 +753,14 @@ a {
   pointer-events: none;
 }
 
-/* Scrolling SVG charts start at the newest data (right). */
+/* Scrolling SVG charts start at the newest data (right). app.js narrows
+   the box to whole columns; it then sits at the card's right edge. */
 .hscroll {
   overflow-x: auto;
   overflow-y: hidden;
   direction: rtl;
   scrollbar-width: thin;
+  margin-left: auto;
 }
 
 .hscroll > svg {

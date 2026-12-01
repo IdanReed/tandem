@@ -65,9 +65,11 @@ single column.
 | Target | `TargetCard` | Numerical habits only. Upstream `TargetChart` rows as HTML bars. |
 | Score | `ScoreCard` | uPlot line, one column per bucket, newest on the right; axis labels from upstream `ScoreChart.drawFooter`. Bucket selector swaps the card with htmx. |
 | History | `BarCard` | uPlot bars with `toShortString` captions; axis labels from upstream `BarChart.drawAxis`. Bucket selector as above. |
-| Calendar | `HistoryCard` | Server-rendered SVG port of upstream `HistoryChart`: ON/OFF/GREY/DIMMED/HATCHED squares, day numbers coloured by upstream's contrast rule, the notes dot, month/year header. At least 53 weeks; scrolls, starting at today. Each day's tooltip has its date, state and note. |
+| Calendar | `HistoryCard` | Server-rendered SVG port of upstream `HistoryChart`: ON/OFF/GREY/DIMMED/HATCHED squares, day numbers coloured by upstream's contrast rule, the notes dot, month/year header. At least 53 weeks; scrolls, starting at today, showing whole columns only (see below). Each day's tooltip has its date, state and note. |
 | Best streaks | `StreakCard` | Server-rendered SVG port of upstream `StreakChart`: centred bars, four colour levels, start and end dates. |
-| Frequency | `FrequencyCard` | Server-rendered SVG port of upstream `FrequencyChart`: a punchcard of months × weekdays, circle size and colour level as upstream. At least 24 months (enough to fill a desktop card, as upstream fills its view); scrolls, starting at this month. |
+| Frequency | `FrequencyCard` | Server-rendered SVG port of upstream `FrequencyChart`: a punchcard of months × weekdays, circle size and colour level as upstream. At least 24 months (enough to fill a desktop card, as upstream fills its view); scrolls, starting at this month, showing whole columns only. |
+
+**Scrolling SVG cards.** The calendar and the punchcard sit in a `.hscroll` box with `direction: rtl`, so they open at the newest column without script. Each SVG declares its column width and the width of its label column on the right (`data-col`, `data-fixed`). `app.js` narrows the box to the label column plus a whole number of columns, right-aligned in the card, so the leftmost visible column and its labels are never cut at the card's edge (upstream draws whole columns too: `FrequencyChart` has `nColumns = (width / columnWidth).toInt()`). The few leftover pixels stay empty on the left, and the box re-snaps when the card resizes. `dashboard-shots` fails if a box that scrolls shows part of a column or doesn't open at the newest one.
 
 Colours are upstream's: the 20-colour palette in its light (`LightTheme`) and
 dark (`DarkTheme`) variants, and the Android `contrast*` greys. The page
@@ -156,7 +158,8 @@ nixpkgs `playwright-driver.browsers`, Python bindings) over the overview and
 two detail pages (Meditate, yes/no; Read books, numerical), at 1280px and
 390px wide, light and dark: 12 full-page PNGs in
 `~/.cache/habits-clone/dashboard-shots/` (or `OUT_DIR`). It fails on any page
-error, console error, failed, off-origin or ≥400 request, and on horizontal
-overflow, and it switches a score bucket to exercise the htmx swap. This is
+error, console error, failed, off-origin or ≥400 request, on horizontal
+overflow, and on a calendar or punchcard that shows a cut column at its left
+edge, and it switches a score bucket to exercise the htmx swap. This is
 the dashboard's T2 step (`verify.t2` in `nix/dashboard.nix`), so
 `nix run .#verify` runs it.

@@ -5,8 +5,10 @@ usage: shots.py BASE_URL OUT_DIR
 Visits the overview and two detail pages of the demo at desktop (1280px)
 and phone (390px) widths, in light and dark, and saves full-page PNGs.
 Fails on any page error, console error, failed or off-origin request,
-HTTP error, or horizontal overflow at phone width. On one detail page it
-also changes the score bucket, which exercises the htmx swap.
+HTTP error, or horizontal overflow at phone width, and when the scrolling
+calendar or frequency chart shows a cut column at its left edge. On one
+detail page it also changes the score bucket, which exercises the htmx
+swap.
 """
 
 import sys
@@ -29,6 +31,24 @@ VIEWPORTS = {
     },
 }
 SCHEMES = ["light", "dark"]
+
+# For each scrolling SVG chart that overflows its box: the visible width
+# beyond the label column, which must be a whole number of columns (app.js
+# narrows the box), and that the box starts scrolled to the newest column.
+CUT_COLUMNS = """() => [...document.querySelectorAll('.hscroll')].flatMap((box) => {
+  const svg = box.querySelector('svg[data-col]');
+  if (!svg) return [];
+  const col = Number(svg.dataset.col), fixed = Number(svg.dataset.fixed);
+  const width = svg.getBoundingClientRect().width;
+  if (width <= box.clientWidth) return [];
+  const problems = [];
+  const rest = (box.clientWidth - fixed) % col;
+  if (Math.abs(rest) > 0.5 && Math.abs(rest - col) > 0.5)
+    problems.push(`${svg.getAttribute('aria-label')}: ${rest}px of a cut column`);
+  if (Math.abs(box.scrollLeft) > 0.5)
+    problems.push(`${svg.getAttribute('aria-label')}: not at the newest column`);
+  return problems;
+})"""
 
 
 def main() -> int:
@@ -87,6 +107,8 @@ def main() -> int:
                     )
                     if overflow > 0:
                         note(f"horizontal overflow of {overflow}px")
+                    for msg in page.evaluate(CUT_COLUMNS):
+                        note(msg)
                     page.screenshot(path=str(out / f"{shot}.png"), full_page=True)
                     shots += 1
 

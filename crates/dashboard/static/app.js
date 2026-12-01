@@ -220,10 +220,38 @@
     }).observe(el);
   }
 
+  // The calendar and the frequency punchcard are SVGs in an rtl `.hscroll`,
+  // so they start at the newest column. Narrow that viewport to the label
+  // column plus a whole number of data columns (the SVG declares both
+  // widths), right-aligned in the card, so the leftmost visible column and
+  // its labels are never cut at the card's edge. The leftover few pixels
+  // stay empty on the left.
+  function snap(box) {
+    const svg = box.querySelector(":scope > svg[data-col]");
+    if (!svg) return;
+    const col = Number(svg.dataset.col);
+    const fixed = Number(svg.dataset.fixed);
+    box.style.width = "";
+    const avail = box.clientWidth;
+    if (!(col > 0) || svg.getBoundingClientRect().width <= avail) return;
+    const columns = Math.max(1, Math.floor((avail - fixed) / col));
+    box.style.width = `${fixed + columns * col}px`;
+  }
+
+  function mountScroller(box) {
+    if (box.dataset.snapped || !box.parentElement) return;
+    box.dataset.snapped = "1";
+    snap(box);
+    new ResizeObserver(() => {
+      if (box.isConnected) snap(box);
+    }).observe(box.parentElement);
+  }
+
   function init(root) {
     const scope = root && root.querySelectorAll ? root : document;
     if (scope.matches && scope.matches("[data-chart]")) mount(scope);
     scope.querySelectorAll("[data-chart]").forEach(mount);
+    scope.querySelectorAll(".hscroll").forEach(mountScroller);
   }
 
   // Colours come from CSS; redraw when the scheme flips.

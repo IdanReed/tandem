@@ -68,7 +68,9 @@ pub fn history_vars(card: &HistoryCard) -> String {
         .finish()
 }
 
-/// History calendar geometry.
+/// History calendar geometry. Like the punchcard's, the SVG declares its
+/// column width and the width of the label column on its right
+/// (`data-col`, `data-fixed`), so `app.js` can show whole columns only.
 const CELL: f64 = 20.0;
 const SQUARE: f64 = 18.0;
 const HISTORY_FONT: f64 = 10.0;
@@ -102,7 +104,7 @@ pub fn history(
     let mut s = String::new();
     let _ = write!(
         s,
-        r#"<svg class="hist tv" width="{width}" height="{height}" viewBox="0 0 {width} {height}" style="{vars}" role="img" aria-label="Calendar">"#,
+        r#"<svg class="hist tv" width="{width}" height="{height}" viewBox="0 0 {width} {height}" style="{vars}" data-col="{CELL}" data-fixed="{WEEKDAY_COL}" role="img" aria-label="Calendar">"#,
         vars = history_vars(card),
     );
 
@@ -301,7 +303,7 @@ pub fn frequency(card: &FrequencyCard, today: LocalDate, min_months: i32) -> Str
     let mut s = String::new();
     let _ = write!(
         s,
-        r#"<svg class="freq tv" width="{width}" height="{height}" viewBox="0 0 {width} {height}" style="{}" role="img" aria-label="Frequency">"#,
+        r#"<svg class="freq tv" width="{width}" height="{height}" viewBox="0 0 {width} {height}" style="{}" data-col="{FQ_COL}" data-fixed="{FQ_LABEL_COL}" role="img" aria-label="Frequency">"#,
         frequency_vars(card)
     );
 
