@@ -14,7 +14,7 @@ The orchestrator keeps this file up to date. It's the resume point after compact
 | M2 B1 core app + ffi | agent | merged | done | 640 Rust tests; T1/T2/T3 green on main; 36 viewmodel fixtures; deviations core-1..9; Time is a core-owned effect (no crux_time) |
 | M2 review (security + sync) | agent | read-only | done | 4 findings: stale sync response leaks across accounts; the edit form clobbers remote edits; popup notes-dismiss re-asserts a stale value; worker panic hangs effects. Clean: JWT/JWKS, isolation, XSS, server txn |
 | F2 M2 review fixes (core/ffi) | agent | merged | done | RoundTag on all 6 sync continuations (+2 extra holes: late token refresh, sign-in during sign-out); edit form diffs vs baseline; SetEntryNotes; worker catch_unwind (Store → error state, Io keeps serving); 11 regression tests fail-before/pass-after |
-| M4-T time/DST/perf hardening | agent | worktree | in progress | tests + perf fixes; oracle must stay 0 mismatches |
+| M4-T time/DST/perf hardening | agent | merged | done | 3 time bugs fixed (DST midnight timer, tz change via non-clock path, reminder refire storm); DST reminder contract in docs/core.md; toggle 48.6→2.3 ms, startup 88→22 ms; oracle 0 |
 | H1 M4 hardening backlog (a–e) | agent | merged | done | server id + 3 rotation triggers (crash marker, cursor past log end, `rotate-server-id`); ID tokens rejected via azp+scope; dashboard columns whole; logs on stderr, NO_COLOR/json. 708 tests; 10k proptests 82/82 |
 | M3 C3 iOS shell (Linux-verified parts; SwiftUI unbuilt until SDK) | agent | merged | done | HabitsKit/HabitsCore/HabitsApp/HabitsWidget; 56 Swift tests on Linux incl. real core over FFI + dev-oidc/server sync; ios-codegen; SwiftUI is parse-checked only |
 | M3 C2 Android detail/charts/widgets | agent | merged | done | upstream drawing ports; 54 JVM tests + Roborazzi goldens (show/widget fixtures, dark/pure black); 4 instrumented (widget host); card heights match upstream refs; deviation android-1 |
@@ -34,6 +34,7 @@ The orchestrator keeps this file up to date. It's the resume point after compact
 - Arm the deadman watchdog (the auto-mode classifier blocked the assistant from doing it).
 
 ## Log
+- 2026-12-01: M4-T merged; T1 730/730; T4 3000 cases seed 23: 0 mismatches. C1 told about the DST alarm contract.
 - 2026-12-01: H1 merged (T1 708/708, T2 green). Doc follow-ups fixed (ADR 0005 ApplyResponse, deploy.md Authentik rebuild). Polish backlog: the uPlot History chart cuts its first axis label on phones (dashboard).
 - 2026-12-01: C3 merged; T2 green. Core-gap backlog from C3, held until C1/C2 merge because renames change the generated Kotlin:
   (1) `Event::Import` / `SettingKind::Switch` are Swift keywords (codegen sed-patches them; rename);
