@@ -1,0 +1,25 @@
+[package]
+name = "habits-dev-oidc"
+description = "Test OIDC issuer mirroring Authentik: discovery document, JWKS and signed access tokens, in-process or as a binary"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "dev-oidc"
+path = "src/main.rs"
+
+[dependencies]
+axum = "0.8"
+base64 = "0.23"
+clap = { version = "4.6", features = ["derive"] }
+getrandom = { version = "0.4.3", features = ["sys_rng"] }
+jsonwebtoken = { version = "12", default-features = false, features = ["rust_crypto"] }
+p256 = { version = "0.14", features = ["ecdsa", "pkcs8"] }
+rsa = { version = "0.10", features = ["getrandom", "encoding"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["macros", "net", "rt-multi-thread", "signal"] }
+
+[lints]
+workspace = true
