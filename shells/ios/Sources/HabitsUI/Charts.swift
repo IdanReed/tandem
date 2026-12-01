@@ -7,17 +7,24 @@ import HabitsKit
 import SwiftUI
 
 /// Scrolls horizontally, starting at the newest (rightmost) column, as
-/// upstream's charts do.
+/// upstream's charts do. Widgets can't scroll: there the newest columns
+/// that fit are shown, clipped on the left.
 struct NewestFirstScroll<Content: View>: View {
+    let scrolls: Bool
     let content: Content
 
-    init(@ViewBuilder content: () -> Content) {
+    init(scrolls: Bool = true, @ViewBuilder content: () -> Content) {
+        self.scrolls = scrolls
         self.content = content()
     }
 
     var body: some View {
-        ScrollView(.horizontal, showsIndicators: false) { content }
-            .defaultScrollAnchor(.trailing)
+        if scrolls {
+            ScrollView(.horizontal, showsIndicators: false) { content }
+                .defaultScrollAnchor(.trailing)
+        } else {
+            content.frame(maxWidth: .infinity, alignment: .trailing).clipped()
+        }
     }
 }
 
@@ -48,11 +55,7 @@ public struct HistoryChartView: View {
 
     public var body: some View {
         HStack(alignment: .top, spacing: spacing * 2) {
-            if scrolls {
-                NewestFirstScroll { grid }
-            } else {
-                grid.frame(maxWidth: .infinity, alignment: .trailing).clipped()
-            }
+            NewestFirstScroll(scrolls: scrolls) { grid }
             weekdayLabels
         }
     }
@@ -151,16 +154,21 @@ public struct ScoreChartView: View {
     let color: Int32
     let height: CGFloat
     let columnWidth: CGFloat
+    let scrolls: Bool
 
-    public init(_ chart: ScoreChartViewModel, color: Int32, height: CGFloat = 200, columnWidth: CGFloat = 36) {
+    public init(
+        _ chart: ScoreChartViewModel, color: Int32, height: CGFloat = 200, columnWidth: CGFloat = 36,
+        scrolls: Bool = true
+    ) {
         self.chart = chart
         self.color = color
         self.height = height
         self.columnWidth = columnWidth
+        self.scrolls = scrolls
     }
 
     public var body: some View {
-        NewestFirstScroll {
+        NewestFirstScroll(scrolls: scrolls) {
             Canvas { context, size in
                 let footer: CGFloat = 32
                 let plot = CGRect(x: 0, y: 8, width: size.width, height: size.height - footer - 8)
@@ -209,15 +217,21 @@ public struct BarChartView: View {
     let height: CGFloat
     let columnWidth: CGFloat
 
-    public init(_ chart: BarChartViewModel, color: Int32, height: CGFloat = 200, columnWidth: CGFloat = 34) {
+    let scrolls: Bool
+
+    public init(
+        _ chart: BarChartViewModel, color: Int32, height: CGFloat = 200, columnWidth: CGFloat = 34,
+        scrolls: Bool = true
+    ) {
         self.chart = chart
         self.color = color
         self.height = height
         self.columnWidth = columnWidth
+        self.scrolls = scrolls
     }
 
     public var body: some View {
-        NewestFirstScroll {
+        NewestFirstScroll(scrolls: scrolls) {
             Canvas { context, size in
                 let footer: CGFloat = 32
                 let header: CGFloat = 16
@@ -319,16 +333,18 @@ public struct FrequencyChartView: View {
     let chart: FrequencyChartViewModel
     let color: Int32
     let cellSize: CGFloat
+    let scrolls: Bool
 
-    public init(_ chart: FrequencyChartViewModel, color: Int32, cellSize: CGFloat = 24) {
+    public init(_ chart: FrequencyChartViewModel, color: Int32, cellSize: CGFloat = 24, scrolls: Bool = true) {
         self.chart = chart
         self.color = color
         self.cellSize = cellSize
+        self.scrolls = scrolls
     }
 
     public var body: some View {
         HStack(alignment: .top, spacing: 4) {
-            NewestFirstScroll {
+            NewestFirstScroll(scrolls: scrolls) {
                 Canvas { context, size in
                     let habit = theme.palette(color)
                     let label = theme.contrast60.color

@@ -145,8 +145,12 @@ struct SlotWidgetView: View {
                 .widgetURL(DeepLink.forWidget(widget).url)
                 .containerBackground(for: .widget) { HabitWidgetView.background(widget) }
         case .view(.stack(let stack)):
+            // Medium and large widgets link each habit; a small one has a
+            // single tap target: the first habit.
             StackWidgetView(stack, size: size)
-                .widgetURL(DeepLink.configureWidget(widgetId: entry.slot.widgetId, kind: entry.slot.kind).url)
+                .widgetURL(
+                    stack.items.first.map { DeepLink.forWidget($0).url }
+                        ?? DeepLink.configureWidget(widgetId: entry.slot.widgetId, kind: entry.slot.kind).url)
                 .containerBackground(for: .widget) { cardBackground(stack.items.first?.backgroundAlpha ?? 255) }
         case .view(.error(let label)):
             message(label)

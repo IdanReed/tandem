@@ -51,11 +51,11 @@ public struct HabitWidgetView: View {
             case .history(let chart):
                 titled { HistoryChartView(chart, color: widget.color, cellSize: cell, scrolls: false) }
             case .score(let chart):
-                titled { ScoreChartView(chart, color: widget.color, height: chartHeight, columnWidth: 28) }
+                titled { ScoreChartView(chart, color: widget.color, height: chartHeight, columnWidth: 28, scrolls: false) }
             case .streaks(let chart):
                 titled { StreakChartView(chart, color: widget.color, maxRows: streakRows, rowHeight: 16) }
             case .frequency(let chart):
-                titled { FrequencyChartView(chart, color: widget.color, cellSize: cell) }
+                titled { FrequencyChartView(chart, color: widget.color, cellSize: cell, scrolls: false) }
             case .target(let chart):
                 titled { TargetChartView(chart, color: widget.color) }
             }
