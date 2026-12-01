@@ -16,7 +16,7 @@ The orchestrator keeps this file up to date. It's the resume point after compact
 | F2 M2 review fixes (core/ffi) | agent | merged | done | RoundTag on all 6 sync continuations (+2 extra holes: late token refresh, sign-in during sign-out); edit form diffs vs baseline; SetEntryNotes; worker catch_unwind (Store → error state, Io keeps serving); 11 regression tests fail-before/pass-after |
 | H1 M4 hardening backlog (a–e) | agent | worktree | in progress | server-epoch re-upload, docs, ID tokens, dashboard clipping, plain logs |
 | M3 C3 iOS shell (Linux-verified parts; SwiftUI unbuilt until SDK) | agent | merged | done | HabitsKit/HabitsCore/HabitsApp/HabitsWidget; 56 Swift tests on Linux incl. real core over FFI + dev-oidc/server sync; ios-codegen; SwiftUI is parse-checked only |
-| M3 C2 Android detail/charts/widgets | agent | worktree | in progress | :charts + :widgets modules; WidgetDataStore / WidgetActionSink contract |
+| M3 C2 Android detail/charts/widgets | agent | merged | done | upstream drawing ports; 54 JVM tests + Roborazzi goldens (show/widget fixtures, dark/pure black); 4 instrumented (widget host); card heights match upstream refs; deviation android-1 |
 | M3 C1 Android infra + list/edit/settings/account | agent | worktree | in progress | detail screen/charts/widgets are C2 (:charts, :widgets modules) |
 | M2 B2 store/server/auth/testkit | agent | merged | done | 474 tests; PROPTEST_CASES=10000 67/67; 8 HTTP scenarios; image 21.8MB; fixed serde_json float round-trip bug in sync |
 | M2 B3 dashboard | agent | merged | done | overview + detail pages, uPlot 1.6.32/htmx 2.0.11 vendored; 26 tests + insta; 12 Playwright shots reviewed by the orchestrator; T2 green on main |
@@ -41,6 +41,7 @@ The orchestrator keeps this file up to date. It's the resume point after compact
   (5) `NotificationEvent::EnterValue { text }`;
   (6) list overflow/selection menu labels in the VM;
   (7) docs/core.md: the staticlib build flags (`--cfg boltffi_binding_expansion`).
+  From C2: (8) core-views.md threshold is 80 dp, not px; (9) month_names in the score/frequency VMs (for i18n); (10) widget config outside the nav stack.
 - 2026-12-01 ~13:30: second usage-limit stop (C1, C2, C3, P1, H1). Resumed C1/C2/C3/P1 with worktrees intact, telling them to commit often. H1's worktree was gone (uncommitted work lost) → H1 respawned fresh. Lesson: agent briefs now say to commit after each item.
 - 2026-12-01: F2 merged; T1 671/671, T2 green → tag m2. (T3 deferred to the M3 merge: the shared emulator is in use by C1/C2.)
 - 2026-12-01: D1 merged. Orchestrator fixed the image (binary on PATH=/bin; the compose healthcheck names it). M4 backlog:
