@@ -6,7 +6,9 @@ mod common;
 
 use common::{changes, hlc, non_tombstone_field, normalize};
 use habits_domain::{Habit, LocalDate};
-use habits_sync::{Change, HabitField, Hlc, ReplicaState, SyncRequest, SyncResponse, habit_changes};
+use habits_sync::{
+    Change, HabitField, Hlc, ReplicaState, SyncRequest, SyncResponse, habit_changes,
+};
 use proptest::prelude::*;
 
 fn state_of<'a>(changes: impl IntoIterator<Item = &'a Change>) -> ReplicaState {

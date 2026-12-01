@@ -39,13 +39,13 @@ pub fn order_key() -> impl Strategy<Value = String> {
 }
 
 pub fn reminder() -> impl Strategy<Value = Option<Reminder>> {
-    proptest::option::of((0i32..24, 0i32..60, 0i32..128).prop_map(|(hour, minute, days)| {
-        Reminder {
+    proptest::option::of(
+        (0i32..24, 0i32..60, 0i32..128).prop_map(|(hour, minute, days)| Reminder {
             hour,
             minute,
             days: WeekdayList::from_packed(days),
-        }
-    }))
+        }),
+    )
 }
 
 /// Any habit field except the tombstone.

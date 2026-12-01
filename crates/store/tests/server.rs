@@ -63,14 +63,19 @@ fn sync_returns_own_changes_then_only_newer_ones() {
     let changes = habit_changes(None, &h, hlc(10, 1));
     let r1 = store.sync(u.id, &req(0, changes.clone())).unwrap();
     assert_eq!(r1.cursor, changes.len() as u64);
-    assert_eq!(r1.changes, changes, "the caller's own winning writes come back");
+    assert_eq!(
+        r1.changes, changes,
+        "the caller's own winning writes come back"
+    );
 
     let r2 = store.sync(u.id, &req(r1.cursor, vec![])).unwrap();
     assert_eq!(r2.cursor, r1.cursor);
     assert!(r2.changes.is_empty());
 
     let edit = name("aa", "Run far", hlc(11, 2));
-    let r3 = store.sync(u.id, &req(r1.cursor, vec![edit.clone()])).unwrap();
+    let r3 = store
+        .sync(u.id, &req(r1.cursor, vec![edit.clone()]))
+        .unwrap();
     assert_eq!(r3.cursor, r1.cursor + 1);
     assert_eq!(r3.changes, vec![edit]);
 }

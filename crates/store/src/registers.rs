@@ -64,7 +64,10 @@ pub(crate) fn split_field(field: &HabitField) -> Result<(String, String)> {
         .and_then(|f| f.as_str())
         .ok_or_else(|| Error::Invalid(format!("unexpected field encoding: {json}")))?
         .to_owned();
-    let value = json.get("value").cloned().unwrap_or(serde_json::Value::Null);
+    let value = json
+        .get("value")
+        .cloned()
+        .unwrap_or(serde_json::Value::Null);
     Ok((name, value.to_string()))
 }
 

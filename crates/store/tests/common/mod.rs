@@ -17,7 +17,6 @@ use habits_sync::{
 };
 use proptest::prelude::*;
 
-
 /// Chooses one of `n` things (a device, a habit, a slot); shrinks towards 0.
 #[derive(Clone, Copy, Debug)]
 pub struct Pick(pub u32);
@@ -85,13 +84,15 @@ pub fn edit_field() -> impl Strategy<Value = HabitField> {
             .prop_map(HabitField::TargetType),
         (0.0f64..1.0e4).prop_map(HabitField::TargetValue),
         text().prop_map(HabitField::Unit),
-        proptest::option::of((0i32..24, 0i32..60, 1i32..128).prop_map(|(hour, minute, d)| {
-            Reminder {
-                hour,
-                minute,
-                days: WeekdayList::from_packed(d),
-            }
-        }))
+        proptest::option::of(
+            (0i32..24, 0i32..60, 1i32..128).prop_map(|(hour, minute, d)| {
+                Reminder {
+                    hour,
+                    minute,
+                    days: WeekdayList::from_packed(d),
+                }
+            })
+        )
         .prop_map(HabitField::Reminder),
     ]
 }
@@ -298,7 +299,9 @@ impl World {
                 out.extend(order_writes(move_to(&dev.state, &h.uuid, live.len())));
                 out
             }
-            LocalOp::Edit(i, f) => pick(i).map(|h| vec![field(h, f.clone())]).unwrap_or_default(),
+            LocalOp::Edit(i, f) => pick(i)
+                .map(|h| vec![field(h, f.clone())])
+                .unwrap_or_default(),
             LocalOp::Toggle(i, day, value) => pick(i)
                 .map(|h| {
                     vec![Change::EntryValue {
@@ -322,8 +325,12 @@ impl World {
             LocalOp::Reorder(i, to) => pick(i)
                 .map(|h| order_writes(move_to(&dev.state, &h.uuid, to.index(live.len()))))
                 .unwrap_or_default(),
-            LocalOp::Archive(i, a) => pick(i).map(|h| vec![field(h, HabitField::Archived(*a))]).unwrap_or_default(),
-            LocalOp::Delete(i) => pick(i).map(|h| vec![field(h, HabitField::Deleted(true))]).unwrap_or_default(),
+            LocalOp::Archive(i, a) => pick(i)
+                .map(|h| vec![field(h, HabitField::Archived(*a))])
+                .unwrap_or_default(),
+            LocalOp::Delete(i) => pick(i)
+                .map(|h| vec![field(h, HabitField::Deleted(true))])
+                .unwrap_or_default(),
         };
         if changes.is_empty() {
             return;
@@ -386,13 +393,19 @@ impl World {
         dev.store = DeviceStore::open_in_memory().unwrap();
         let mut reopened = Device::open(dev.account, dev.tag, dev.path.clone(), dev.skew);
         reopened.created = dev.created;
-        assert_eq!(reopened.state, dev.state, "device {d}: state lost across restart");
+        assert_eq!(
+            reopened.state, dev.state,
+            "device {d}: state lost across restart"
+        );
         assert_eq!(reopened.cursor, dev.cursor);
         assert_eq!(reopened.clock.node(), dev.clock.node());
         // The restored clock may lag the in-memory one (ticks that wrote
         // nothing are not persisted) but never re-issues a stamp in use.
         let next = reopened.clock.clone().tick(i64::MIN);
-        assert!(next > reopened.state.max_hlc(), "restored clock is behind the state");
+        assert!(
+            next > reopened.state.max_hlc(),
+            "restored clock is behind the state"
+        );
         *dev = reopened;
     }
 
@@ -413,7 +426,10 @@ impl World {
             let server = self.server.load_state(account.user_id).unwrap();
             let mut oracle = ReplicaState::new();
             oracle.apply_all(&account.log);
-            assert_eq!(server, oracle, "account {a}: server lost or invented writes");
+            assert_eq!(
+                server, oracle,
+                "account {a}: server lost or invented writes"
+            );
 
             let full = self
                 .server
@@ -431,7 +447,12 @@ impl World {
             pulled.apply_all(&full.changes);
             assert_eq!(pulled, server, "account {a}: full pull differs from state");
 
-            for (d, dev) in self.devices.iter().enumerate().filter(|(_, d)| d.account == a) {
+            for (d, dev) in self
+                .devices
+                .iter()
+                .enumerate()
+                .filter(|(_, d)| d.account == a)
+            {
                 assert_eq!(dev.state, server, "device {d} (memory) diverged");
                 let snap = dev.store.load().unwrap();
                 assert_eq!(snap.state, server, "device {d} (disk) diverged");

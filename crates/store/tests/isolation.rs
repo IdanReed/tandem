@@ -54,7 +54,9 @@ fn same_habit_uuid_in_two_accounts_stays_separate() {
         cursor: 0,
         changes,
     };
-    let ra = store.sync(alice.id, &req(vec![name("alice's", 1)])).unwrap();
+    let ra = store
+        .sync(alice.id, &req(vec![name("alice's", 1)]))
+        .unwrap();
     // Bob's write is newer and to the same register id; it must not win in
     // Alice's state, and Alice's must not lose in hers.
     let rb = store.sync(bob.id, &req(vec![name("bob's", 2)])).unwrap();

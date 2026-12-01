@@ -88,7 +88,8 @@ impl DeviceStore {
 
     fn init(mut conn: Connection, file: bool) -> Result<Self> {
         schema::prepare(&mut conn, Kind::Device, file)?;
-        let exists: bool = conn.query_row("SELECT EXISTS (SELECT 1 FROM meta)", [], |r| r.get(0))?;
+        let exists: bool =
+            conn.query_row("SELECT EXISTS (SELECT 1 FROM meta)", [], |r| r.get(0))?;
         if !exists {
             conn.execute(
                 "INSERT INTO meta (id, node, hlc_wall, hlc_counter, cursor) VALUES (1, ?1, 0, 0, 0)",
@@ -115,7 +116,8 @@ impl DeviceStore {
     pub fn load(&self) -> Result<DeviceSnapshot> {
         let (node, stored, cursor) = self.meta()?;
         let state = registers::load_state(&self.conn, Scope::Device)?;
-        let (wall_ms, counter) = later_clock(stored, registers::max_hlc(&self.conn, Scope::Device)?);
+        let (wall_ms, counter) =
+            later_clock(stored, registers::max_hlc(&self.conn, Scope::Device)?);
         let outbox_len: i64 = self
             .conn
             .query_row("SELECT count(*) FROM outbox", [], |r| r.get(0))?;
@@ -210,9 +212,11 @@ impl DeviceStore {
     pub fn pref(&self, key: &str) -> Result<Option<String>> {
         Ok(self
             .conn
-            .query_row("SELECT value FROM prefs WHERE key = ?1", params![key], |r| {
-                r.get(0)
-            })
+            .query_row(
+                "SELECT value FROM prefs WHERE key = ?1",
+                params![key],
+                |r| r.get(0),
+            )
             .optional()?)
     }
 
@@ -319,7 +323,13 @@ impl ServerStore {
             .query_row(
                 "SELECT id, username, email FROM users WHERE sub = ?1",
                 params![sub],
-                |r| Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?, r.get::<_, String>(2)?)),
+                |r| {
+                    Ok((
+                        r.get::<_, i64>(0)?,
+                        r.get::<_, String>(1)?,
+                        r.get::<_, String>(2)?,
+                    ))
+                },
             )
             .optional()?;
         let id = match existing {
@@ -386,8 +396,8 @@ impl ServerStore {
                 if registers::merge(&tx, Scope::User(user_id), change)? {
                     seq += 1;
                     let register = registers::register_key(change)?;
-                    let json = serde_json::to_string(change)
-                        .map_err(|e| Error::Invalid(e.to_string()))?;
+                    let json =
+                        serde_json::to_string(change).map_err(|e| Error::Invalid(e.to_string()))?;
                     drop_old.execute(params![user_id, change.habit(), register])?;
                     append.execute(params![user_id, seq, change.habit(), register, json])?;
                 }
@@ -430,7 +440,8 @@ impl ServerStore {
 
     /// Cheap liveness probe for `/healthz`: the database answers a query.
     pub fn health_check(&self) -> Result<()> {
-        self.conn().query_row("SELECT 1", [], |r| r.get::<_, i64>(0))?;
+        self.conn()
+            .query_row("SELECT 1", [], |r| r.get::<_, i64>(0))?;
         Ok(())
     }
 

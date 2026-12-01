@@ -96,8 +96,16 @@ fn state_outbox_and_meta_survive_reopen() {
     assert_eq!(snap.outbox_len, changes.len());
     assert_eq!(snap.last_hlc, hlc(103, 0, node));
     assert_eq!(store.pref("theme").unwrap().as_deref(), Some("dark"));
-    let outbox: Vec<Change> = store.outbox(usize::MAX).unwrap().into_iter().map(|(_, c)| c).collect();
-    assert_eq!(outbox, changes, "outbox keeps changes verbatim and in order");
+    let outbox: Vec<Change> = store
+        .outbox(usize::MAX)
+        .unwrap()
+        .into_iter()
+        .map(|(_, c)| c)
+        .collect();
+    assert_eq!(
+        outbox, changes,
+        "outbox keeps changes verbatim and in order"
+    );
     assert_eq!(snap.state.habits()[0], {
         let mut h = full_habit("aa");
         h.position = 0;
@@ -135,8 +143,12 @@ fn local_writes_merge_by_lww() {
         field: HabitField::Name("older".into()),
         hlc: hlc(10, 0, node),
     };
-    store.apply_local(std::slice::from_ref(&newer), newer.hlc()).unwrap();
-    store.apply_local(std::slice::from_ref(&older), newer.hlc()).unwrap();
+    store
+        .apply_local(std::slice::from_ref(&newer), newer.hlc())
+        .unwrap();
+    store
+        .apply_local(std::slice::from_ref(&older), newer.hlc())
+        .unwrap();
     let snap = store.load().unwrap();
     assert_eq!(snap.state.habit("aa").unwrap().name.value, "newer");
     // Both are in the outbox: the server applies the same LWW rule.
@@ -215,7 +227,9 @@ fn load_never_returns_a_clock_behind_the_state() {
         field: HabitField::Name("from the future".into()),
         hlc: hlc(9_000, 4, u64::MAX),
     };
-    store.apply_remote(std::slice::from_ref(&remote), 1, hlc(10, 0, node)).unwrap();
+    store
+        .apply_remote(std::slice::from_ref(&remote), 1, hlc(10, 0, node))
+        .unwrap();
     let snap = store.load().unwrap();
     assert_eq!(snap.last_hlc, hlc(9_000, 4, node));
     let mut clock = HlcClock::restore(snap.last_hlc);
@@ -231,7 +245,9 @@ fn reset_wipes_replica_but_keeps_prefs_and_issues_a_new_node() {
     store
         .apply_local(&sample_changes(before.node), hlc(103, 0, before.node))
         .unwrap();
-    store.apply_remote(&[], 12, hlc(103, 0, before.node)).unwrap();
+    store
+        .apply_remote(&[], 12, hlc(103, 0, before.node))
+        .unwrap();
     store.set_pref("first_weekday", "1").unwrap();
     store.reset().unwrap();
     drop(store);
@@ -243,7 +259,11 @@ fn reset_wipes_replica_but_keeps_prefs_and_issues_a_new_node() {
     assert_eq!(after.state, ReplicaState::new());
     assert_eq!(after.outbox_len, 0);
     assert_eq!(after.cursor, 0);
-    assert_eq!(after.last_hlc, hlc(103, 0, after.node), "clock keeps its time");
+    assert_eq!(
+        after.last_hlc,
+        hlc(103, 0, after.node),
+        "clock keeps its time"
+    );
     assert_eq!(store.pref("first_weekday").unwrap().as_deref(), Some("1"));
 }
 
@@ -270,7 +290,9 @@ fn non_finite_target_value_is_rejected_atomically() {
         field: HabitField::TargetValue(f64::NAN),
         hlc: hlc(1, 0, node),
     };
-    let err = store.apply_local(&[good, bad], hlc(1, 0, node)).unwrap_err();
+    let err = store
+        .apply_local(&[good, bad], hlc(1, 0, node))
+        .unwrap_err();
     assert!(matches!(err, Error::Invalid(_)), "{err}");
     let snap = store.load().unwrap();
     assert_eq!(snap.state, ReplicaState::new(), "transaction rolled back");
@@ -328,5 +350,8 @@ fn clock_restored_from_snapshot_never_reissues_a_stamp() {
     let snap = DeviceStore::open(&path).unwrap().load().unwrap();
     let mut clock = HlcClock::restore(snap.last_hlc);
     assert_eq!(clock.node(), snap.node);
-    assert!(clock.tick(500) > t1, "wall clock went backwards across restart");
+    assert!(
+        clock.tick(500) > t1,
+        "wall clock went backwards across restart"
+    );
 }

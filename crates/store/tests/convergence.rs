@@ -41,12 +41,20 @@ fn offline_first_habits_then_reorders_converge() {
     use habits_domain::HabitType;
 
     let order = |w: &World, d: usize| -> Vec<String> {
-        w.devices[d].state.habits().into_iter().map(|h| h.uuid).collect()
+        w.devices[d]
+            .state
+            .habits()
+            .into_iter()
+            .map(|h| h.uuid)
+            .collect()
     };
     let mut world = World::new(&[vec![0, 5_000]]);
     for d in 0..2 {
         for name in ["first", "second"] {
-            world.run(&Op::Local(Pick(d), LocalOp::Create(name.into(), HabitType::YesNo)));
+            world.run(&Op::Local(
+                Pick(d),
+                LocalOp::Create(name.into(), HabitType::YesNo),
+            ));
         }
     }
     let keys = |w: &World, d: usize| -> Vec<String> {
@@ -56,7 +64,11 @@ fn offline_first_habits_then_reorders_converge() {
             .map(|h| s.habit(&h.uuid).unwrap().order_key.value.clone())
             .collect()
     };
-    assert_eq!(keys(&world, 0), keys(&world, 1), "both devices chose the same keys");
+    assert_eq!(
+        keys(&world, 0),
+        keys(&world, 1),
+        "both devices chose the same keys"
+    );
     world.final_round();
     world.assert_converged();
     let before = order(&world, 0);
@@ -70,7 +82,11 @@ fn offline_first_habits_then_reorders_converge() {
         assert_eq!(mine[slot as usize], moved, "move landed at slot {slot}");
         world.sync(0, Fate::Delivered, usize::MAX);
         world.sync(1, Fate::Delivered, usize::MAX);
-        assert_eq!(order(&world, 1), mine, "the other device sees the same order");
+        assert_eq!(
+            order(&world, 1),
+            mine,
+            "the other device sees the same order"
+        );
     }
 
     // Concurrent moves of different habits on both devices, then sync.
@@ -102,7 +118,10 @@ fn scripted_history_converges() {
         Op::Sync(idx(0), Fate::Delivered, None),
         Op::Sync(idx(1), Fate::Delivered, None),
         Op::Local(idx(1), LocalOp::Delete(idx(0))),
-        Op::Local(idx(0), LocalOp::Edit(idx(0), HabitField::Name("renamed".into()))),
+        Op::Local(
+            idx(0),
+            LocalOp::Edit(idx(0), HabitField::Name("renamed".into())),
+        ),
         Op::Local(idx(0), LocalOp::Toggle(idx(0), 3, 2)),
         Op::Local(idx(0), LocalOp::Note(idx(1), 3, "n".into())),
         Op::Local(idx(1), LocalOp::Reorder(idx(1), idx(0))),

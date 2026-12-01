@@ -63,6 +63,10 @@ fn target_value_survives_the_wire_bit_for_bit() {
 
     for c in &changes {
         let back: Change = serde_json::from_str(&serde_json::to_string(c).unwrap()).unwrap();
-        assert_eq!(target_bits(&[back]), target_bits(std::slice::from_ref(c)), "Change");
+        assert_eq!(
+            target_bits(&[back]),
+            target_bits(std::slice::from_ref(c)),
+            "Change"
+        );
     }
 }
