@@ -159,6 +159,8 @@ fn apply_snapshot(result: StoreResult, model: &mut Model) -> Cmd {
             problem = cmd::message(strings::SAVE_FAILED);
         }
     }
+    // Derived data of the replica that was replaced.
+    model.cache = crate::model::HabitCache::default();
     // Upstream's adapter reads the default orders once (bogus names are
     // rewritten by the getters).
     model.list.sort.primary = model.prefs.default_primary_order();
@@ -229,7 +231,11 @@ fn on_now(time: TimeResult, pending: Pending, model: &mut Model) -> Cmd {
 /// Loaded: upstream `onStartup` and `onResume`, then the queued actions.
 fn ready(model: &mut Model) -> Cmd {
     model.phase = Phase::Ready;
-    model.cache.rebuild(&model.replica.state, model.clock());
+    // `set_now` has just built the cache from the loaded replica (it was
+    // emptied with the old one), unless the clock reading failed.
+    if model.cache.clock != Some(model.clock()) {
+        model.cache.rebuild(&model.replica.state, model.clock());
+    }
     // ListHabitsBehavior.onStartup.
     model.prefs.increment_launch_count();
     if model.prefs.is_first_run() {
