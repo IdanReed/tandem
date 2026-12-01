@@ -20,9 +20,9 @@ final class EndToEndTests: XCTestCase {
         dir.remove()
     }
 
-    private func launch(secureStore: InMemorySecureStore = InMemorySecureStore()) -> TestShell {
+    private func launch(clock: Clock = SystemClock()) -> TestShell {
         let environment = environment!
-        let shell = TestShell(secureStore: secureStore) { processEffects in
+        let shell = TestShell(clock: clock) { processEffects in
             FfiBridge(databasePath: environment.databasePath, processEffects: processEffects)
         }
         shell.executor.sync { shell.core.start(environment: environment, systemDark: false) }
@@ -30,13 +30,22 @@ final class EndToEndTests: XCTestCase {
         return shell
     }
 
-    private func createHabit(_ shell: TestShell, name: String, reminderAt: (Int32, Int32)? = nil) -> HabitRowVm? {
+    /// Today at noon, local time: reminders at 23:59 are still ahead.
+    private var noon: FixedClock {
+        let date = Calendar.current.date(bySettingHour: 12, minute: 0, second: 0, of: Date())!
+        return FixedClock(date: date, offsetSeconds: TimeZone.current.secondsFromGMT(for: date))
+    }
+
+    private func createHabit(
+        _ shell: TestShell, name: String, numerical: Bool = false, unit: String = "", target: String = "",
+        reminderAt: (Int32, Int32)? = nil
+    ) -> HabitRowVm? {
         shell.send(.list(.createHabit))
         guard shell.wait(until: { if case .habitType? = $0.dialog { return true } else { return false } }) else {
             XCTFail("habit type dialog")
             return nil
         }
-        shell.send(.dialog(.habitTypePicked(numerical: false)))
+        shell.send(.dialog(.habitTypePicked(numerical: numerical)))
         XCTAssertTrue(shell.wait { $0.stack.last == .edit && $0.edit != nil })
         if let (hour, minute) = reminderAt {
             shell.send(.edit(.pickReminderTime))
@@ -44,7 +53,7 @@ final class EndToEndTests: XCTestCase {
             shell.send(.dialog(.timeSet(hour: hour, minute: minute)))
             XCTAssertTrue(shell.wait { $0.dialog == nil && $0.edit?.reminderDays != nil })
         }
-        shell.send(.edit(.save(name: name, question: "", notes: "", category: "", unit: "", target: "")))
+        shell.send(.edit(.save(name: name, question: "", notes: "", category: "", unit: unit, target: target)))
         XCTAssertTrue(shell.wait { $0.stack == [.list] && $0.row(named: name) != nil }, "\(name) is listed")
         return shell.view.row(named: name)
     }
@@ -96,7 +105,7 @@ final class EndToEndTests: XCTestCase {
     }
 
     func testRemindersAreScheduledAndAnswered() throws {
-        let shell = launch()
+        let shell = launch(clock: noon)
         defer { shell.close() }
         shell.send(.intro(.done))
         let row = try XCTUnwrap(createHabit(shell, name: "Stretch", reminderAt: (23, 59)))
@@ -122,6 +131,24 @@ final class EndToEndTests: XCTestCase {
             let mine = shell.notifications.pending.filter { $0.userInfo["habit"] == row.uuid }
             return !mine.isEmpty && !mine.contains { $0.trigger == .daily(hour: 23, minute: 59) }
         })
+    }
+
+    /// Enter's text field on a numerical reminder: Enter opens the number
+    /// popup, the typed value answers it.
+    func testValueTypedIntoANotificationIsSaved() throws {
+        let shell = launch(clock: noon)
+        defer { shell.close() }
+        shell.send(.intro(.done))
+        let row = try XCTUnwrap(createHabit(shell, name: "Run", numerical: true, unit: "km", target: "5"))
+        XCTAssertTrue(row.isNumerical)
+        let today = shell.view.list.days[0].date
+        let response = try XCTUnwrap(NotificationResponse.from(
+            actionIdentifier: "Enter", userInfo: ["habit": row.uuid, "day": String(today), "repeats": "0"],
+            text: "3.5", deliveredAt: noon.date))
+        shell.executor.sync { shell.core.handle(response) }
+        XCTAssertTrue(shell.wait { v in
+            v.dialog == nil && v.row(named: "Run")?.cells[0].content == .number(text: "3.5")
+        }, "\(String(describing: shell.view.row(named: "Run")?.cells.first))")
     }
 
     func testWidgetSlotIsConfiguredAndWritten() throws {

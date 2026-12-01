@@ -16,9 +16,6 @@ public enum AppGroup {
     public static let requested = "group.com.idanreed.habits"
     static let marker = "com.idanreed.habits"
 
-    /// Shared-defaults key the app writes and the widget reads (S3 App Group check).
-    public static let spikeGreetingKey = "spike.greeting"
-
     public static func resolve(infoDictionary: [String: Any]?, provisioningProfile: Data?) -> String {
         if let info = infoDictionary, let id = pick(groups(fromInfoDictionary: info)) {
             return id
