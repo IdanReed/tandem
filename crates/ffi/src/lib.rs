@@ -27,8 +27,9 @@ use habits_core::Habits;
 use crate::store::StoreHandler;
 
 /// The effects a shell performs. This, not `habits_core::Effect`, is what
-/// gets foreign types: `Store` is handled in Rust and never crosses the FFI.
-/// Keep variant order equal to `habits_core::Effect` minus Rust-handled ones.
+/// gets serialized and what gets foreign types, so Rust-handled effects
+/// (`Store`) never appear in shell code. Each shell-bound core effect is
+/// mapped onto it explicitly in the routing closure below.
 #[effect(facet_typegen)]
 #[derive(Debug)]
 pub enum Effect {
