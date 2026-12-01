@@ -163,7 +163,7 @@ fn equals_upstream_on_the_dataset() {
 
 #[test]
 fn equals_upstream_on_random_histories() {
-    let mut rng = Rng::new(0x7a59_e7);
+    let mut rng = Rng::new(0x007a_59e7);
     let base = LocalDate::from_ymd(2026, 1, 1);
     for case in 0..3_000 {
         let mut habit = Habit::new("0".repeat(32));
