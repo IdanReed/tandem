@@ -2,7 +2,9 @@ use serde::{Deserialize, Serialize};
 
 /// Hybrid logical clock timestamp. Ordered by `(wall_ms, counter, node)`, so
 /// timestamps from different nodes never tie.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
+#[derive(
+    Clone, Copy, Debug, Default, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize,
+)]
 pub struct Hlc {
     pub wall_ms: i64,
     pub counter: u32,
@@ -54,7 +56,7 @@ impl HlcClock {
     pub fn tick(&mut self, now_ms: i64) -> Hlc {
         let wall = self.last.wall_ms.max(now_ms);
         let counter = if wall == self.last.wall_ms {
-            self.last.counter + 1
+            self.last.counter.saturating_add(1)
         } else {
             0
         };
@@ -70,9 +72,9 @@ impl HlcClock {
     pub fn observe(&mut self, remote: Hlc, now_ms: i64) {
         let wall = self.last.wall_ms.max(remote.wall_ms).max(now_ms);
         let counter = match (wall == self.last.wall_ms, wall == remote.wall_ms) {
-            (true, true) => self.last.counter.max(remote.counter) + 1,
-            (true, false) => self.last.counter + 1,
-            (false, true) => remote.counter + 1,
+            (true, true) => self.last.counter.max(remote.counter).saturating_add(1),
+            (true, false) => self.last.counter.saturating_add(1),
+            (false, true) => remote.counter.saturating_add(1),
             (false, false) => 0,
         };
         self.last = Hlc {
@@ -115,6 +117,20 @@ mod tests {
         };
         c.observe(remote, 1000);
         assert!(c.tick(1000) > remote);
+    }
+
+    #[test]
+    fn counter_saturates_instead_of_overflowing() {
+        let mut c = HlcClock::new(1);
+        let remote = Hlc {
+            wall_ms: 5000,
+            counter: u32::MAX,
+            node: 2,
+        };
+        c.observe(remote, 1000);
+        assert_eq!(c.last().counter, u32::MAX);
+        c.tick(1000);
+        assert_eq!(c.last().counter, u32::MAX);
     }
 
     #[test]

@@ -456,3 +456,32 @@ fn unknown_rows_without_notes_are_not_imported() {
         ]
     );
 }
+
+/// Review finding: a wild `Repetitions.timestamp` used to become an arbitrary
+/// date and make every per-day computation span billions of days. Import now
+/// rejects the file (deviation io-5).
+#[test]
+fn rejects_out_of_range_repetition_timestamps() {
+    let mut entries = EntryList::new();
+    entries.add(Entry::new(
+        LocalDate::from_ymd(2020, 1, 1),
+        Entry::YES_MANUAL,
+    ));
+    let habits = vec![(habit("aa", "Wild", 0), entries)];
+    for timestamp in [
+        i64::MIN,
+        -9_223_372_036_854_000_000,
+        253_402_300_800_000,
+        i64::MAX,
+    ] {
+        let (_dir, path) = crafted_db(
+            &habits,
+            &format!("UPDATE Repetitions SET timestamp = {timestamp};"),
+        );
+        let err = habits_io::import_loop_db(&path, &[]).unwrap_err();
+        assert!(
+            matches!(err, habits_io::Error::InvalidTimestamp { timestamp: t, .. } if t == timestamp),
+            "{timestamp}: {err:?}"
+        );
+    }
+}

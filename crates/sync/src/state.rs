@@ -226,6 +226,9 @@ impl Default for EntryRecord {
 pub struct ReplicaState {
     habits: BTreeMap<HabitUuid, HabitRecord>,
     entries: BTreeMap<(HabitUuid, LocalDate), EntryRecord>,
+    /// Max over every register's stamp. Registers only move forward, so this
+    /// equals the max over the winning changes ever applied.
+    max_hlc: Hlc,
 }
 
 impl ReplicaState {
@@ -236,7 +239,7 @@ impl ReplicaState {
     /// Applies one change. Returns whether any register changed. Entry changes
     /// for a habit this replica has not seen yet are kept (order-independence).
     pub fn apply(&mut self, change: &Change) -> bool {
-        match change {
+        let changed = match change {
             Change::Habit { habit, field, hlc } => self
                 .habits
                 .entry(habit.clone())
@@ -264,7 +267,11 @@ impl ReplicaState {
                 .or_default()
                 .notes
                 .set(notes.clone(), *hlc),
+        };
+        if changed {
+            self.max_hlc = self.max_hlc.max(change.hlc());
         }
+        changed
     }
 
     /// Applies each change; returns the ones that changed state.
@@ -346,11 +353,7 @@ impl ReplicaState {
 
     /// Newest timestamp in the state (to seed a restored [`crate::HlcClock`]).
     pub fn max_hlc(&self) -> Hlc {
-        self.to_changes()
-            .iter()
-            .map(Change::hlc)
-            .max()
-            .unwrap_or(Hlc::ZERO)
+        self.max_hlc
     }
 }
 

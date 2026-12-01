@@ -206,6 +206,9 @@ impl LocalDate {
         EPOCH_2000_MILLIS + self.0 as i64 * MILLIS_PER_DAY
     }
 
+    /// Upstream `LocalDate.fromUnixTime`. Only meaningful for timestamps in
+    /// the supported range; use [`LocalDate::try_from_unix_time_ms`] for
+    /// untrusted input.
     pub fn from_unix_time_ms(millis: i64) -> LocalDate {
         let diff = millis - EPOCH_2000_MILLIS;
         let days = if diff >= 0 {
@@ -214,6 +217,26 @@ impl LocalDate {
             (diff - MILLIS_PER_DAY + 1) / MILLIS_PER_DAY
         };
         LocalDate(days as i32)
+    }
+
+    /// Like [`LocalDate::from_unix_time_ms`], but `None` unless the date is
+    /// within [`LocalDate::MIN_SUPPORTED`]..=[`LocalDate::MAX_SUPPORTED`].
+    /// Use this for timestamps from files or the network: a wild date would
+    /// otherwise make every per-day computation span billions of days.
+    pub fn try_from_unix_time_ms(millis: i64) -> Option<LocalDate> {
+        let diff = millis.checked_sub(EPOCH_2000_MILLIS)?;
+        let days = diff.div_euclid(MILLIS_PER_DAY);
+        let date = LocalDate(i32::try_from(days).ok()?);
+        date.is_supported().then_some(date)
+    }
+
+    /// Earliest date accepted from untrusted input (1900-01-01).
+    pub const MIN_SUPPORTED: LocalDate = LocalDate(-36_524);
+    /// Latest date accepted from untrusted input (2199-12-31).
+    pub const MAX_SUPPORTED: LocalDate = LocalDate(73_048);
+
+    pub fn is_supported(self) -> bool {
+        (Self::MIN_SUPPORTED..=Self::MAX_SUPPORTED).contains(&self)
     }
 
     pub fn start_of_week(self, first_weekday: DayOfWeek) -> LocalDate {
@@ -317,6 +340,31 @@ mod tests {
                 LocalDate::from_unix_time_ms(d.unix_time_ms() + MILLIS_PER_DAY - 1),
                 d
             );
+        }
+    }
+
+    #[test]
+    fn supported_range() {
+        assert_eq!(LocalDate::MIN_SUPPORTED, LocalDate::from_ymd(1900, 1, 1));
+        assert_eq!(LocalDate::MAX_SUPPORTED, LocalDate::from_ymd(2199, 12, 31));
+        for d in [
+            LocalDate::MIN_SUPPORTED,
+            LocalDate(0),
+            LocalDate::MAX_SUPPORTED,
+        ] {
+            assert_eq!(LocalDate::try_from_unix_time_ms(d.unix_time_ms()), Some(d));
+            assert_eq!(
+                LocalDate::try_from_unix_time_ms(d.unix_time_ms() + MILLIS_PER_DAY - 1),
+                Some(d)
+            );
+        }
+        for ms in [
+            i64::MIN,
+            i64::MAX,
+            LocalDate::MIN_SUPPORTED.unix_time_ms() - 1,
+            LocalDate::MAX_SUPPORTED.unix_time_ms() + MILLIS_PER_DAY,
+        ] {
+            assert_eq!(LocalDate::try_from_unix_time_ms(ms), None, "{ms}");
         }
     }
 

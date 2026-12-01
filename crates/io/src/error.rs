@@ -39,6 +39,12 @@ pub enum Error {
     #[error("habit {habit:?}: colour {value} is outside the palette")]
     InvalidColor { habit: String, value: i32 },
 
+    /// A `Repetitions.timestamp` outside 1900-01-01..=2199-12-31. Upstream
+    /// accepts any value; we reject the file (deviation io-5) because a wild
+    /// date makes every per-day computation span billions of days.
+    #[error("habit {habit_id}: repetition timestamp {timestamp} is out of range")]
+    InvalidTimestamp { habit_id: i64, timestamp: i64 },
+
     /// A `Habits` row with a NULL `uuid` after migrating to v26. Upstream
     /// crashes with a NullPointerException in `HabitList.getByUUID`.
     #[error("habit {habit_id} has no uuid")]

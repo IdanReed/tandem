@@ -12,10 +12,14 @@
 mod hlc;
 mod order_key;
 mod state;
+mod validate;
 
 pub use hlc::{Hlc, HlcClock};
-pub use order_key::key_between;
+pub use order_key::{MAX_KEY_LEN, is_valid_key, key_between, plan_move, spread_keys};
 pub use state::{EntryRecord, HabitRecord, Lww, ReplicaState, habit_changes};
+pub use validate::{
+    InvalidChange, MAX_CLOCK_DRIFT_MS, MAX_FREQUENCY_PART, MAX_TEXT_LEN, MAX_UUID_LEN,
+};
 
 use habits_domain::{Frequency, HabitType, LocalDate, PaletteColor, Reminder, TargetType};
 use serde::{Deserialize, Serialize};

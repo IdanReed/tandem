@@ -198,11 +198,11 @@ pub fn load_entries(conn: &Connection, habit_id: i64) -> Result<Vec<Entry>> {
             continue;
         };
         let notes = text_or_null(row, 2)?.unwrap_or_default();
-        result.push(Entry::with_notes(
-            LocalDate::from_unix_time_ms(timestamp),
-            value,
-            notes,
-        ));
+        let date = LocalDate::try_from_unix_time_ms(timestamp).ok_or(Error::InvalidTimestamp {
+            habit_id,
+            timestamp,
+        })?;
+        result.push(Entry::with_notes(date, value, notes));
     }
     Ok(result)
 }
