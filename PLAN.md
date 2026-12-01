@@ -281,7 +281,7 @@ The orchestrator runs these 4 spikes in parallel:
   - The skeleton: a minimal core (counter + `Store` effect via EffectRouter + rusqlite) → APK → headless emulator → instrumented test passes.
   - BoltFFI CLI packaged in the flake.
   - An ADR pinning exact versions.
-- **S3, iOS on Linux:** the steps in §7, ending in a written report per step. Needs the user for `xtool setup`.
+- **S3, iOS on Linux:** the steps in §7, ending in a written report per step. Needs the user to download Xcode 27.1 for the SDK steps.
 - **S4, oracle harness:**
   - Upstream pinned as a non-flake input.
   - The upstream JVM core built under Nix.
