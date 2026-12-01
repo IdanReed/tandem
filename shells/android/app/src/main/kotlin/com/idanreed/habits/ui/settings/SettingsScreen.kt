@@ -23,7 +23,6 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -142,9 +141,9 @@ fun SyncStatus(sync: SyncVm, modifier: Modifier = Modifier) {
         Column(Modifier.weight(1f)) {
             Text(sync.label, color = colors.text, fontSize = 16.sp, modifier = Modifier.testTag("sync-label"))
             sync.account?.let { Text(it, color = colors.secondaryText, fontSize = 14.sp) }
-            if (sync.pending > 0u) {
+            sync.pendingLabel?.let {
                 Text(
-                    stringResource(R.string.sync_pending, sync.pending.toInt()),
+                    it,
                     color = colors.secondaryText,
                     fontSize = 14.sp,
                     modifier = Modifier.testTag("sync-pending"),

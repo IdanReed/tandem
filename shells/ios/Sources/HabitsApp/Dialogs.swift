@@ -111,10 +111,10 @@ struct DialogPresenter: ViewModifier {
                 color: theme.paletteColor(color), hint: hint, showSkip: showSkip, showUnknown: showUnknown,
                 notes: $draft.notes
             ) { choice in send(.checkmarkPicked(choice: choice, notes: draft.notes)) }
-        case .number(let color, _, _, let hint, let showSkip, let showUnknown, let saveLabel)?:
+        case .number(let color, _, _, let hint, let showSkip, let showUnknown, let saveLabel, let skipLabel)?:
             NumberPopup(
                 color: theme.paletteColor(color), hint: hint, showSkip: showSkip, showUnknown: showUnknown,
-                saveLabel: saveLabel, value: $draft.text, notes: $draft.notes,
+                saveLabel: saveLabel, skipLabel: skipLabel, value: $draft.text, notes: $draft.notes,
                 save: { send(.numberSaved(text: draft.text, notes: draft.notes)) },
                 skip: { send(.numberSkipped(notes: draft.notes)) },
                 unknown: { send(.numberUnknown(notes: draft.notes)) })
@@ -147,8 +147,10 @@ struct DialogPresenter: ViewModifier {
             TimeSheet(
                 hour: hour, minute: minute, is24Hour: is24Hour, doneLabel: doneLabel, clearLabel: clearLabel,
                 done: { send(.timeSet(hour: $0, minute: $1)) }, clear: { send(.timeCleared) })
-        case .weekdays(let title, let names, let selected)?:
-            WeekdaysSheet(title: title, names: names, selected: selected) { send(.weekdaysPicked(days: $0)) }
+        case .weekdays(let title, let names, let selected, let confirmLabel, _)?:
+            WeekdaysSheet(title: title, names: names, selected: selected, confirmLabel: confirmLabel) {
+                send(.weekdaysPicked(days: $0))
+            }
         case .snoozePicker(let vm)?:
             VStack(spacing: 0) {
                 Text(vm.title).font(.headline).foregroundStyle(theme.paletteColor(vm.color)).padding(16)
@@ -217,7 +219,7 @@ final class DialogDraft: ObservableObject {
         case .checkmark(_, let notes, _, _, _)?:
             self.notes = notes
             hasNotes = true
-        case .number(_, let value, let notes, _, _, _, _)?:
+        case .number(_, let value, let notes, _, _, _, _, _)?:
             text = value
             self.notes = notes
             hasNotes = true
@@ -281,6 +283,7 @@ struct NumberPopup: View {
     let showSkip: Bool
     let showUnknown: Bool
     let saveLabel: String
+    let skipLabel: String
     @Binding var value: String
     @Binding var notes: String
     let save: () -> Void
@@ -300,6 +303,7 @@ struct NumberPopup: View {
             HStack(spacing: 24) {
                 if showSkip {
                     Button(action: skip) { GlyphView(.skipped, size: 22, color: theme.contrast60.color) }
+                        .accessibilityLabel(skipLabel)
                 }
                 if showUnknown {
                     Button(action: unknown) { GlyphView(.question, size: 22, color: theme.contrast60.color) }
@@ -443,6 +447,7 @@ struct WeekdaysSheet: View {
     let title: String
     let names: [String]
     let selected: [Bool]
+    let confirmLabel: String
     let save: ([Bool]) -> Void
     @State private var days: [Bool] = []
 
@@ -458,6 +463,7 @@ struct WeekdaysSheet: View {
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button { save(days) } label: { Image(systemName: "checkmark") }
+                        .accessibilityLabel(confirmLabel)
                 }
             }
         }

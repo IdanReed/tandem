@@ -3366,7 +3366,14 @@
     "can_edit": false,
     "can_archive": true,
     "can_unarchive": false,
-    "can_notify": false
+    "can_notify": false,
+    "edit_label": "Edit",
+    "color_label": "Change color",
+    "archive_label": "Archive",
+    "unarchive_label": "Unarchive",
+    "categorize_label": "Categorize",
+    "delete_label": "Delete",
+    "notify_label": "Reminder"
   },
   "menu": {
     "sort": [
@@ -3407,7 +3414,15 @@
     "night_mode": {
       "label": "Dark theme",
       "checked": false
-    }
+    },
+    "filter_label": "Filter",
+    "sort_label": "Sort",
+    "search_label": "Search",
+    "settings_label": "Settings",
+    "help_label": "Help & FAQ",
+    "about_label": "About",
+    "reorder_label": "Reorder",
+    "reorder_done_label": "Done"
   },
   "search": null,
   "hint": null,

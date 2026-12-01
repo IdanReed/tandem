@@ -10,6 +10,7 @@ expression: json
     "notes_hint": "Notes",
     "show_skip": false,
     "show_unknown": false,
-    "save_label": "Save"
+    "save_label": "Save",
+    "skip_label": "Skip"
   }
 }

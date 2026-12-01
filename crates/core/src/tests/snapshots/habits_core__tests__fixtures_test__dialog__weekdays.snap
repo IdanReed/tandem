@@ -22,6 +22,8 @@ expression: json
       true,
       true,
       true
-    ]
+    ],
+    "confirm_label": "OK",
+    "cancel_label": "Cancel"
   }
 }

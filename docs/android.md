@@ -33,6 +33,8 @@ shells/android/
 
 `HabitsApp.onCreate` builds the effect handlers and one `Core` (`CoreFfi` over `habits.db`), and sends `AppEvent::Start`. Activities, receivers and workers share it; the core is never closed in production (tests call `HabitsApp.restartCore()` to simulate a relaunch). Effects arrive on Rust worker threads and are handled on the main thread; `Render` re-reads `view()` into a `StateFlow`.
 
+Every label comes from the view model; `res/values/strings.xml` holds only platform text (the launcher label, the notification channel, accessibility labels of the toolbar chrome, and the shell's own exact-alarm and share prompts).
+
 `ui/App.kt` draws the theme (`ViewModel.theme`: light, dark, pure black), the last route of `stack` and the open `dialog`. The detail route is `:charts`' `ShowHabitScreen` (with `history_editor` as its dialog); the dialog host comes after it, so core popups stack above the editor. `widget_config` isn't a route: `:widgets`' configure activity draws it. `HabitsApp` installs the `WidgetActionSink` (`send` → `Core.update`, `viewModel` → `Core.viewState`, Compose snapshot state) so widget taps and the configure activity reach the process's core with no activity of ours alive. System back sends `AppEvent::Back` unless `back_exits_app`. Text fields stay local until submitted (`EditEvent::Save`, popup buttons, `TextConfirmed`); local form state resets when `EditVm.form_id` changes. `ProcessLifecycleOwner` sends `AppEvent::Foreground` on each start, and configuration changes send `SystemThemeChanged`.
 
 ## Effect handlers

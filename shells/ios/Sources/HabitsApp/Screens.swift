@@ -116,9 +116,9 @@ struct SyncStatusRow: View {
                 if let error = sync.error {
                     Text(error).font(.footnote).foregroundStyle(Color.red)
                 }
-                if sync.pending > 0 {
+                if let pending = sync.pendingLabel {
                     Text("\(sync.pending)").font(.footnote).foregroundStyle(theme.contrast60.color)
-                        .accessibilityLabel("\(sync.pending) changes waiting to sync")
+                        .accessibilityLabel(pending)
                 }
             }
         }
@@ -145,6 +145,22 @@ struct AboutScreen: View {
                 ForEach(about.links, id: \.url) { link in
                     if let url = URL(string: link.url) { Link(link.label, destination: url) }
                 }
+            } header: {
+                Text(about.linksTitle)
+            }
+            Section {
+                ForEach(about.developers, id: \.self) { Text($0) }
+                if let url = URL(string: about.contributors.url) { Link(about.contributors.label, destination: url) }
+            } header: {
+                Text(about.developersTitle)
+            }
+            Section {
+                ForEach(about.translators, id: \.language) { group in
+                    Text(group.language).font(.footnote.bold()).foregroundStyle(theme.contrast60.color)
+                    ForEach(group.names, id: \.self) { Text($0) }
+                }
+            } header: {
+                Text(about.translatorsTitle)
             }
         }
         .navigationTitle(about.title)

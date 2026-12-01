@@ -13,6 +13,7 @@
 //! - Every multi-step flow is a chain of single-await requests and internal
 //!   events (Crux #577).
 
+pub mod credits;
 pub mod effects;
 pub mod event;
 pub mod format;

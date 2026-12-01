@@ -113,7 +113,9 @@ final class CoreTests: XCTestCase {
     func testBackgroundSyncWaitsForTheRound() {
         var view = ViewModel.placeholder
         view.loading = false
-        view.sync = SyncVm(state: .idle, label: "", pending: 1, error: nil, signedIn: true, account: "alice")
+        view.sync = SyncVm(
+            state: .idle, label: "", pending: 1, pendingLabel: "1 changes waiting to sync", error: nil, signedIn: true,
+            account: "alice")
         let (shell, bridge) = fakeBridgeShell(view: view)
         defer { shell.close() }
         var result: Bool?
@@ -156,7 +158,8 @@ final class CoreTests: XCTestCase {
         XCTAssertNil(shell.executor.sync { result }, "still loading")
         // Loaded, signed in: the queued request's round runs and ends.
         bridge.viewModel.loading = false
-        bridge.viewModel.sync = SyncVm(state: .syncing, label: "", pending: 0, error: nil, signedIn: true, account: "alice")
+        bridge.viewModel.sync = SyncVm(
+            state: .syncing, label: "", pending: 0, pendingLabel: nil, error: nil, signedIn: true, account: "alice")
         bridge.emit([Request(id: 1, effect: .render(RenderOperation()))])
         XCTAssertTrue(shell.wait { $0.sync.state == .syncing })
         XCTAssertNil(shell.executor.sync { result })

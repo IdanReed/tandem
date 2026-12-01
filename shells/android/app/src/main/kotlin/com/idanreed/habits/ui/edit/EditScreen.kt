@@ -38,7 +38,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -102,7 +101,7 @@ fun EditScreen(vm: EditVm, onEvent: (Event) -> Unit, modifier: Modifier = Modifi
                 FormBox(vm.name.label, Modifier.weight(1f)) {
                     FormInput(vm.name, name, { name = it }, "name", maxLines = 2, maxLength = 50)
                 }
-                FormBox(stringResource(R.string.color), Modifier.width(80.dp).fillMaxHeight(), fill = true) {
+                FormBox(vm.colorLabel, Modifier.width(80.dp).fillMaxHeight(), fill = true) {
                     Box(
                         Modifier.padding(horizontal = 20.dp, vertical = 14.dp)
                             .fillMaxSize()

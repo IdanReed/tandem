@@ -57,5 +57,6 @@ expression: json
     "value": "Off"
   },
   "reminder_days": null,
-  "save_label": "Save"
+  "save_label": "Save",
+  "color_label": "Color"
 }

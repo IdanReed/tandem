@@ -21,7 +21,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -29,6 +28,7 @@ import com.idanreed.habits.R
 import com.idanreed.habits.shared.AboutVm
 import com.idanreed.habits.shared.AppEvent
 import com.idanreed.habits.shared.Event
+import com.idanreed.habits.shared.LinkVm
 import com.idanreed.habits.ui.common.Toolbar
 import com.idanreed.habits.ui.theme.LocalHabitsColors
 
@@ -56,27 +56,67 @@ fun AboutScreen(vm: AboutVm, onEvent: (Event) -> Unit, openUrl: (String) -> Unit
                 Text(vm.version, color = colors.text, fontSize = 14.sp, modifier = Modifier.testTag("about-version"))
             }
             Card {
-                Text(
-                    stringResource(R.string.links),
-                    color = colors.accent,
-                    fontSize = 16.sp,
-                    modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
-                )
-                vm.links.forEachIndexed { i, link ->
+                CardHeader(vm.linksTitle)
+                vm.links.forEachIndexed { i, link -> LinkItem(link, "about-link:$i", openUrl) }
+            }
+            Card {
+                CardHeader(vm.developersTitle)
+                for (name in vm.developers) Item(name)
+                LinkItem(vm.contributors, "about-contributors", openUrl)
+            }
+            Card {
+                CardHeader(vm.translatorsTitle)
+                for (group in vm.translators) {
+                    // About.Item.Language: bold, small, on contrast20.
                     Text(
-                        link.label,
+                        group.language,
                         color = colors.text,
-                        fontSize = 16.sp,
-                        modifier =
-                            Modifier.fillMaxWidth()
-                                .clickable { openUrl(link.url) }
-                                .padding(vertical = 12.dp)
-                                .testTag("about-link:$i"),
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.fillMaxWidth().background(colors.contrast20),
                     )
+                    for (name in group.names) Item(name)
                 }
             }
         }
     }
+}
+
+/** `CardHeader` in the about screen's colour. */
+@Composable
+private fun CardHeader(text: String) {
+    Text(
+        text,
+        color = LocalHabitsColors.current.accent,
+        fontSize = 16.sp,
+        modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+    )
+}
+
+/** `About.Item`: 16 sp, 6 dp above and below. */
+@Composable
+private fun Item(text: String) {
+    Text(
+        text,
+        color = LocalHabitsColors.current.text,
+        fontSize = 16.sp,
+        modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+    )
+}
+
+/** `About.Item.Clickable`: 12 dp above and below. */
+@Composable
+private fun LinkItem(link: LinkVm, tag: String, openUrl: (String) -> Unit) {
+    Text(
+        link.label,
+        color = LocalHabitsColors.current.text,
+        fontSize = 16.sp,
+        modifier =
+            Modifier.fillMaxWidth()
+                .clickable { openUrl(link.url) }
+                .padding(vertical = 12.dp)
+                .testTag(tag),
+    )
 }
 
 /** Upstream `Card` style: 16 dp padding (4 dp right), 3 dp side margins, 1 dp elevation. */

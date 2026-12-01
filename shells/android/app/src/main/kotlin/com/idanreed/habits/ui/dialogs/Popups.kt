@@ -32,7 +32,6 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -43,7 +42,6 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.idanreed.habits.R
 import com.idanreed.habits.shared.CheckmarkChoice
 import com.idanreed.habits.shared.DialogEvent
 import com.idanreed.habits.shared.DialogVm
@@ -189,7 +187,7 @@ fun NumberPopup(d: DialogVm.Number, onEvent: (Event) -> Unit) {
                 PopupButton(d.saveLabel, colors.text, "number-save", fontAwesome = false, weight = false) { save() }
                 if (d.showSkip) {
                     Divider(vertical = true)
-                    PopupButton(stringResource(R.string.skip_day), colors.text, "number-skip", fontAwesome = false, weight = false) {
+                    PopupButton(d.skipLabel, colors.text, "number-skip", fontAwesome = false, weight = false) {
                         onEvent(Event.Dialog(DialogEvent.NumberSkipped(notes)))
                     }
                 }

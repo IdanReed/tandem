@@ -10,7 +10,7 @@ use crate::effects::PlatformOperation;
 use crate::event::{SettingKey, SettingsEvent};
 use crate::format;
 use crate::io_flows;
-use crate::model::{Dialog, Model};
+use crate::model::{Dialog, Model, Route};
 use crate::prefs;
 use crate::screens::list::HELP_URL;
 use crate::strings;
@@ -76,6 +76,7 @@ pub fn update(event: SettingsEvent, model: &mut Model) -> Cmd {
                 url: HELP_URL.to_owned(),
             });
         }
+        SettingKey::About => model.nav.push(Route::About),
         SettingKey::ServerUrl => model.dialog = Some(Dialog::ServerUrl),
         SettingKey::AuthServer => {
             if auth_server_editable(model) {
@@ -419,7 +420,12 @@ pub fn view(model: &Model) -> SettingsVm {
     });
     sections.push(SettingsSectionVm {
         title: strings::LINKS.to_owned(),
-        items: vec![action(SettingKey::Help, strings::HELP, "")],
+        // preferences.xml's Links: Help & FAQ, Rate this app (not offered,
+        // deviation core-6), About.
+        items: vec![
+            action(SettingKey::Help, strings::HELP, ""),
+            action(SettingKey::About, strings::ABOUT, ""),
+        ],
     });
 
     SettingsVm {

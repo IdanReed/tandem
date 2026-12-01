@@ -6,6 +6,7 @@ expression: json
   "state": "Offline",
   "label": "Never synced",
   "pending": 0,
+  "pending_label": null,
   "error": "Offline. Changes will sync when the server is reachable.",
   "signed_in": true,
   "account": "idan"

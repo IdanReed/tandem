@@ -306,6 +306,8 @@ pub enum SettingKey {
     ExportCsv,
     ImportData,
     Help,
+    /// Upstream's Links › About (opens the About screen).
+    About,
     ServerUrl,
     /// Debug builds: the OIDC issuer and client id (`DialogVm::AuthServer`).
     AuthServer,

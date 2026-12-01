@@ -2,7 +2,20 @@
   "title": "About",
   "app_name": "Loop Habit Tracker",
   "version": "Version 0.1.0",
+  "links_title": "Links",
   "links": [
+    {
+      "label": "Rate this app on Google Play",
+      "url": "market://details?id=org.isoron.uhabits"
+    },
+    {
+      "label": "Send feedback to developer",
+      "url": "mailto:dev@loophabits.org?subject=Feedback%20about%20Loop%20Habit%20Tracker"
+    },
+    {
+      "label": "Help translate this app",
+      "url": "http://translate.loophabits.org/"
+    },
     {
       "label": "View source code at GitHub",
       "url": "https://github.com/iSoron/uhabits"
@@ -10,6 +23,423 @@
     {
       "label": "View privacy policy",
       "url": "http://loophabits.org/privacy"
+    }
+  ],
+  "developers_title": "Developers",
+  "developers": [
+    "Álinson S. Xavier (@iSoron)",
+    "Quentin Hibon (@hiqua)",
+    "Oleg Ivashchenko (@olegivo)",
+    "Kristian Tashkov (@KristianTashkov)",
+    "Jakub Kalinowski (@kalina559)",
+    "Rechee Jozil (@recheej)",
+    "Sebastian Gallese (@sgallese)",
+    "Luboš Luňák (@llunak)",
+    "Bindu (@vbh)",
+    "Victor Yu (@vyu1)",
+    "Christoph Hennemann (@chennemann)",
+    "Денис (@sciamano)",
+    "Joseph Tran (@JotraN)",
+    "Nikhil (@regularcoder)",
+    "JanetQC"
+  ],
+  "contributors": {
+    "label": "View all contributors…",
+    "url": "https://github.com/iSoron/uhabits/graphs/contributors"
+  },
+  "translators_title": "Translators",
+  "translators": [
+    {
+      "language": "Bahasa Indonesia",
+      "names": [
+        "Angga Rifandi",
+        "Dika Fitrian Dwi Putra",
+        "Heru Yen",
+        "Intan Ayunda",
+        "Neysa Nasywa",
+        "azzamsa",
+        "raden20"
+      ]
+    },
+    {
+      "language": "Català",
+      "names": [
+        "David Nos",
+        "carllacan"
+      ]
+    },
+    {
+      "language": "Cрпски",
+      "names": [
+        "Rancher"
+      ]
+    },
+    {
+      "language": "Dansk",
+      "names": [
+        "Aputsiak Niels Janussen",
+        "Sølv Ræven",
+        "Yussuf",
+        "fbruna17"
+      ]
+    },
+    {
+      "language": "Deutsch",
+      "names": [
+        "Can Altas",
+        "Laura Sophie",
+        "Marius Teufelweich",
+        "Matthias Meisser",
+        "Michael",
+        "Tad Wohlrapp",
+        "cobalt59",
+        "fabian.bouchal",
+        "sojusnik",
+        "tat bz"
+      ]
+    },
+    {
+      "language": "Español",
+      "names": [
+        "Ander Raso Vazquez",
+        "Brenda Correa",
+        "Eilif Adelvice",
+        "Iabin Arteaga",
+        "Sebastian05067",
+        "Susanamesa",
+        "luiandresgonzalez"
+      ]
+    },
+    {
+      "language": "Esperanto",
+      "names": [
+        "4001982248998",
+        "marco.baturan"
+      ]
+    },
+    {
+      "language": "Euskara",
+      "names": [
+        "Beriain",
+        "Osoitz",
+        "beriain"
+      ]
+    },
+    {
+      "language": "Français",
+      "names": [
+        "François Mahé",
+        "Mathis Chenuet",
+        "Michael Faille",
+        "Pierre GALIEGUE",
+        "Samuel Guay",
+        "Thibaut Girka",
+        "Tiralka",
+        "_translator",
+        "roptat"
+      ]
+    },
+    {
+      "language": "Fārsi",
+      "names": [
+        "Behnood HRazy",
+        "Eman",
+        "Saeed Esmaili"
+      ]
+    },
+    {
+      "language": "Georgian",
+      "names": [
+        "Avalysion"
+      ]
+    },
+    {
+      "language": "Hindi",
+      "names": [
+        "Ravi Rami",
+        "Vijaykumar Borkar",
+        "vinayak sharma"
+      ]
+    },
+    {
+      "language": "Hrvatski",
+      "names": [
+        "Ivan Krušlin",
+        "Ivan Vlahov"
+      ]
+    },
+    {
+      "language": "Icelandic",
+      "names": [
+        "strikeCunny2245"
+      ]
+    },
+    {
+      "language": "Italiano",
+      "names": [
+        "Marco Cavazza",
+        "androide74"
+      ]
+    },
+    {
+      "language": "Magyar",
+      "names": [
+        "Balázs Keresztury",
+        "Isti",
+        "gapszi"
+      ]
+    },
+    {
+      "language": "Malayalam",
+      "names": [
+        "Mathew TK"
+      ]
+    },
+    {
+      "language": "Nederlands",
+      "names": [
+        "Blinkin",
+        "Bryanx",
+        "Jelle den Butter",
+        "Mark Macaré",
+        "chrrris1987"
+      ]
+    },
+    {
+      "language": "Norsk",
+      "names": [
+        "nitovf9292"
+      ]
+    },
+    {
+      "language": "Polski",
+      "names": [
+        "Adam Jurkiewicz",
+        "Arkadiusz Bubak",
+        "Jan Wojtecki",
+        "plitwin"
+      ]
+    },
+    {
+      "language": "Português",
+      "names": [
+        "Alinson Xavier",
+        "Bernardo Lopes",
+        "Gustavo Lima",
+        "Martim Parente",
+        "Sofia Neves",
+        "Thamara Andrade"
+      ]
+    },
+    {
+      "language": "Română",
+      "names": [
+        "Alex V.",
+        "Andreea Muscalagiu",
+        "Andrei Pleș",
+        "StoP4Me",
+        "bearsdens"
+      ]
+    },
+    {
+      "language": "Slovak",
+      "names": [
+        "dukelc"
+      ]
+    },
+    {
+      "language": "Slovenian",
+      "names": [
+        "dusanstrgar"
+      ]
+    },
+    {
+      "language": "Slovenščina",
+      "names": [
+        "Dušan Strgar"
+      ]
+    },
+    {
+      "language": "Suomen kieli",
+      "names": [
+        "Antti Kallio",
+        "Elina Salminen",
+        "Sofia Veijonen"
+      ]
+    },
+    {
+      "language": "Svenska",
+      "names": [
+        "Alexander Jansson",
+        "David",
+        "Robin"
+      ]
+    },
+    {
+      "language": "Telugu",
+      "names": [
+        "easyrepro"
+      ]
+    },
+    {
+      "language": "Tiếng Việt",
+      "names": [
+        "Anh Quân",
+        "Huy Ngo",
+        "Lương Vĩnh Khang",
+        "Trần Thái",
+        "bruhwut",
+        "pnhpnh"
+      ]
+    },
+    {
+      "language": "Türkçe",
+      "names": [
+        "Alparslan Şakçi",
+        "Caner Başaran",
+        "Evren",
+        "Ishmaeel",
+        "hodanli"
+      ]
+    },
+    {
+      "language": "Čeština",
+      "names": [
+        "Radek Kuklík",
+        "Tomáš Borovec",
+        "andaryon",
+        "boban77"
+      ]
+    },
+    {
+      "language": "Ελληνικά",
+      "names": [
+        "Alexander Haronitakis",
+        "Andreas Michelakis",
+        "DionysosDV",
+        "c.m"
+      ]
+    },
+    {
+      "language": "Български",
+      "names": [
+        "Mihail Stefanov"
+      ]
+    },
+    {
+      "language": "Русский",
+      "names": [
+        "Andrew Firnes",
+        "Diana Karaseva",
+        "Dmitriy Bogdanov",
+        "Tanya",
+        "engineeringforgood"
+      ]
+    },
+    {
+      "language": "Українська",
+      "names": [
+        "Andrij Mizyk",
+        "Oglaigh Rystard",
+        "Prosta4ok_ua",
+        "Rystard",
+        "Yurii Stavytskyi",
+        "taras-ko"
+      ]
+    },
+    {
+      "language": "српски",
+      "names": [
+        "OP Smosher",
+        "Slobodan Simić",
+        "Đorđe Vasiljević"
+      ]
+    },
+    {
+      "language": "עברית‎",
+      "names": [
+        "Ohad Edri",
+        "Omry Cohen",
+        "Yoav Argov"
+      ]
+    },
+    {
+      "language": "العَرَبِية‎",
+      "names": [
+        "Al Alloush",
+        "Boula",
+        "Israa Z",
+        "Mahdi Nasiri",
+        "Michael Malak",
+        "Saeed Esmaili",
+        "Sief Tarek",
+        "alalloush",
+        "mohmans",
+        "reyhoon"
+      ]
+    },
+    {
+      "language": "فارسی‎",
+      "names": [
+        "Mahdi Nasiri"
+      ]
+    },
+    {
+      "language": "हिन्दी",
+      "names": [
+        "Aman Satnami",
+        "Niraj Yadav"
+      ]
+    },
+    {
+      "language": "தமிழ்‎",
+      "names": [
+        "Anshoe",
+        "Aravinth_Earth",
+        "Magimai Prakasam",
+        "Mohammed Imthath",
+        "magimai"
+      ]
+    },
+    {
+      "language": "中文",
+      "names": [
+        "Bowie Chen",
+        "JY3",
+        "Jo Chuang",
+        "JoeLi",
+        "KMakoto",
+        "Lee",
+        "Limin Lu",
+        "Liveeasy",
+        "Star7",
+        "Ting-Hua",
+        "XuToTo",
+        "hypnotichemionus",
+        "yoding",
+        "黄克"
+      ]
+    },
+    {
+      "language": "日本語",
+      "names": [
+        "Naofumi F",
+        "Tomairuka",
+        "ayane.m",
+        "mimizuk",
+        "pi hobbes",
+        "yukitsubaki",
+        "長谷川知里"
+      ]
+    },
+    {
+      "language": "한국어",
+      "names": [
+        "Josh Graham",
+        "PILHA PARK",
+        "Seoyul",
+        "Sumin Son"
+      ]
     }
   ]
 }

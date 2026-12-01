@@ -299,5 +299,6 @@ pub fn view(form: &EditForm, model: &Model) -> EditVm {
             value: format::weekday_list_label(form.reminder_days),
         }),
         save_label: strings::SAVE.to_owned(),
+        color_label: strings::COLOR.to_owned(),
     }
 }

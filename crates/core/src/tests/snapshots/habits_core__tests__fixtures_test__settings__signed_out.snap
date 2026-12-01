@@ -201,6 +201,13 @@ expression: json
           "summary": "",
           "kind": "Action",
           "enabled": true
+        },
+        {
+          "key": "About",
+          "title": "About",
+          "summary": "",
+          "kind": "Action",
+          "enabled": true
         }
       ]
     }

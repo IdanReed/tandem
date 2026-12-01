@@ -47,5 +47,6 @@ expression: json
     "label": "Select days",
     "value": "Monday to Friday"
   },
-  "save_label": "Save"
+  "save_label": "Save",
+  "color_label": "Color"
 }

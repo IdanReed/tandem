@@ -233,10 +233,12 @@ extension ViewModel {
             menu: ListMenuVm(
                 sort: [], hideArchived: CheckItemVm(label: "", checked: false),
                 hideCompleted: CheckItemVm(label: "", checked: false),
-                nightMode: CheckItemVm(label: "", checked: false)),
+                nightMode: CheckItemVm(label: "", checked: false), filterLabel: "", sortLabel: "", searchLabel: "",
+                settingsLabel: "", helpLabel: "", aboutLabel: "", reorderLabel: "", reorderDoneLabel: ""),
             search: nil, hint: nil, addLabel: ""),
         detail: nil, historyEditor: nil, edit: nil, settings: nil, intro: nil, about: nil,
         widgetConfig: nil, dialog: nil,
-        sync: SyncVm(state: .loading, label: "", pending: 0, error: nil, signedIn: false, account: nil)
+        sync: SyncVm(
+            state: .loading, label: "", pending: 0, pendingLabel: nil, error: nil, signedIn: false, account: nil)
     )
 }

@@ -363,7 +363,15 @@ expression: json
       "night_mode": {
         "label": "Dark theme",
         "checked": false
-      }
+      },
+      "filter_label": "Filter",
+      "sort_label": "Sort",
+      "search_label": "Search",
+      "settings_label": "Settings",
+      "help_label": "Help & FAQ",
+      "about_label": "About",
+      "reorder_label": "Reorder",
+      "reorder_done_label": "Done"
     },
     "search": null,
     "hint": null,
@@ -381,6 +389,7 @@ expression: json
     "state": "SignedOut",
     "label": "Not signed in",
     "pending": 0,
+    "pending_label": null,
     "error": null,
     "signed_in": false,
     "account": null

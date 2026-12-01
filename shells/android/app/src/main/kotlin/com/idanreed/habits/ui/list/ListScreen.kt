@@ -121,7 +121,7 @@ private fun ListToolbar(vm: ListVm, onEvent: (Event) -> Unit) {
     Toolbar(vm.title, colors.toolbar(LIST_TOOLBAR_COLOR)) {
         ToolbarIcon(R.drawable.ic_action_add_dark, vm.addLabel, "add", { send(ListEvent.CreateHabit) })
         Box {
-            ToolbarIcon(R.drawable.ic_action_filter_dark, stringResource(R.string.filter), "filter", { filterOpen = true })
+            ToolbarIcon(R.drawable.ic_action_filter_dark, vm.menu.filterLabel, "filter", { filterOpen = true })
             DropdownMenu(expanded = filterOpen, onDismissRequest = { filterOpen = false }) {
                 CheckMenuItem(vm.menu.hideArchived, "menu:hide-archived") {
                     filterOpen = false
@@ -131,11 +131,11 @@ private fun ListToolbar(vm: ListVm, onEvent: (Event) -> Unit) {
                     filterOpen = false
                     send(ListEvent.ToggleShowCompleted)
                 }
-                MenuItem(stringResource(R.string.sort), "menu:sort") {
+                MenuItem(vm.menu.sortLabel, "menu:sort") {
                     filterOpen = false
                     sortOpen = true
                 }
-                MenuItem(stringResource(R.string.search), "menu:search") {
+                MenuItem(vm.menu.searchLabel, "menu:search") {
                     filterOpen = false
                     send(ListEvent.OpenSearch)
                 }
@@ -180,15 +180,15 @@ private fun ListToolbar(vm: ListVm, onEvent: (Event) -> Unit) {
                     overflowOpen = false
                     send(ListEvent.ToggleNightMode)
                 }
-                MenuItem(stringResource(R.string.action_settings), "menu:settings") {
+                MenuItem(vm.menu.settingsLabel, "menu:settings") {
                     overflowOpen = false
                     send(ListEvent.OpenSettings)
                 }
-                MenuItem(stringResource(R.string.help), "menu:help") {
+                MenuItem(vm.menu.helpLabel, "menu:help") {
                     overflowOpen = false
                     send(ListEvent.OpenHelp)
                 }
-                MenuItem(stringResource(R.string.about), "menu:about") {
+                MenuItem(vm.menu.aboutLabel, "menu:about") {
                     overflowOpen = false
                     send(ListEvent.OpenAbout)
                 }
@@ -266,11 +266,11 @@ private fun SelectionBar(selection: SelectionVm, onEvent: (Event) -> Unit) {
         backTag = "sel:close",
     ) {
         if (selection.canEdit) {
-            ToolbarIcon(R.drawable.ic_action_edit_dark, stringResource(R.string.edit), "sel:edit", { send(ListEvent.EditSelected) })
+            ToolbarIcon(R.drawable.ic_action_edit_dark, selection.editLabel, "sel:edit", { send(ListEvent.EditSelected) })
         }
         ToolbarIcon(
             R.drawable.ic_action_color_dark,
-            stringResource(R.string.color_picker_default_title),
+            selection.colorLabel,
             "sel:color",
             { send(ListEvent.ChangeColorOfSelected) },
         )
@@ -283,11 +283,11 @@ private fun SelectionBar(selection: SelectionVm, onEvent: (Event) -> Unit) {
                         overflowOpen = false
                         send(event)
                     }
-                if (selection.canArchive) item(stringResource(R.string.archive), "sel:archive", ListEvent.ArchiveSelected)
-                if (selection.canUnarchive) item(stringResource(R.string.unarchive), "sel:unarchive", ListEvent.UnarchiveSelected)
-                item(stringResource(R.string.categorize), "sel:categorize", ListEvent.CategorizeSelected)
-                item(stringResource(R.string.delete), "sel:delete", ListEvent.DeleteSelected)
-                if (selection.canNotify) item(stringResource(R.string.reminder), "sel:notify", ListEvent.NotifySelected)
+                if (selection.canArchive) item(selection.archiveLabel, "sel:archive", ListEvent.ArchiveSelected)
+                if (selection.canUnarchive) item(selection.unarchiveLabel, "sel:unarchive", ListEvent.UnarchiveSelected)
+                item(selection.categorizeLabel, "sel:categorize", ListEvent.CategorizeSelected)
+                item(selection.deleteLabel, "sel:delete", ListEvent.DeleteSelected)
+                if (selection.canNotify) item(selection.notifyLabel, "sel:notify", ListEvent.NotifySelected)
             }
         }
     }

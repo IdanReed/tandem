@@ -3401,7 +3401,15 @@
     "night_mode": {
       "label": "Dark theme",
       "checked": false
-    }
+    },
+    "filter_label": "Filter",
+    "sort_label": "Sort",
+    "search_label": "Search",
+    "settings_label": "Settings",
+    "help_label": "Help & FAQ",
+    "about_label": "About",
+    "reorder_label": "Reorder",
+    "reorder_done_label": "Done"
   },
   "search": null,
   "hint": null,

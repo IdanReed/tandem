@@ -206,6 +206,82 @@ fn actions() {
     );
 }
 
+/// preferences.xml's Links category: Help & FAQ, (Rate this app: core-6),
+/// About, which opens the About screen over Settings.
+#[test]
+fn links_end_with_about() {
+    let mut shell = settings_shell();
+    let links = shell.view().settings.unwrap().sections.pop().unwrap();
+    assert_eq!(links.title, "Links");
+    let rows: Vec<_> = links
+        .items
+        .iter()
+        .map(|i| (i.key, i.title.as_str(), i.summary.as_str()))
+        .collect();
+    assert_eq!(
+        rows,
+        [
+            (SettingKey::Help, "Help & FAQ", ""),
+            (SettingKey::About, "About", "")
+        ]
+    );
+    tap(&mut shell, SettingKey::About);
+    let view = shell.view();
+    assert_eq!(
+        view.stack,
+        [
+            crate::view_model::RouteVm::List,
+            crate::view_model::RouteVm::Settings,
+            crate::view_model::RouteVm::About
+        ]
+    );
+    assert!(view.about.is_some());
+    shell.send(Event::App(AppEvent::Back));
+    assert_eq!(
+        shell.view().stack.last(),
+        Some(&crate::view_model::RouteVm::Settings)
+    );
+}
+
+/// `about.xml`: five links, then the developers and translators cards.
+#[test]
+fn about_has_upstreams_links_and_credits() {
+    let mut shell = settings_shell();
+    tap(&mut shell, SettingKey::About);
+    let about = shell.view().about.unwrap();
+    assert_eq!(about.links_title, "Links");
+    let links: Vec<_> = about.links.iter().map(|l| l.label.as_str()).collect();
+    assert_eq!(
+        links,
+        [
+            "Rate this app on Google Play",
+            "Send feedback to developer",
+            "Help translate this app",
+            "View source code at GitHub",
+            "View privacy policy",
+        ]
+    );
+    assert_eq!(about.developers_title, "Developers");
+    assert_eq!(about.developers.len(), 15);
+    assert_eq!(about.developers[0], "Álinson S. Xavier (@iSoron)");
+    assert_eq!(about.contributors.label, "View all contributors…");
+    assert_eq!(
+        about.contributors.url,
+        "https://github.com/iSoron/uhabits/graphs/contributors"
+    );
+    assert_eq!(about.translators_title, "Translators");
+    assert_eq!(about.translators.len(), 44);
+    assert_eq!(about.translators[0].language, "Bahasa Indonesia");
+    assert_eq!(
+        about
+            .translators
+            .iter()
+            .map(|t| t.names.len())
+            .sum::<usize>(),
+        172
+    );
+}
+
 #[test]
 fn server_url() {
     let mut shell = settings_shell();

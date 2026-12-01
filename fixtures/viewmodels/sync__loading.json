@@ -2,6 +2,7 @@
   "state": "Loading",
   "label": "Loading…",
   "pending": 0,
+  "pending_label": null,
   "error": null,
   "signed_in": false,
   "account": null

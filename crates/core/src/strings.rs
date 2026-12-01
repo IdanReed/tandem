@@ -58,6 +58,13 @@ pub const APP_NAME: &str = "Loop Habit Tracker";
 pub const VERSION_N: &str = "Version %s";
 pub const PREF_VIEW_SOURCE_CODE: &str = "View source code at GitHub";
 pub const PREF_VIEW_PRIVACY: &str = "View privacy policy";
+pub const PREF_RATE_THIS_APP: &str = "Rate this app on Google Play";
+pub const PREF_SEND_FEEDBACK: &str = "Send feedback to developer";
+pub const HELP_TRANSLATE: &str = "Help translate this app";
+pub const DEVELOPERS: &str = "Developers";
+pub const TRANSLATORS: &str = "Translators";
+pub const VIEW_ALL_CONTRIBUTORS: &str = "View all contributors…";
+pub const FILTER: &str = "Filter";
 pub const COULD_NOT_EXPORT: &str = "Failed to export data.";
 pub const COULD_NOT_IMPORT: &str = "Failed to import data.";
 pub const FILE_NOT_RECOGNIZED: &str = "File not recognized.";
@@ -145,6 +152,9 @@ pub const TROUBLESHOOTING: &str = "Troubleshooting";
 pub const NOTIFICATIONS_CATEGORY: &str = REMINDER;
 pub const CANCEL: &str = "Cancel";
 pub const CLEAR: &str = "Clear";
+/// The framework's `android.R.string.yes` ("OK"), on `WeekdayPickerDialog`'s
+/// positive button.
+pub const OK: &str = "OK";
 
 /// `R.array.widget_opacity_entries` / `widget_opacity_values`.
 pub const WIDGET_OPACITY_ENTRIES: [(&str, i32); 6] = [
@@ -263,6 +273,9 @@ pub const THEME: &str = "Theme";
 pub const THEME_AUTOMATIC: &str = "Same as system";
 pub const THEME_LIGHT: &str = "Light";
 pub const THEME_DARK: &str = "Dark";
+/// iOS: the list's edit mode that drags rows into place.
+pub const REORDER: &str = "Reorder";
+pub const SYNC_PENDING: &str = "%d changes waiting to sync";
 
 #[cfg(test)]
 mod tests {

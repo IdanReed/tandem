@@ -82,7 +82,7 @@ Navigation follows `ViewModel.stack`: the list is the root, Detail, Settings and
 | History editor | `HistoryEditorViewModel` | A sheet over Detail; each day's tap/long press is sent, the core toggles or opens a popup. |
 | Edit | `EditVm` | A form; text stays local until Save; resets when `form_id` changes; pickers send their `Pick…` event. |
 | Settings | `SettingsVm`, `SyncVm` | Every row by key (switch, choice, action); the account section shows the sync status. Adds the placed home-screen widgets (tap: choose habits). |
-| About, Intro | `AboutVm`, `IntroVm` | Intro pages with next/done. |
+| About, Intro | `AboutVm`, `IntroVm` | About: links, developers (and all contributors), translators by language. Intro pages with next/done. |
 | Widget picker | `WidgetConfigVm` | Multi-select; one habit makes a single widget, several a stack. |
 | Dialogs | `DialogVm` | Sheets for habit type, checkmark and number popups (notes kept on swipe-away, as upstream's dismiss), colours, frequency, options, time (12/24 h per the core), weekdays, snooze; alerts for text input and confirmations. |
 
@@ -117,7 +117,7 @@ Found while building the shell; each is worked around here.
 4. ~~**No auth issuer setting.**~~ Fixed (F3): debug builds have Settings → Sign-in server (`DialogEvent::AuthServerSaved`); the shell's `HABITS_OIDC_ISSUER` override is gone.
 5. ~~**`SyncRequested` before the core has loaded is dropped.**~~ Fixed (F3): the core queues it, and `SyncStateVm.loading` covers "account not loaded yet"; `BackgroundSync` no longer waits a settle time.
 6. ~~**Entering a value from a notification** takes two events.~~ Fixed (F3): `NotificationEvent::EnterValue { habit, date, text }`.
-7. **Shell-held strings.** The list's overflow and selection menus (Settings, Help, About, Reorder, Change color, Category, Archive, Delete…), the widget gallery names and a few status texts have no labels in the view models. Proposal: labels in `ListMenuVm`/`SelectionVm`, as for sorts.
+7. ~~**Shell-held strings.**~~ Fixed (F3): the list and selection menus, the reorder mode, About, the weekday and number dialogs and the sync status take their labels from the view models (the selection menu now says upstream's "Categorize" and "Reminder"). Still in the shell: the widget gallery names and the placed-widgets section of Settings, which belong to the slot workaround below and to the extension, which can't run the core.
 8. **Widgets per instance.** The core's widget model assumes the platform assigns widget ids at placement; iOS without App Intents can't, hence slots. Nothing to change in the core until intents are available (Mac).
 
 ## Risks for the first SDK build

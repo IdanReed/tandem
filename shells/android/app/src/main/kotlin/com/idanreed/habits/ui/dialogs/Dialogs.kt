@@ -49,7 +49,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -466,8 +465,8 @@ fun WeekdaysDialog(d: DialogVm.Weekdays, onEvent: (Event) -> Unit, dismiss: () -
             d.title,
             buttons =
                 listOf(
-                    DialogButton(stringResource(R.string.cancel), "dialog-cancel", dismiss),
-                    DialogButton(stringResource(R.string.ok), "dialog-confirm") {
+                    DialogButton(d.cancelLabel, "dialog-cancel", dismiss),
+                    DialogButton(d.confirmLabel, "dialog-confirm") {
                         onEvent(Event.Dialog(DialogEvent.WeekdaysPicked(selected.toList())))
                     },
                 ),

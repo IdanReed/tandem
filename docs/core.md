@@ -82,14 +82,28 @@ Text stays in the shell until submitted: the edit form sends every field with `E
 
 `AppEvent::Back` closes the dialog, then the history editor, the search or the selection, then the top screen. When `ViewModel.back_exits_app`, let the system handle back.
 
+Events beyond "a row or button was pressed":
+
+| Event | When |
+|---|---|
+| `AppEvent::SyncRequested` | manual or background sync; queued until the core has loaded |
+| `SettingsEvent::Tapped { key }` | any settings row, including `About` (opens About) and, in debug builds, `AuthServer` |
+| `DialogEvent::AuthServerSaved { issuer, client_id }` | `DialogVm::AuthServer`'s save |
+| `NotificationEvent::EnterValue { habit, date, text }` | a value typed into a reminder (iOS text input) |
+| `WidgetEvent::Configure` / `Picked` / `ConfigureCancelled { widget_id }` | the launcher's widget configuration (`ViewModel.widget_config`) |
+| `ImportEvent::FilePicked { path }` (in `Event::ImportData`) | the file picker's answer |
+
 ### View models
 
 `ViewModel`: `loading`, `theme` (dark, pure black), `stack` (draw the last route), `back_exits_app`, `list`, `detail` + `history_editor` (B4), `edit`, `settings`, `intro`, `about`, `widget_config`, `dialog`, `sync`.
 
+- **Labels** are all in the view models, in upstream's English: the list toolbar's menus (`ListMenuVm`: filter, sort, search, settings, help, about, and iOS's reorder mode), the selection action mode (`SelectionVm`: edit, change color, archive, unarchive, categorize, delete, reminder), About's cards (`AboutVm`: links, developers, contributors, translators by language), the weekday dialog's OK/Cancel, the number popup's Skip, the edit form's Color, the sync status's pending count (`SyncVm.pending_label`). Shells keep only platform text: launcher and widget-gallery names, the notification channel, accessibility labels of system chrome ("More options", "Navigate up"), and their own permission and share prompts.
 - **Colours** are palette indices (upstream's 20-colour palette) or `ColorVm::{Contrast40, Contrast60}`.
 - **List cells** (`CellVm`) are already resolved per upstream's drawing rules: a glyph (`stroked` for YES_AUTO) or a short number, its colour, the unit under it, the notes dot. `ListVm.days` and each row's `cells` are today first, 60 of them (upstream's `MAX_CHECKMARK_COUNT`); show as many as fit, newest on the right (left when `reverse_days`), and scroll back through the rest. Category headers are rows; long-pressing one sends `CategoryLongPressed`.
 - **Drag and drop** (when `can_reorder`): move rows locally, and on drop send `Reorder { from, to }` with indices into `rows`.
-- **Selection** mode is on while `selection` is `Some`; its flags say which actions to show.
+- **Selection** mode is on while `selection` is `Some`; its flags say which actions to show, its `*_label`s what to call them.
+- **Sync**: `SyncVm.state` is `Loading` until the stored session is read, then `SignedOut`, `Idle`, `Syncing`, `Offline` or `Error`.
+- **Widget configuration**: `widget_config` isn't on `stack`; the launcher's configure step (Android's activity, an iOS sheet) draws it over whatever the app shows.
 - **Dialogs**: `DialogVm` covers every popup and picker. `Options` dialogs answer with `OptionPicked { index }`.
 
 ### Fixtures

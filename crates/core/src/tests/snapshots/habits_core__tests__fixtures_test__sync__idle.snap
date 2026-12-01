@@ -6,6 +6,7 @@ expression: json
   "state": "Idle",
   "label": "Last synced 12:00 PM",
   "pending": 0,
+  "pending_label": null,
   "error": null,
   "signed_in": true,
   "account": "idan"

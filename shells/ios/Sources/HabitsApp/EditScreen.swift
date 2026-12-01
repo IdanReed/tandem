@@ -34,6 +34,7 @@ struct EditScreen: View {
                             Circle().fill(theme.paletteColor(edit.color)).frame(width: 30, height: 30)
                         }
                         .buttonStyle(.plain)
+                        .accessibilityLabel(edit.colorLabel)
                         .padding(.top, 18)
                     }
                     field(edit.question, $question)

@@ -736,6 +736,13 @@ fn selection_vm(model: &Model) -> SelectionVm {
         can_archive: selected.iter().all(|h| !h.archived),
         can_unarchive: selected.iter().all(|h| h.archived),
         can_notify: model.prefs.is_developer(),
+        edit_label: strings::EDIT.to_owned(),
+        color_label: strings::COLOR_PICKER_DEFAULT_TITLE.to_owned(),
+        archive_label: strings::ARCHIVE.to_owned(),
+        unarchive_label: strings::UNARCHIVE.to_owned(),
+        categorize_label: strings::CATEGORIZE.to_owned(),
+        delete_label: strings::DELETE.to_owned(),
+        notify_label: strings::REMINDER.to_owned(),
     }
 }
 
@@ -790,6 +797,14 @@ fn menu_vm(model: &Model) -> ListMenuVm {
             label: strings::NIGHT_MODE.to_owned(),
             checked: model.is_night_mode(),
         },
+        filter_label: strings::FILTER.to_owned(),
+        sort_label: strings::SORT.to_owned(),
+        search_label: strings::SEARCH.to_owned(),
+        settings_label: strings::ACTION_SETTINGS.to_owned(),
+        help_label: strings::HELP.to_owned(),
+        about_label: strings::ABOUT.to_owned(),
+        reorder_label: strings::REORDER.to_owned(),
+        reorder_done_label: strings::DONE.to_owned(),
     }
 }
 

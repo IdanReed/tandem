@@ -59,13 +59,32 @@ pub struct WidgetConfigVm {
     pub picker: WidgetPickerViewModel,
 }
 
-/// Upstream `AboutActivity` (app name, version, links).
+/// Upstream `AboutActivity` (`about.xml`): the app card, the links card,
+/// the developers card and the translators card.
 #[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 pub struct AboutVm {
     pub title: String,
     pub app_name: String,
     pub version: String,
+    /// "Links".
+    pub links_title: String,
     pub links: Vec<LinkVm>,
+    /// "Developers".
+    pub developers_title: String,
+    pub developers: Vec<String>,
+    /// The developers card's last row, a link.
+    pub contributors: LinkVm,
+    /// "Translators".
+    pub translators_title: String,
+    /// By language, in upstream's order.
+    pub translators: Vec<TranslatorsVm>,
+}
+
+/// A language heading (bold, on `contrast20`) and its translators.
+#[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+pub struct TranslatorsVm {
+    pub language: String,
+    pub names: Vec<String>,
 }
 
 #[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
@@ -194,14 +213,38 @@ pub struct SelectionVm {
     pub can_archive: bool,
     pub can_unarchive: bool,
     pub can_notify: bool,
+    /// The actions' labels (`list_habits_selection.xml`): Edit and Change
+    /// color are icons, the rest the overflow menu.
+    pub edit_label: String,
+    pub color_label: String,
+    pub archive_label: String,
+    pub unarchive_label: String,
+    pub categorize_label: String,
+    pub delete_label: String,
+    /// Developer mode's "show the reminder now" ("Reminder").
+    pub notify_label: String,
 }
 
+/// The toolbar's menus (`list_habits.xml`).
 #[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 pub struct ListMenuVm {
     pub sort: Vec<SortItemVm>,
     pub hide_archived: CheckItemVm,
     pub hide_completed: CheckItemVm,
     pub night_mode: CheckItemVm,
+    /// The filter button, which holds the hide items, the sort submenu and
+    /// search.
+    pub filter_label: String,
+    pub sort_label: String,
+    pub search_label: String,
+    /// The overflow menu.
+    pub settings_label: String,
+    pub help_label: String,
+    pub about_label: String,
+    /// iOS: the edit mode that reorders rows, and its done button (beyond
+    /// upstream, which drags with a long press).
+    pub reorder_label: String,
+    pub reorder_done_label: String,
 }
 
 #[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
@@ -271,6 +314,8 @@ pub struct EditVm {
     /// Hidden while the reminder is off.
     pub reminder_days: Option<PickerVm>,
     pub save_label: String,
+    /// The colour button's caption ("Color").
+    pub color_label: String,
 }
 
 #[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
@@ -367,6 +412,8 @@ pub enum DialogVm {
         show_skip: bool,
         show_unknown: bool,
         save_label: String,
+        /// The skip button ("Skip"), shown with `show_skip`.
+        skip_label: String,
     },
     /// `ColorPickerDialog`: 20 palette colours.
     ColorPicker {
@@ -419,6 +466,8 @@ pub enum DialogVm {
         title: String,
         names: Vec<String>,
         selected: Vec<bool>,
+        confirm_label: String,
+        cancel_label: String,
     },
     /// `SnoozeDelayPickerActivity`: answer with `SnoozePicked`.
     SnoozePicker(SnoozePickerViewModel),
@@ -458,6 +507,8 @@ pub struct SyncVm {
     pub label: String,
     /// Local changes not yet on the server.
     pub pending: u32,
+    /// "3 changes waiting to sync", while any are.
+    pub pending_label: Option<String>,
     pub error: Option<String>,
     pub signed_in: bool,
     pub account: Option<String>,

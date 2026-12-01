@@ -9,14 +9,15 @@ pub mod settings;
 use habits_domain::DayOfWeek;
 use habits_domain::models::PALETTE_SIZE;
 
+use crate::credits;
 use crate::event::FrequencyChoice;
 use crate::format;
 use crate::model::{Dialog, Model, Phase, Route, Target};
 use crate::strings;
 use crate::sync;
 use crate::view_model::{
-    AboutVm, ChoiceCardVm, DialogVm, FrequencyPickerVm, LinkVm, RouteVm, ThemeVm, ViewModel,
-    WidgetConfigVm,
+    AboutVm, ChoiceCardVm, DialogVm, FrequencyPickerVm, LinkVm, RouteVm, ThemeVm, TranslatorsVm,
+    ViewModel, WidgetConfigVm,
 };
 
 pub fn view(model: &Model) -> ViewModel {
@@ -71,29 +72,52 @@ pub fn view(model: &Model) -> ViewModel {
     }
 }
 
-/// Upstream `sourceCodeURL` / `privacyPolicyURL`.
+/// Upstream `constants.xml`: `playStoreURL`, `feedbackURL`, `translateURL`,
+/// `sourceCodeURL`, `privacyPolicyURL`, `codeContributorsURL`.
+pub const PLAY_STORE_URL: &str = "market://details?id=org.isoron.uhabits";
+pub const FEEDBACK_URL: &str =
+    "mailto:dev@loophabits.org?subject=Feedback%20about%20Loop%20Habit%20Tracker";
+pub const TRANSLATE_URL: &str = "http://translate.loophabits.org/";
 pub const SOURCE_CODE_URL: &str = "https://github.com/iSoron/uhabits";
 pub const PRIVACY_POLICY_URL: &str = "http://loophabits.org/privacy";
+pub const CODE_CONTRIBUTORS_URL: &str = "https://github.com/iSoron/uhabits/graphs/contributors";
 
+/// Upstream `AboutView` over `about.xml`.
 fn about_view(model: &Model) -> AboutVm {
     let version = model
         .platform
         .as_ref()
         .map_or("", |p| p.app_version.as_str());
+    let link = |label: &str, url: &str| LinkVm {
+        label: label.to_owned(),
+        url: url.to_owned(),
+    };
     AboutVm {
         title: strings::ABOUT.to_owned(),
         app_name: strings::APP_NAME.to_owned(),
         version: strings::VERSION_N.replace("%s", version),
+        links_title: strings::LINKS.to_owned(),
         links: vec![
-            LinkVm {
-                label: strings::PREF_VIEW_SOURCE_CODE.to_owned(),
-                url: SOURCE_CODE_URL.to_owned(),
-            },
-            LinkVm {
-                label: strings::PREF_VIEW_PRIVACY.to_owned(),
-                url: PRIVACY_POLICY_URL.to_owned(),
-            },
+            link(strings::PREF_RATE_THIS_APP, PLAY_STORE_URL),
+            link(strings::PREF_SEND_FEEDBACK, FEEDBACK_URL),
+            link(strings::HELP_TRANSLATE, TRANSLATE_URL),
+            link(strings::PREF_VIEW_SOURCE_CODE, SOURCE_CODE_URL),
+            link(strings::PREF_VIEW_PRIVACY, PRIVACY_POLICY_URL),
         ],
+        developers_title: strings::DEVELOPERS.to_owned(),
+        developers: credits::DEVELOPERS
+            .iter()
+            .map(|d| (*d).to_owned())
+            .collect(),
+        contributors: link(strings::VIEW_ALL_CONTRIBUTORS, CODE_CONTRIBUTORS_URL),
+        translators_title: strings::TRANSLATORS.to_owned(),
+        translators: credits::TRANSLATORS
+            .iter()
+            .map(|(language, names)| TranslatorsVm {
+                language: (*language).to_owned(),
+                names: names.iter().map(|n| (*n).to_owned()).collect(),
+            })
+            .collect(),
     }
 }
 
@@ -136,6 +160,7 @@ fn dialog_view(dialog: &Dialog, model: &Model) -> DialogVm {
             show_skip: prefs.is_skip_enabled(),
             show_unknown: prefs.are_question_marks_enabled(),
             save_label: strings::SAVE.to_owned(),
+            skip_label: strings::SKIP_DAY.to_owned(),
         },
         Dialog::Color { selected, .. } => DialogVm::ColorPicker {
             title: strings::COLOR_PICKER_DEFAULT_TITLE.to_owned(),
@@ -201,6 +226,8 @@ fn dialog_view(dialog: &Dialog, model: &Model) -> DialogVm {
             title: strings::SELECT_WEEKDAYS.to_owned(),
             names: format::long_weekday_names(DayOfWeek::Saturday),
             selected: days.to_array().to_vec(),
+            confirm_label: strings::OK.to_owned(),
+            cancel_label: strings::CANCEL.to_owned(),
         },
         Dialog::Choice { setting } => settings::choice_dialog(*setting, model),
         Dialog::ServerUrl => DialogVm::TextInput {

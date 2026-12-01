@@ -624,10 +624,13 @@ pub fn view(model: &Model) -> SyncVm {
             _ => (SyncStateVm::Idle, label, None),
         }
     };
+    let pending = u32::try_from(model.replica.outbox_len).unwrap_or(u32::MAX);
     SyncVm {
         state,
         label,
-        pending: u32::try_from(model.replica.outbox_len).unwrap_or(u32::MAX),
+        pending,
+        pending_label: (pending > 0)
+            .then(|| strings::SYNC_PENDING.replace("%d", &pending.to_string())),
         error,
         signed_in,
         account: model

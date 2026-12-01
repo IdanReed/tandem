@@ -185,20 +185,25 @@ struct ListScreen: View {
             ToolbarItemGroup(placement: .topBarTrailing) {
                 if selection.canEdit {
                     Button { send(.editSelected) } label: { Image(systemName: "pencil") }
+                        .accessibilityLabel(selection.editLabel)
                 }
                 Menu {
-                    Button { send(.changeColorOfSelected) } label: { Label("Change color", systemImage: "paintpalette") }
-                    Button { send(.categorizeSelected) } label: { Label("Category", systemImage: "tag") }
+                    Button { send(.changeColorOfSelected) } label: { Label(selection.colorLabel, systemImage: "paintpalette") }
+                    Button { send(.categorizeSelected) } label: { Label(selection.categorizeLabel, systemImage: "tag") }
                     if selection.canArchive {
-                        Button { send(.archiveSelected) } label: { Label("Archive", systemImage: "archivebox") }
+                        Button { send(.archiveSelected) } label: { Label(selection.archiveLabel, systemImage: "archivebox") }
                     }
                     if selection.canUnarchive {
-                        Button { send(.unarchiveSelected) } label: { Label("Unarchive", systemImage: "tray.and.arrow.up") }
+                        Button { send(.unarchiveSelected) } label: {
+                            Label(selection.unarchiveLabel, systemImage: "tray.and.arrow.up")
+                        }
                     }
                     if selection.canNotify {
-                        Button { send(.notifySelected) } label: { Label("Show reminder", systemImage: "bell") }
+                        Button { send(.notifySelected) } label: { Label(selection.notifyLabel, systemImage: "bell") }
                     }
-                    Button(role: .destructive) { send(.deleteSelected) } label: { Label("Delete", systemImage: "trash") }
+                    Button(role: .destructive) { send(.deleteSelected) } label: {
+                        Label(selection.deleteLabel, systemImage: "trash")
+                    }
                 } label: {
                     Image(systemName: "ellipsis.circle")
                 }
@@ -209,7 +214,7 @@ struct ListScreen: View {
             }
             ToolbarItemGroup(placement: .topBarTrailing) {
                 if editMode.isEditing {
-                    Button("Done") { editMode = .inactive }
+                    Button(list.menu.reorderDoneLabel) { editMode = .inactive }
                 } else {
                     Button { send(.createHabit) } label: { Image(systemName: "plus") }
                         .accessibilityLabel(list.addLabel)
@@ -229,14 +234,17 @@ struct ListScreen: View {
                     } label: {
                         Image(systemName: "line.3.horizontal.decrease.circle")
                     }
+                    .accessibilityLabel(list.menu.filterLabel)
                     Menu {
                         check(list.menu.nightMode) { send(.toggleNightMode) }
                         if list.canReorder {
-                            Button { editMode = .active } label: { Label("Reorder", systemImage: "arrow.up.arrow.down") }
+                            Button { editMode = .active } label: {
+                                Label(list.menu.reorderLabel, systemImage: "arrow.up.arrow.down")
+                            }
                         }
-                        Button { send(.openSettings) } label: { Label("Settings", systemImage: "gearshape") }
-                        Button { send(.openHelp) } label: { Label("Help & FAQ", systemImage: "questionmark.circle") }
-                        Button { send(.openAbout) } label: { Label("About", systemImage: "info.circle") }
+                        Button { send(.openSettings) } label: { Label(list.menu.settingsLabel, systemImage: "gearshape") }
+                        Button { send(.openHelp) } label: { Label(list.menu.helpLabel, systemImage: "questionmark.circle") }
+                        Button { send(.openAbout) } label: { Label(list.menu.aboutLabel, systemImage: "info.circle") }
                     } label: {
                         Image(systemName: "ellipsis.circle")
                     }
