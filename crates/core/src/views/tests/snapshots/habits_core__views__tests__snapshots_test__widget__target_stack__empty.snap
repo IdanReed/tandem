@@ -1,0 +1,11 @@
+---
+source: crates/core/src/views/tests/snapshots_test.rs
+expression: json
+---
+{
+  "Stack": {
+    "kind": "Target",
+    "items": [],
+    "empty_label": "Streaks Stack Widget"
+  }
+}

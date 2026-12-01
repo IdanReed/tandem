@@ -1,0 +1,65 @@
+{
+  "Stack": {
+    "kind": "Checkmark",
+    "items": [
+      {
+        "uuid": "00000000000000000000000000000001",
+        "title": "Meditate",
+        "color": 7,
+        "background_alpha": 255,
+        "shadow_alpha": 79,
+        "tap": "EditToday",
+        "day": 5503,
+        "content": {
+          "Checkmark": {
+            "checked": true,
+            "ring_fraction": 0.84,
+            "label": {
+              "Glyph": "Check"
+            },
+            "stroked_label": false
+          }
+        }
+      },
+      {
+        "uuid": "00000000000000000000000000000003",
+        "title": "Push-ups",
+        "color": 11,
+        "background_alpha": 255,
+        "shadow_alpha": 79,
+        "tap": "EditToday",
+        "day": 5503,
+        "content": {
+          "Checkmark": {
+            "checked": false,
+            "ring_fraction": 0.81,
+            "label": {
+              "Text": "0"
+            },
+            "stroked_label": false
+          }
+        }
+      },
+      {
+        "uuid": "00000000000000000000000000000006",
+        "title": "Wake up early",
+        "color": 14,
+        "background_alpha": 255,
+        "shadow_alpha": 79,
+        "tap": "EditToday",
+        "day": 5503,
+        "content": {
+          "Checkmark": {
+            "checked": true,
+            "ring_fraction": 0.26,
+            "label": {
+              "Glyph": "Check"
+            },
+            "stroked_label": false
+          }
+        }
+      }
+    ],
+    "empty_label": "Checkmark Stack Widget"
+  }
+}

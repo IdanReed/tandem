@@ -16,6 +16,8 @@ use crux_core::{
 use facet::Facet;
 use serde::{Deserialize, Serialize};
 
+pub mod views;
+
 /// Store key under which the counter is persisted.
 pub const COUNT_KEY: &str = "count";
 

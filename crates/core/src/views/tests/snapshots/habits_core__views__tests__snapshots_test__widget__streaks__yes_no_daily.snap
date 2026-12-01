@@ -1,0 +1,121 @@
+---
+source: crates/core/src/views/tests/snapshots_test.rs
+expression: json
+---
+{
+  "Single": {
+    "uuid": "00000000000000000000000000000001",
+    "title": "Meditate",
+    "color": 7,
+    "background_alpha": 255,
+    "shadow_alpha": 79,
+    "tap": "OpenHabit",
+    "day": 5503,
+    "content": {
+      "Streaks": {
+        "rows": [
+          {
+            "length": 10,
+            "length_rank": 6,
+            "length_label": "10",
+            "start_label": "Jan 16, 2015",
+            "end_label": "Jan 25, 2015",
+            "fraction": 0.2631579,
+            "shade": "Grey",
+            "light_text": false
+          },
+          {
+            "length": 9,
+            "length_rank": 7,
+            "length_label": "9",
+            "start_label": "Dec 29, 2014",
+            "end_label": "Jan 6, 2015",
+            "fraction": 0.23684211,
+            "shade": "Grey",
+            "light_text": false
+          },
+          {
+            "length": 11,
+            "length_rank": 5,
+            "length_label": "11",
+            "start_label": "Dec 17, 2014",
+            "end_label": "Dec 27, 2014",
+            "fraction": 0.28947368,
+            "shade": "Grey",
+            "light_text": false
+          },
+          {
+            "length": 22,
+            "length_rank": 2,
+            "length_label": "22",
+            "start_label": "Oct 10, 2014",
+            "end_label": "Oct 31, 2014",
+            "fraction": 0.57894737,
+            "shade": "Light",
+            "light_text": true
+          },
+          {
+            "length": 13,
+            "length_rank": 3,
+            "length_label": "13",
+            "start_label": "Sep 26, 2014",
+            "end_label": "Oct 8, 2014",
+            "fraction": 0.34210527,
+            "shade": "Grey",
+            "light_text": false
+          },
+          {
+            "length": 25,
+            "length_rank": 1,
+            "length_label": "25",
+            "start_label": "Aug 28, 2014",
+            "end_label": "Sep 21, 2014",
+            "fraction": 0.65789473,
+            "shade": "Light",
+            "light_text": true
+          },
+          {
+            "length": 38,
+            "length_rank": 0,
+            "length_label": "38",
+            "start_label": "May 30, 2014",
+            "end_label": "Jul 6, 2014",
+            "fraction": 1.0,
+            "shade": "Full",
+            "light_text": true
+          },
+          {
+            "length": 7,
+            "length_rank": 9,
+            "length_label": "7",
+            "start_label": "May 19, 2014",
+            "end_label": "May 25, 2014",
+            "fraction": 0.18421052,
+            "shade": "Grey",
+            "light_text": false
+          },
+          {
+            "length": 9,
+            "length_rank": 8,
+            "length_label": "9",
+            "start_label": "May 9, 2014",
+            "end_label": "May 17, 2014",
+            "fraction": 0.23684211,
+            "shade": "Grey",
+            "light_text": false
+          },
+          {
+            "length": 13,
+            "length_rank": 4,
+            "length_label": "13",
+            "start_label": "Apr 21, 2014",
+            "end_label": "May 3, 2014",
+            "fraction": 0.34210527,
+            "shade": "Grey",
+            "light_text": false
+          }
+        ]
+      }
+    }
+  }
+}

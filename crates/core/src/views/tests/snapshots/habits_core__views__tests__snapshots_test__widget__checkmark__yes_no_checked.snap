@@ -1,0 +1,25 @@
+---
+source: crates/core/src/views/tests/snapshots_test.rs
+expression: json
+---
+{
+  "Single": {
+    "uuid": "00000000000000000000000000000001",
+    "title": "Meditate",
+    "color": 7,
+    "background_alpha": 255,
+    "shadow_alpha": 79,
+    "tap": "ToggleToday",
+    "day": 5503,
+    "content": {
+      "Checkmark": {
+        "checked": true,
+        "ring_fraction": 0.84,
+        "label": {
+          "Glyph": "Check"
+        },
+        "stroked_label": false
+      }
+    }
+  }
+}

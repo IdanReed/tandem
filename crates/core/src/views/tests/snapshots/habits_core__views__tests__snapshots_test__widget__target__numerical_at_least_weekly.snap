@@ -1,0 +1,53 @@
+---
+source: crates/core/src/views/tests/snapshots_test.rs
+expression: json
+---
+{
+  "Single": {
+    "uuid": "00000000000000000000000000000003",
+    "title": "Push-ups",
+    "color": 11,
+    "background_alpha": 255,
+    "shadow_alpha": 79,
+    "tap": "OpenHabit",
+    "day": 5503,
+    "content": {
+      "Target": {
+        "rows": [
+          {
+            "label": "Week",
+            "value": 0.0,
+            "target": 150.0,
+            "fraction": 0.0,
+            "completed_label": "0",
+            "remaining_label": "150"
+          },
+          {
+            "label": "Month",
+            "value": 514.5,
+            "target": 600.0,
+            "fraction": 0.8575,
+            "completed_label": "515",
+            "remaining_label": "85.5"
+          },
+          {
+            "label": "Quarter",
+            "value": 514.5,
+            "target": 1950.0,
+            "fraction": 0.26384616,
+            "completed_label": "515",
+            "remaining_label": "1.4k"
+          },
+          {
+            "label": "Year",
+            "value": 514.5,
+            "target": 7800.0,
+            "fraction": 0.06596154,
+            "completed_label": "515",
+            "remaining_label": "7.3k"
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "uuid": "00000000000000000000000000000003",
+  "day": 5504,
+  "date": "2015-01-26",
+  "title": "Push-ups",
+  "text": "How many push-ups did you do today?",
+  "color": 11,
+  "category": "Numerical",
+  "actions": [
+    {
+      "kind": "Enter",
+      "label": "Enter"
+    },
+    {
+      "kind": "Snooze",
+      "label": "Later"
+    }
+  ],
+  "sticky": true
+}

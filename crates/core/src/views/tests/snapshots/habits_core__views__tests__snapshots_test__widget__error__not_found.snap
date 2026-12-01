@@ -1,0 +1,9 @@
+---
+source: crates/core/src/views/tests/snapshots_test.rs
+expression: json
+---
+{
+  "Error": {
+    "label": "Habit deleted / not found"
+  }
+}

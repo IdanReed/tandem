@@ -1,0 +1,28 @@
+---
+source: crates/core/src/views/tests/snapshots_test.rs
+expression: json
+---
+{
+  "uuid": "00000000000000000000000000000001",
+  "day": 5503,
+  "date": "2015-01-25",
+  "title": "Meditate",
+  "text": "Did you meditate this morning?",
+  "color": 7,
+  "category": "YesNo",
+  "actions": [
+    {
+      "kind": "Yes",
+      "label": "Yes"
+    },
+    {
+      "kind": "No",
+      "label": "No"
+    },
+    {
+      "kind": "Snooze",
+      "label": "Later"
+    }
+  ],
+  "sticky": false
+}

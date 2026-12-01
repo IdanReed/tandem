@@ -1,0 +1,25 @@
+---
+source: crates/core/src/views/tests/snapshots_test.rs
+expression: json
+---
+{
+  "items": [
+    {
+      "uuid": "00000000000000000000000000000001",
+      "name": "Meditate"
+    },
+    {
+      "uuid": "00000000000000000000000000000008",
+      "name": "Read"
+    },
+    {
+      "uuid": "00000000000000000000000000000002",
+      "name": "Gym"
+    },
+    {
+      "uuid": "00000000000000000000000000000006",
+      "name": "Wake up early"
+    }
+  ],
+  "empty_message": null
+}

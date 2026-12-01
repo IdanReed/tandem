@@ -1,0 +1,25 @@
+---
+source: crates/core/src/views/tests/snapshots_test.rs
+expression: json
+---
+{
+  "Single": {
+    "uuid": "00000000000000000000000000000003",
+    "title": "Push-ups",
+    "color": 11,
+    "background_alpha": 255,
+    "shadow_alpha": 79,
+    "tap": "EditToday",
+    "day": 5503,
+    "content": {
+      "Checkmark": {
+        "checked": false,
+        "ring_fraction": 0.81,
+        "label": {
+          "Text": "0"
+        },
+        "stroked_label": false
+      }
+    }
+  }
+}

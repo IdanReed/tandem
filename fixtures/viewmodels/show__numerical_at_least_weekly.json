@@ -1,0 +1,5561 @@
+{
+  "uuid": "00000000000000000000000000000003",
+  "title": "Push-ups",
+  "color": 11,
+  "is_numerical": true,
+  "archived": false,
+  "menu": [
+    {
+      "action": "Export",
+      "label": "Export",
+      "show_as_icon": false
+    },
+    {
+      "action": "Archive",
+      "label": "Archive",
+      "show_as_icon": false
+    },
+    {
+      "action": "Delete",
+      "label": "Delete",
+      "show_as_icon": false
+    },
+    {
+      "action": "Edit",
+      "label": "Edit",
+      "show_as_icon": true
+    }
+  ],
+  "subtitle": {
+    "question": "How many push-ups did you do today?",
+    "target": {
+      "glyph": "ArrowCircleUp",
+      "label": "150 reps"
+    },
+    "frequency_label": "Every week",
+    "reminder_label": "7:00 PM",
+    "category": null
+  },
+  "notes": null,
+  "overview": null,
+  "target": {
+    "title": "Target",
+    "chart": {
+      "rows": [
+        {
+          "label": "Week",
+          "value": 0.0,
+          "target": 150.0,
+          "fraction": 0.0,
+          "completed_label": "0",
+          "remaining_label": "150"
+        },
+        {
+          "label": "Month",
+          "value": 514.5,
+          "target": 600.0,
+          "fraction": 0.8575,
+          "completed_label": "515",
+          "remaining_label": "85.5"
+        },
+        {
+          "label": "Quarter",
+          "value": 514.5,
+          "target": 1950.0,
+          "fraction": 0.26384616,
+          "completed_label": "515",
+          "remaining_label": "1.4k"
+        },
+        {
+          "label": "Year",
+          "value": 514.5,
+          "target": 7800.0,
+          "fraction": 0.06596154,
+          "completed_label": "515",
+          "remaining_label": "7.3k"
+        }
+      ]
+    }
+  },
+  "score": {
+    "title": "Score",
+    "bucket": {
+      "options": [
+        "Day",
+        "Week",
+        "Month",
+        "Quarter",
+        "Year"
+      ],
+      "selected": 1
+    },
+    "chart": {
+      "grid_labels": [
+        "100%",
+        "80%",
+        "60%",
+        "40%",
+        "20%"
+      ],
+      "points": [
+        {
+          "date": "2014-08-24",
+          "value": 0.006492112364798398,
+          "label": "Aug",
+          "year_label": "2014"
+        },
+        {
+          "date": "2014-08-31",
+          "value": 0.05557724713460981,
+          "label": "31",
+          "year_label": ""
+        },
+        {
+          "date": "2014-09-07",
+          "value": 0.1584107144468326,
+          "label": "Sep",
+          "year_label": ""
+        },
+        {
+          "date": "2014-09-14",
+          "value": 0.23777675965439432,
+          "label": "14",
+          "year_label": ""
+        },
+        {
+          "date": "2014-09-21",
+          "value": 0.29616890486696706,
+          "label": "21",
+          "year_label": ""
+        },
+        {
+          "date": "2014-09-28",
+          "value": 0.34957605179978557,
+          "label": "28",
+          "year_label": ""
+        },
+        {
+          "date": "2014-10-05",
+          "value": 0.396078926843571,
+          "label": "Oct",
+          "year_label": ""
+        },
+        {
+          "date": "2014-10-12",
+          "value": 0.4178207440158482,
+          "label": "12",
+          "year_label": ""
+        },
+        {
+          "date": "2014-10-19",
+          "value": 0.4644087387249209,
+          "label": "19",
+          "year_label": ""
+        },
+        {
+          "date": "2014-10-26",
+          "value": 0.526762709515224,
+          "label": "26",
+          "year_label": ""
+        },
+        {
+          "date": "2014-11-02",
+          "value": 0.5697292868331052,
+          "label": "Nov",
+          "year_label": ""
+        },
+        {
+          "date": "2014-11-09",
+          "value": 0.6064671711909977,
+          "label": "9",
+          "year_label": ""
+        },
+        {
+          "date": "2014-11-16",
+          "value": 0.5933702292304457,
+          "label": "16",
+          "year_label": ""
+        },
+        {
+          "date": "2014-11-23",
+          "value": 0.6150050378028116,
+          "label": "23",
+          "year_label": ""
+        },
+        {
+          "date": "2014-11-30",
+          "value": 0.6619898864509798,
+          "label": "30",
+          "year_label": ""
+        },
+        {
+          "date": "2014-12-07",
+          "value": 0.678362164005941,
+          "label": "Dec",
+          "year_label": ""
+        },
+        {
+          "date": "2014-12-14",
+          "value": 0.6634476154550174,
+          "label": "14",
+          "year_label": ""
+        },
+        {
+          "date": "2014-12-21",
+          "value": 0.6947530542978869,
+          "label": "21",
+          "year_label": ""
+        },
+        {
+          "date": "2014-12-28",
+          "value": 0.7237646789405169,
+          "label": "28",
+          "year_label": ""
+        },
+        {
+          "date": "2015-01-04",
+          "value": 0.7598404527505286,
+          "label": "Jan",
+          "year_label": "2015"
+        },
+        {
+          "date": "2015-01-11",
+          "value": 0.7769590507743854,
+          "label": "11",
+          "year_label": ""
+        },
+        {
+          "date": "2015-01-18",
+          "value": 0.7995218862193617,
+          "label": "18",
+          "year_label": ""
+        },
+        {
+          "date": "2015-01-25",
+          "value": 0.8082183318313252,
+          "label": "25",
+          "year_label": ""
+        }
+      ]
+    }
+  },
+  "bar": {
+    "title": "History",
+    "bucket": {
+      "options": [
+        "Day",
+        "Week",
+        "Month",
+        "Quarter",
+        "Year"
+      ],
+      "selected": 0
+    },
+    "chart": {
+      "max_value": 54.0,
+      "grid_lines": 5,
+      "bars": [
+        {
+          "date": "2014-08-29",
+          "value": 19.0,
+          "height": 0.35185185185185186,
+          "value_label": "19",
+          "label": "Aug",
+          "year_label": "2014"
+        },
+        {
+          "date": "2014-08-30",
+          "value": 41.0,
+          "height": 0.7592592592592593,
+          "value_label": "41",
+          "label": "30",
+          "year_label": ""
+        },
+        {
+          "date": "2014-08-31",
+          "value": 0.0,
+          "height": 0.0,
+          "value_label": "",
+          "label": "31",
+          "year_label": ""
+        },
+        {
+          "date": "2014-09-01",
+          "value": 0.0,
+          "height": 0.0,
+          "value_label": "",
+          "label": "Sep",
+          "year_label": ""
+        },
+        {
+          "date": "2014-09-02",
+          "value": 16.0,
+          "height": 0.2962962962962963,
+          "value_label": "16",
+          "label": "2",
+          "year_label": ""
+        },
+        {
+          "date": "2014-09-03",
+          "value": 39.0,
+          "height": 0.7222222222222222,
+          "value_label": "39",
+          "label": "3",
+          "year_label": ""
+        },
+        {
+          "date": "2014-09-04",
+          "value": 49.0,
+          "height": 0.9074074074074074,
+          "value_label": "49",
+          "label": "4",
+          "year_label": ""
+        },
+        {
+          "date": "2014-09-05",
+          "value": 25.0,
+          "height": 0.46296296296296297,
+          "value_label": "25",
+          "label": "5",
+          "year_label": ""
+        },
+        {
+          "date": "2014-09-06",
+          "value": 0.0,
+          "height": 0.0,
+          "value_label": "",
+          "label": "6",
+          "year_label": ""
+        },
+        {
+          "date": "2014-09-07",
+          "value": 0.0,
+          "height": 0.0,
+          "value_label": "",
+          "label": "7",
+          "year_label": ""
+        },
+        {
+          "date": "2014-09-08",
+          "value": 0.0,
+          "height": 0.0,
+          "value_label": "",
+          "label": "8",
+          "year_label": ""
+        },
+        {
+          "date": "2014-09-09",
+          "value": 29.0,
+          "height": 0.5370370370370371,
+          "value_label": "29",
+          "label": "9",
+          "year_label": ""
+        },
+        {
+          "date": "2014-09-10",
+          "value": 30.0,
+          "height": 0.5555555555555556,
+          "value_label": "30",
+          "label": "10",
+          "year_label": ""
+        },
+        {
+          "date": "2014-09-11",
+          "value": 0.0,
+          "height": 0.0,
+          "value_label": "",
+          "label": "11",
+          "year_label": ""
+        },
+        {
+          "date": "2014-09-12",
+          "value": 42.0,
+          "height": 0.7777777777777778,
+          "value_label": "42",
+          "label": "12",
+          "year_label": ""
+        },
+        {
+          "date": "2014-09-13",
+          "value": 0.0,
+          "height": 0.0,
+          "value_label": "",
+          "label": "13",
+          "year_label": ""
+        },
+        {
+          "date": "2014-09-14",
+          "value": 24.0,
+          "height": 0.4444444444444444,
+          "value_label": "24",
+          "label": "14",
+          "year_label": ""
+        },
+        {
+          "date": "2014-09-15",
+          "value": 25.0,
+          "height": 0.46296296296296297,
+          "value_label": "25",
+          "label": "15",
+          "year_label": ""
+        },
+        {
+          "date": "2014-09-16",
+          "value": 0.0,
+          "height": 0.0,
+          "value_label": "",
+          "label": "16",
+          "year_label": ""
+        },
+        {
+          "date": "2014-09-17",
+          "value": 0.0,
+          "height": 0.0,
+          "value_label": "",
+          "label": "17",
+          "year_label": ""
+        },
+        {
+          "date": "2014-09-18",
+          "value": 30.0,
+          "height": 0.5555555555555556,
+          "value_label": "30",
+          "label": "18",
+          "year_label": ""
+        },
+        {
+          "date": "2014-09-19",
+          "value": 0.0,
+          "height": 0.0,
+          "value_label": "",
+          "label": "19",
+          "year_label": ""
+        },
+        {
+          "date": "2014-09-20",
+          "value": 0.0,
+          "height": 0.0,
+          "value_label": "",
+          "label": "20",
+          "year_label": ""
+        },
+        {
+          "date": "2014-09-21",
+          "value": 30.0,
+          "height": 0.5555555555555556,
+          "value_label": "30",
+          "label": "21",
+          "year_label": ""
+        },
+        {
+          "date": "2014-09-22",
+          "value": 25.0,
+          "height": 0.46296296296296297,
+          "value_label": "25",
+          "label": "22",
+          "year_label": ""
+        },
+        {
+          "date": "2014-09-23",
+          "value": 17.0,
+          "height": 0.3148148148148148,
+          "value_label": "17",
+          "label": "23",
+          "year_label": ""
+        },
+        {
+          "date": "2014-09-24",
+          "value": 40.0,
+          "height": 0.7407407407407407,
+          "value_label": "40",
+          "label": "24",
+          "year_label": ""
+        },
+        {
+          "date": "2014-09-25",
+          "value": 21.0,
+          "height": 0.3888888888888889,
+          "value_label": "21",
+          "label": "25",
+          "year_label": ""
+        },
+        {
+          "date": "2014-09-26",
+          "value": 0.0,
+          "height": 0.0,
+          "value_label": "",
+          "label": "26",
+          "year_label": ""
+        },
+        {
+          "date": "2014-09-27",
+          "value": 0.0,
+          "height": 0.0,
+          "value_label": "",
+          "label": "27",
+          "year_label": ""
+        },
+        {
+          "date": "2014-09-28",
+          "value": 0.0,
+          "height": 0.0,
+          "value_label": "",
+          "label": "28",
+          "year_label": ""
+        },
+        {
+          "date": "2014-09-29",
+          "value": 21.0,
+          "height": 0.3888888888888889,
+          "value_label": "21",
+          "label": "29",
+          "year_label": ""
+        },
+        {
+          "date": "2014-09-30",
+          "value": 0.0,
+          "height": 0.0,
+          "value_label": "",
+          "label": "30",
+          "year_label": ""
+        },
+        {
+          "date": "2014-10-01",
+          "value": 19.0,
+          "height": 0.35185185185185186,
+          "value_label": "19",
+          "label": "Oct",
+          "year_label": ""
+        },
+        {
+          "date": "2014-10-02",
+          "value": 19.0,
+          "height": 0.35185185185185186,
+          "value_label": "19",
+          "label": "2",
+          "year_label": ""
+        },
+        {
+          "date": "2014-10-03",
+          "value": 45.0,
+          "height": 0.8333333333333334,
+          "value_label": "45",
+          "label": "3",
+          "year_label": ""
+        },
+        {
+          "date": "2014-10-04",
+          "value": 16.0,
+          "height": 0.2962962962962963,
+          "value_label": "16",
+          "label": "4",
+          "year_label": ""
+        },
+        {
+          "date": "2014-10-05",
+          "value": 0.0,
+          "height": 0.0,
+          "value_label": "",
+          "label": "5",
+          "year_label": ""
+        },
+        {
+          "date": "2014-10-06",
+          "value": 18.0,
+          "height": 0.3333333333333333,
+          "value_label": "18",
+          "label": "6",
+          "year_label": ""
+        },
+        {
+          "date": "2014-10-07",
+          "value": 0.0,
+          "height": 0.0,
+          "value_label": "",
+          "label": "7",
+          "year_label": ""
+        },
+        {
+          "date": "2014-10-08",
+          "value": 37.0,
+          "height": 0.6851851851851852,
+          "value_label": "37",
+          "label": "8",
+          "year_label": ""
+        },
+        {
+          "date": "2014-10-09",
+          "value": 0.0,
+          "height": 0.0,
+          "value_label": "",
+          "label": "9",
+          "year_label": ""
+        },
+        {
+          "date": "2014-10-10",
+          "value": 0.0,
+          "height": 0.0,
+          "value_label": "",
+          "label": "10",
+          "year_label": ""
+        },
+        {
+          "date": "2014-10-11",
+          "value": 19.0,
+          "height": 0.35185185185185186,
+          "value_label": "19",
+          "label": "11",
+          "year_label": ""
+        },
+        {
+          "date": "2014-10-12",
+          "value": 0.0,
+          "height": 0.0,
+          "value_label": "",
+          "label": "12",
+          "year_label": ""
+        },
+        {
+          "date": "2014-10-13",
+          "value": 0.0,
+          "height": 0.0,
+          "value_label": "",
+          "label": "13",
+          "year_label": ""
+        },
+        {
+          "date": "2014-10-14",
+          "value": 0.0,
+          "height": 0.0,
+          "value_label": "",
+          "label": "14",
+          "year_label": ""
+        },
+        {
+          "date": "2014-10-15",
+          "value": 50.0,
+          "height": 0.9259259259259259,
+          "value_label": "50",
+          "label": "15",
+          "year_label": ""
+        },
+        {
+          "date": "2014-10-16",
+          "value": 52.0,
+          "height": 0.9629629629629629,
+          "value_label": "52",
+          "label": "16",
+          "year_label": ""
+        },
+        {
+          "date": "2014-10-17",
+          "value": 0.0,
+          "height": 0.0,
+          "value_label": "",
+          "label": "17",
+          "year_label": ""
+        },
+        {
+          "date": "2014-10-18",
+          "value": 0.0,
+          "height": 0.0,
+          "value_label": "",
+          "label": "18",
+          "year_label": ""
+        },
+        {
+          "date": "2014-10-19",
+          "value": 0.0,
+          "height": 0.0,
+          "value_label": "",
+          "label": "19",
+          "year_label": ""
+        },
+        {
+          "date": "2014-10-20",
+          "value": 18.0,
+          "height": 0.3333333333333333,
+          "value_label": "18",
+          "label": "20",
+          "year_label": ""
+        },
+        {
+          "date": "2014-10-21",
+          "value": 54.0,
+          "height": 1.0,
+          "value_label": "54",
+          "label": "21",
+          "year_label": ""
+        },
+        {
+          "date": "2014-10-22",
+          "value": 46.0,
+          "height": 0.8518518518518519,
+          "value_label": "46",
+          "label": "22",
+          "year_label": ""
+        },
+        {
+          "date": "2014-10-23",
+          "value": 0.0,
+          "height": 0.0,
+          "value_label": "",
+          "label": "23",
+          "year_label": ""
+        },
+        {
+          "date": "2014-10-24",
+          "value": 23.0,
+          "height": 0.42592592592592593,
+          "value_label": "23",
+          "label": "24",
+          "year_label": ""
+        },
+        {
+          "date": "2014-10-25",
+          "value": 22.0,
+          "height": 0.4074074074074074,
+          "value_label": "22",
+          "label": "25",
+          "year_label": ""
+        },
+        {
+          "date": "2014-10-26",
+          "value": 37.0,
+          "height": 0.6851851851851852,
+          "value_label": "37",
+          "label": "26",
+          "year_label": ""
+        },
+        {
+          "date": "2014-10-27",
+          "value": 0.0,
+          "height": 0.0,
+          "value_label": "",
+          "label": "27",
+          "year_label": ""
+        },
+        {
+          "date": "2014-10-28",
+          "value": 50.0,
+          "height": 0.9259259259259259,
+          "value_label": "50",
+          "label": "28",
+          "year_label": ""
+        },
+        {
+          "date": "2014-10-29",
+          "value": 0.0,
+          "height": 0.0,
+          "value_label": "",
+          "label": "29",
+          "year_label": ""
+        },
+        {
+          "date": "2014-10-30",
+          "value": 0.0,
+          "height": 0.0,
+          "value_label": "",
+          "label": "30",
+          "year_label": ""
+        },
+        {
+          "date": "2014-10-31",
+          "value": 0.0,
+          "height": 0.0,
+          "value_label": "",
+          "label": "31",
+          "year_label": ""
+        },
+        {
+          "date": "2014-11-01",
+          "value": 25.0,
+          "height": 0.46296296296296297,
+          "value_label": "25",
+          "label": "Nov",
+          "year_label": ""
+        },
+        {
+          "date": "2014-11-02",
+          "value": 32.0,
+          "height": 0.5925925925925926,
+          "value_label": "32",
+          "label": "2",
+          "year_label": ""
+        },
+        {
+          "date": "2014-11-03",
+          "value": 33.0,
+          "height": 0.6111111111111112,
+          "value_label": "33",
+          "label": "3",
+          "year_label": ""
+        },
+        {
+          "date": "2014-11-04",
+          "value": 27.0,
+          "height": 0.5,
+          "value_label": "27",
+          "label": "4",
+          "year_label": ""
+        },
+        {
+          "date": "2014-11-05",
+          "value": 41.0,
+          "height": 0.7592592592592593,
+          "value_label": "41",
+          "label": "5",
+          "year_label": ""
+        },
+        {
+          "date": "2014-11-06",
+          "value": 0.0,
+          "height": 0.0,
+          "value_label": "",
+          "label": "6",
+          "year_label": ""
+        },
+        {
+          "date": "2014-11-07",
+          "value": 30.0,
+          "height": 0.5555555555555556,
+          "value_label": "30",
+          "label": "7",
+          "year_label": ""
+        },
+        {
+          "date": "2014-11-08",
+          "value": 0.0,
+          "height": 0.0,
+          "value_label": "",
+          "label": "8",
+          "year_label": ""
+        },
+        {
+          "date": "2014-11-09",
+          "value": 0.0,
+          "height": 0.0,
+          "value_label": "",
+          "label": "9",
+          "year_label": ""
+        },
+        {
+          "date": "2014-11-10",
+          "value": 50.0,
+          "height": 0.9259259259259259,
+          "value_label": "50",
+          "label": "10",
+          "year_label": ""
+        },
+        {
+          "date": "2014-11-11",
+          "value": 0.0,
+          "height": 0.0,
+          "value_label": "",
+          "label": "11",
+          "year_label": ""
+        },
+        {
+          "date": "2014-11-12",
+          "value": 0.0,
+          "height": 0.0,
+          "value_label": "",
+          "label": "12",
+          "year_label": ""
+        },
+        {
+          "date": "2014-11-13",
+          "value": 0.0,
+          "height": 0.0,
+          "value_label": "",
+          "label": "13",
+          "year_label": ""
+        },
+        {
+          "date": "2014-11-14",
+          "value": 17.0,
+          "height": 0.3148148148148148,
+          "value_label": "17",
+          "label": "14",
+          "year_label": ""
+        },
+        {
+          "date": "2014-11-15",
+          "value": 23.0,
+          "height": 0.42592592592592593,
+          "value_label": "23",
+          "label": "15",
+          "year_label": ""
+        },
+        {
+          "date": "2014-11-16",
+          "value": 0.0,
+          "height": 0.0,
+          "value_label": "",
+          "label": "16",
+          "year_label": ""
+        },
+        {
+          "date": "2014-11-17",
+          "value": 0.0,
+          "height": 0.0,
+          "value_label": "",
+          "label": "17",
+          "year_label": ""
+        },
+        {
+          "date": "2014-11-18",
+          "value": 0.0,
+          "height": 0.0,
+          "value_label": "",
+          "label": "18",
+          "year_label": ""
+        },
+        {
+          "date": "2014-11-19",
+          "value": 36.0,
+          "height": 0.6666666666666666,
+          "value_label": "36",
+          "label": "19",
+          "year_label": ""
+        },
+        {
+          "date": "2014-11-20",
+          "value": 0.0,
+          "height": 0.0,
+          "value_label": "",
+          "label": "20",
+          "year_label": ""
+        },
+        {
+          "date": "2014-11-21",
+          "value": 52.0,
+          "height": 0.9629629629629629,
+          "value_label": "52",
+          "label": "21",
+          "year_label": ""
+        },
+        {
+          "date": "2014-11-22",
+          "value": 0.0,
+          "height": 0.0,
+          "value_label": "",
+          "label": "22",
+          "year_label": ""
+        },
+        {
+          "date": "2014-11-23",
+          "value": 26.0,
+          "height": 0.48148148148148145,
+          "value_label": "26",
+          "label": "23",
+          "year_label": ""
+        },
+        {
+          "date": "2014-11-24",
+          "value": 46.0,
+          "height": 0.8518518518518519,
+          "value_label": "46",
+          "label": "24",
+          "year_label": ""
+        },
+        {
+          "date": "2014-11-25",
+          "value": 0.0,
+          "height": 0.0,
+          "value_label": "",
+          "label": "25",
+          "year_label": ""
+        },
+        {
+          "date": "2014-11-26",
+          "value": 0.0,
+          "height": 0.0,
+          "value_label": "",
+          "label": "26",
+          "year_label": ""
+        },
+        {
+          "date": "2014-11-27",
+          "value": 19.0,
+          "height": 0.35185185185185186,
+          "value_label": "19",
+          "label": "27",
+          "year_label": ""
+        },
+        {
+          "date": "2014-11-28",
+          "value": 46.0,
+          "height": 0.8518518518518519,
+          "value_label": "46",
+          "label": "28",
+          "year_label": ""
+        },
+        {
+          "date": "2014-11-29",
+          "value": 41.0,
+          "height": 0.7592592592592593,
+          "value_label": "41",
+          "label": "29",
+          "year_label": ""
+        },
+        {
+          "date": "2014-11-30",
+          "value": 0.0,
+          "height": 0.0,
+          "value_label": "",
+          "label": "30",
+          "year_label": ""
+        },
+        {
+          "date": "2014-12-01",
+          "value": 51.0,
+          "height": 0.9444444444444444,
+          "value_label": "51",
+          "label": "Dec",
+          "year_label": ""
+        },
+        {
+          "date": "2014-12-02",
+          "value": 0.0,
+          "height": 0.0,
+          "value_label": "",
+          "label": "2",
+          "year_label": ""
+        },
+        {
+          "date": "2014-12-03",
+          "value": 0.0,
+          "height": 0.0,
+          "value_label": "",
+          "label": "3",
+          "year_label": ""
+        },
+        {
+          "date": "2014-12-04",
+          "value": 38.0,
+          "height": 0.7037037037037037,
+          "value_label": "38",
+          "label": "4",
+          "year_label": ""
+        },
+        {
+          "date": "2014-12-05",
+          "value": 24.0,
+          "height": 0.4444444444444444,
+          "value_label": "24",
+          "label": "5",
+          "year_label": ""
+        },
+        {
+          "date": "2014-12-06",
+          "value": 0.0,
+          "height": 0.0,
+          "value_label": "",
+          "label": "6",
+          "year_label": ""
+        },
+        {
+          "date": "2014-12-07",
+          "value": 0.0,
+          "height": 0.0,
+          "value_label": "",
+          "label": "7",
+          "year_label": ""
+        },
+        {
+          "date": "2014-12-08",
+          "value": 52.0,
+          "height": 0.9629629629629629,
+          "value_label": "52",
+          "label": "8",
+          "year_label": ""
+        },
+        {
+          "date": "2014-12-09",
+          "value": 0.0,
+          "height": 0.0,
+          "value_label": "",
+          "label": "9",
+          "year_label": ""
+        },
+        {
+          "date": "2014-12-10",
+          "value": 0.0,
+          "height": 0.0,
+          "value_label": "",
+          "label": "10",
+          "year_label": ""
+        },
+        {
+          "date": "2014-12-11",
+          "value": 0.0,
+          "height": 0.0,
+          "value_label": "",
+          "label": "11",
+          "year_label": ""
+        },
+        {
+          "date": "2014-12-12",
+          "value": 0.0,
+          "height": 0.0,
+          "value_label": "",
+          "label": "12",
+          "year_label": ""
+        },
+        {
+          "date": "2014-12-13",
+          "value": 0.0,
+          "height": 0.0,
+          "value_label": "",
+          "label": "13",
+          "year_label": ""
+        },
+        {
+          "date": "2014-12-14",
+          "value": 48.0,
+          "height": 0.8888888888888888,
+          "value_label": "48",
+          "label": "14",
+          "year_label": ""
+        },
+        {
+          "date": "2014-12-15",
+          "value": 0.0,
+          "height": 0.0,
+          "value_label": "",
+          "label": "15",
+          "year_label": ""
+        },
+        {
+          "date": "2014-12-16",
+          "value": 0.0,
+          "height": 0.0,
+          "value_label": "",
+          "label": "16",
+          "year_label": ""
+        },
+        {
+          "date": "2014-12-17",
+          "value": 50.0,
+          "height": 0.9259259259259259,
+          "value_label": "50",
+          "label": "17",
+          "year_label": ""
+        },
+        {
+          "date": "2014-12-18",
+          "value": 0.0,
+          "height": 0.0,
+          "value_label": "",
+          "label": "18",
+          "year_label": ""
+        },
+        {
+          "date": "2014-12-19",
+          "value": 34.0,
+          "height": 0.6296296296296297,
+          "value_label": "34",
+          "label": "19",
+          "year_label": ""
+        },
+        {
+          "date": "2014-12-20",
+          "value": 44.0,
+          "height": 0.8148148148148148,
+          "value_label": "44",
+          "label": "20",
+          "year_label": ""
+        },
+        {
+          "date": "2014-12-21",
+          "value": 24.0,
+          "height": 0.4444444444444444,
+          "value_label": "24",
+          "label": "21",
+          "year_label": ""
+        },
+        {
+          "date": "2014-12-22",
+          "value": 18.0,
+          "height": 0.3333333333333333,
+          "value_label": "18",
+          "label": "22",
+          "year_label": ""
+        },
+        {
+          "date": "2014-12-23",
+          "value": 0.0,
+          "height": 0.0,
+          "value_label": "",
+          "label": "23",
+          "year_label": ""
+        },
+        {
+          "date": "2014-12-24",
+          "value": 25.0,
+          "height": 0.46296296296296297,
+          "value_label": "25",
+          "label": "24",
+          "year_label": ""
+        },
+        {
+          "date": "2014-12-25",
+          "value": 25.0,
+          "height": 0.46296296296296297,
+          "value_label": "25",
+          "label": "25",
+          "year_label": ""
+        },
+        {
+          "date": "2014-12-26",
+          "value": 0.0,
+          "height": 0.0,
+          "value_label": "",
+          "label": "26",
+          "year_label": ""
+        },
+        {
+          "date": "2014-12-27",
+          "value": 18.0,
+          "height": 0.3333333333333333,
+          "value_label": "18",
+          "label": "27",
+          "year_label": ""
+        },
+        {
+          "date": "2014-12-28",
+          "value": 26.0,
+          "height": 0.48148148148148145,
+          "value_label": "26",
+          "label": "28",
+          "year_label": ""
+        },
+        {
+          "date": "2014-12-29",
+          "value": 50.0,
+          "height": 0.9259259259259259,
+          "value_label": "50",
+          "label": "29",
+          "year_label": ""
+        },
+        {
+          "date": "2014-12-30",
+          "value": 19.0,
+          "height": 0.35185185185185186,
+          "value_label": "19",
+          "label": "30",
+          "year_label": ""
+        },
+        {
+          "date": "2014-12-31",
+          "value": 51.0,
+          "height": 0.9444444444444444,
+          "value_label": "51",
+          "label": "31",
+          "year_label": ""
+        },
+        {
+          "date": "2015-01-01",
+          "value": 31.0,
+          "height": 0.5740740740740741,
+          "value_label": "31",
+          "label": "Jan",
+          "year_label": "2015"
+        },
+        {
+          "date": "2015-01-02",
+          "value": 49.0,
+          "height": 0.9074074074074074,
+          "value_label": "49",
+          "label": "2",
+          "year_label": ""
+        },
+        {
+          "date": "2015-01-03",
+          "value": 0.0,
+          "height": 0.0,
+          "value_label": "",
+          "label": "3",
+          "year_label": ""
+        },
+        {
+          "date": "2015-01-04",
+          "value": 44.0,
+          "height": 0.8148148148148148,
+          "value_label": "44",
+          "label": "4",
+          "year_label": ""
+        },
+        {
+          "date": "2015-01-05",
+          "value": 0.0,
+          "height": 0.0,
+          "value_label": "",
+          "label": "5",
+          "year_label": ""
+        },
+        {
+          "date": "2015-01-06",
+          "value": 0.0,
+          "height": 0.0,
+          "value_label": "",
+          "label": "6",
+          "year_label": ""
+        },
+        {
+          "date": "2015-01-07",
+          "value": 54.0,
+          "height": 1.0,
+          "value_label": "54",
+          "label": "7",
+          "year_label": ""
+        },
+        {
+          "date": "2015-01-08",
+          "value": 0.0,
+          "height": 0.0,
+          "value_label": "",
+          "label": "8",
+          "year_label": ""
+        },
+        {
+          "date": "2015-01-09",
+          "value": 53.0,
+          "height": 0.9814814814814815,
+          "value_label": "53",
+          "label": "9",
+          "year_label": ""
+        },
+        {
+          "date": "2015-01-10",
+          "value": 0.0,
+          "height": 0.0,
+          "value_label": "",
+          "label": "10",
+          "year_label": ""
+        },
+        {
+          "date": "2015-01-11",
+          "value": 0.0,
+          "height": 0.0,
+          "value_label": "",
+          "label": "11",
+          "year_label": ""
+        },
+        {
+          "date": "2015-01-12",
+          "value": 0.0,
+          "height": 0.0,
+          "value_label": "",
+          "label": "12",
+          "year_label": ""
+        },
+        {
+          "date": "2015-01-13",
+          "value": 52.0,
+          "height": 0.9629629629629629,
+          "value_label": "52",
+          "label": "13",
+          "year_label": ""
+        },
+        {
+          "date": "2015-01-14",
+          "value": 0.0,
+          "height": 0.0,
+          "value_label": "",
+          "label": "14",
+          "year_label": ""
+        },
+        {
+          "date": "2015-01-15",
+          "value": 39.0,
+          "height": 0.7222222222222222,
+          "value_label": "39",
+          "label": "15",
+          "year_label": ""
+        },
+        {
+          "date": "2015-01-16",
+          "value": 44.0,
+          "height": 0.8148148148148148,
+          "value_label": "44",
+          "label": "16",
+          "year_label": ""
+        },
+        {
+          "date": "2015-01-17",
+          "value": 23.0,
+          "height": 0.42592592592592593,
+          "value_label": "23",
+          "label": "17",
+          "year_label": ""
+        },
+        {
+          "date": "2015-01-18",
+          "value": 0.0,
+          "height": 0.0,
+          "value_label": "",
+          "label": "18",
+          "year_label": ""
+        },
+        {
+          "date": "2015-01-19",
+          "value": 18.0,
+          "height": 0.3333333333333333,
+          "value_label": "18",
+          "label": "19",
+          "year_label": ""
+        },
+        {
+          "date": "2015-01-20",
+          "value": 17.0,
+          "height": 0.3148148148148148,
+          "value_label": "17",
+          "label": "20",
+          "year_label": ""
+        },
+        {
+          "date": "2015-01-21",
+          "value": 0.0,
+          "height": 0.0,
+          "value_label": "",
+          "label": "21",
+          "year_label": ""
+        },
+        {
+          "date": "2015-01-22",
+          "value": 52.5,
+          "height": 0.9722222222222222,
+          "value_label": "52.5",
+          "label": "22",
+          "year_label": ""
+        },
+        {
+          "date": "2015-01-23",
+          "value": 38.0,
+          "height": 0.7037037037037037,
+          "value_label": "38",
+          "label": "23",
+          "year_label": ""
+        },
+        {
+          "date": "2015-01-24",
+          "value": 0.0,
+          "height": 0.0,
+          "value_label": "",
+          "label": "24",
+          "year_label": ""
+        },
+        {
+          "date": "2015-01-25",
+          "value": 0.0,
+          "height": 0.0,
+          "value_label": "",
+          "label": "25",
+          "year_label": ""
+        }
+      ]
+    }
+  },
+  "history": {
+    "title": "Calendar",
+    "edit_label": "Edit",
+    "chart": {
+      "weekday_labels": [
+        "Sun",
+        "Mon",
+        "Tue",
+        "Wed",
+        "Thu",
+        "Fri",
+        "Sat"
+      ],
+      "narrow_weekday_labels": [
+        "S",
+        "M",
+        "T",
+        "W",
+        "T",
+        "F",
+        "S"
+      ],
+      "columns": [
+        {
+          "header": "Jan",
+          "cells": [
+            {
+              "day": 5139,
+              "day_label": "26",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5140,
+              "day_label": "27",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5141,
+              "day_label": "28",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5142,
+              "day_label": "29",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5143,
+              "day_label": "30",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5144,
+              "day_label": "31",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5145,
+              "day_label": "1",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            }
+          ]
+        },
+        {
+          "header": "Feb",
+          "cells": [
+            {
+              "day": 5146,
+              "day_label": "2",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5147,
+              "day_label": "3",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5148,
+              "day_label": "4",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5149,
+              "day_label": "5",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5150,
+              "day_label": "6",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5151,
+              "day_label": "7",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5152,
+              "day_label": "8",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            }
+          ]
+        },
+        {
+          "header": "2014",
+          "cells": [
+            {
+              "day": 5153,
+              "day_label": "9",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5154,
+              "day_label": "10",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5155,
+              "day_label": "11",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5156,
+              "day_label": "12",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5157,
+              "day_label": "13",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5158,
+              "day_label": "14",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5159,
+              "day_label": "15",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            }
+          ]
+        },
+        {
+          "header": "",
+          "cells": [
+            {
+              "day": 5160,
+              "day_label": "16",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5161,
+              "day_label": "17",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5162,
+              "day_label": "18",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5163,
+              "day_label": "19",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5164,
+              "day_label": "20",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5165,
+              "day_label": "21",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5166,
+              "day_label": "22",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            }
+          ]
+        },
+        {
+          "header": "",
+          "cells": [
+            {
+              "day": 5167,
+              "day_label": "23",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5168,
+              "day_label": "24",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5169,
+              "day_label": "25",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5170,
+              "day_label": "26",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5171,
+              "day_label": "27",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5172,
+              "day_label": "28",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5173,
+              "day_label": "1",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            }
+          ]
+        },
+        {
+          "header": "Mar",
+          "cells": [
+            {
+              "day": 5174,
+              "day_label": "2",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5175,
+              "day_label": "3",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5176,
+              "day_label": "4",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5177,
+              "day_label": "5",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5178,
+              "day_label": "6",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5179,
+              "day_label": "7",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5180,
+              "day_label": "8",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            }
+          ]
+        },
+        {
+          "header": "",
+          "cells": [
+            {
+              "day": 5181,
+              "day_label": "9",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5182,
+              "day_label": "10",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5183,
+              "day_label": "11",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5184,
+              "day_label": "12",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5185,
+              "day_label": "13",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5186,
+              "day_label": "14",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5187,
+              "day_label": "15",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            }
+          ]
+        },
+        {
+          "header": "",
+          "cells": [
+            {
+              "day": 5188,
+              "day_label": "16",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5189,
+              "day_label": "17",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5190,
+              "day_label": "18",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5191,
+              "day_label": "19",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5192,
+              "day_label": "20",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5193,
+              "day_label": "21",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5194,
+              "day_label": "22",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            }
+          ]
+        },
+        {
+          "header": "",
+          "cells": [
+            {
+              "day": 5195,
+              "day_label": "23",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5196,
+              "day_label": "24",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5197,
+              "day_label": "25",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5198,
+              "day_label": "26",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5199,
+              "day_label": "27",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5200,
+              "day_label": "28",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5201,
+              "day_label": "29",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            }
+          ]
+        },
+        {
+          "header": "",
+          "cells": [
+            {
+              "day": 5202,
+              "day_label": "30",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5203,
+              "day_label": "31",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5204,
+              "day_label": "1",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5205,
+              "day_label": "2",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5206,
+              "day_label": "3",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5207,
+              "day_label": "4",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5208,
+              "day_label": "5",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            }
+          ]
+        },
+        {
+          "header": "Apr",
+          "cells": [
+            {
+              "day": 5209,
+              "day_label": "6",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5210,
+              "day_label": "7",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5211,
+              "day_label": "8",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5212,
+              "day_label": "9",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5213,
+              "day_label": "10",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5214,
+              "day_label": "11",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5215,
+              "day_label": "12",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            }
+          ]
+        },
+        {
+          "header": "",
+          "cells": [
+            {
+              "day": 5216,
+              "day_label": "13",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5217,
+              "day_label": "14",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5218,
+              "day_label": "15",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5219,
+              "day_label": "16",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5220,
+              "day_label": "17",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5221,
+              "day_label": "18",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5222,
+              "day_label": "19",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            }
+          ]
+        },
+        {
+          "header": "",
+          "cells": [
+            {
+              "day": 5223,
+              "day_label": "20",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5224,
+              "day_label": "21",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5225,
+              "day_label": "22",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5226,
+              "day_label": "23",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5227,
+              "day_label": "24",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5228,
+              "day_label": "25",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5229,
+              "day_label": "26",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            }
+          ]
+        },
+        {
+          "header": "",
+          "cells": [
+            {
+              "day": 5230,
+              "day_label": "27",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5231,
+              "day_label": "28",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5232,
+              "day_label": "29",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5233,
+              "day_label": "30",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5234,
+              "day_label": "1",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5235,
+              "day_label": "2",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5236,
+              "day_label": "3",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            }
+          ]
+        },
+        {
+          "header": "May",
+          "cells": [
+            {
+              "day": 5237,
+              "day_label": "4",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5238,
+              "day_label": "5",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5239,
+              "day_label": "6",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5240,
+              "day_label": "7",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5241,
+              "day_label": "8",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5242,
+              "day_label": "9",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5243,
+              "day_label": "10",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            }
+          ]
+        },
+        {
+          "header": "",
+          "cells": [
+            {
+              "day": 5244,
+              "day_label": "11",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5245,
+              "day_label": "12",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5246,
+              "day_label": "13",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5247,
+              "day_label": "14",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5248,
+              "day_label": "15",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5249,
+              "day_label": "16",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5250,
+              "day_label": "17",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            }
+          ]
+        },
+        {
+          "header": "",
+          "cells": [
+            {
+              "day": 5251,
+              "day_label": "18",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5252,
+              "day_label": "19",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5253,
+              "day_label": "20",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5254,
+              "day_label": "21",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5255,
+              "day_label": "22",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5256,
+              "day_label": "23",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5257,
+              "day_label": "24",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            }
+          ]
+        },
+        {
+          "header": "",
+          "cells": [
+            {
+              "day": 5258,
+              "day_label": "25",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5259,
+              "day_label": "26",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5260,
+              "day_label": "27",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5261,
+              "day_label": "28",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5262,
+              "day_label": "29",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5263,
+              "day_label": "30",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5264,
+              "day_label": "31",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            }
+          ]
+        },
+        {
+          "header": "Jun",
+          "cells": [
+            {
+              "day": 5265,
+              "day_label": "1",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5266,
+              "day_label": "2",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5267,
+              "day_label": "3",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5268,
+              "day_label": "4",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5269,
+              "day_label": "5",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5270,
+              "day_label": "6",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5271,
+              "day_label": "7",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            }
+          ]
+        },
+        {
+          "header": "",
+          "cells": [
+            {
+              "day": 5272,
+              "day_label": "8",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5273,
+              "day_label": "9",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5274,
+              "day_label": "10",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5275,
+              "day_label": "11",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5276,
+              "day_label": "12",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5277,
+              "day_label": "13",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5278,
+              "day_label": "14",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            }
+          ]
+        },
+        {
+          "header": "",
+          "cells": [
+            {
+              "day": 5279,
+              "day_label": "15",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5280,
+              "day_label": "16",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5281,
+              "day_label": "17",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5282,
+              "day_label": "18",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5283,
+              "day_label": "19",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5284,
+              "day_label": "20",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5285,
+              "day_label": "21",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            }
+          ]
+        },
+        {
+          "header": "",
+          "cells": [
+            {
+              "day": 5286,
+              "day_label": "22",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5287,
+              "day_label": "23",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5288,
+              "day_label": "24",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5289,
+              "day_label": "25",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5290,
+              "day_label": "26",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5291,
+              "day_label": "27",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5292,
+              "day_label": "28",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            }
+          ]
+        },
+        {
+          "header": "",
+          "cells": [
+            {
+              "day": 5293,
+              "day_label": "29",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5294,
+              "day_label": "30",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5295,
+              "day_label": "1",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5296,
+              "day_label": "2",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5297,
+              "day_label": "3",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5298,
+              "day_label": "4",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5299,
+              "day_label": "5",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            }
+          ]
+        },
+        {
+          "header": "Jul",
+          "cells": [
+            {
+              "day": 5300,
+              "day_label": "6",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5301,
+              "day_label": "7",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5302,
+              "day_label": "8",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5303,
+              "day_label": "9",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5304,
+              "day_label": "10",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5305,
+              "day_label": "11",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5306,
+              "day_label": "12",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            }
+          ]
+        },
+        {
+          "header": "",
+          "cells": [
+            {
+              "day": 5307,
+              "day_label": "13",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5308,
+              "day_label": "14",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5309,
+              "day_label": "15",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5310,
+              "day_label": "16",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5311,
+              "day_label": "17",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5312,
+              "day_label": "18",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5313,
+              "day_label": "19",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            }
+          ]
+        },
+        {
+          "header": "",
+          "cells": [
+            {
+              "day": 5314,
+              "day_label": "20",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5315,
+              "day_label": "21",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5316,
+              "day_label": "22",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5317,
+              "day_label": "23",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5318,
+              "day_label": "24",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5319,
+              "day_label": "25",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5320,
+              "day_label": "26",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            }
+          ]
+        },
+        {
+          "header": "",
+          "cells": [
+            {
+              "day": 5321,
+              "day_label": "27",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5322,
+              "day_label": "28",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5323,
+              "day_label": "29",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5324,
+              "day_label": "30",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5325,
+              "day_label": "31",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5326,
+              "day_label": "1",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5327,
+              "day_label": "2",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            }
+          ]
+        },
+        {
+          "header": "Aug",
+          "cells": [
+            {
+              "day": 5328,
+              "day_label": "3",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5329,
+              "day_label": "4",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5330,
+              "day_label": "5",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5331,
+              "day_label": "6",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5332,
+              "day_label": "7",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5333,
+              "day_label": "8",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5334,
+              "day_label": "9",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            }
+          ]
+        },
+        {
+          "header": "",
+          "cells": [
+            {
+              "day": 5335,
+              "day_label": "10",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5336,
+              "day_label": "11",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5337,
+              "day_label": "12",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5338,
+              "day_label": "13",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5339,
+              "day_label": "14",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5340,
+              "day_label": "15",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5341,
+              "day_label": "16",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            }
+          ]
+        },
+        {
+          "header": "",
+          "cells": [
+            {
+              "day": 5342,
+              "day_label": "17",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5343,
+              "day_label": "18",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5344,
+              "day_label": "19",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5345,
+              "day_label": "20",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5346,
+              "day_label": "21",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5347,
+              "day_label": "22",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5348,
+              "day_label": "23",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            }
+          ]
+        },
+        {
+          "header": "",
+          "cells": [
+            {
+              "day": 5349,
+              "day_label": "24",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5350,
+              "day_label": "25",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5351,
+              "day_label": "26",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5352,
+              "day_label": "27",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5353,
+              "day_label": "28",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5354,
+              "day_label": "29",
+              "square": "Grey",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5355,
+              "day_label": "30",
+              "square": "Grey",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            }
+          ]
+        },
+        {
+          "header": "",
+          "cells": [
+            {
+              "day": 5356,
+              "day_label": "31",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5357,
+              "day_label": "1",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5358,
+              "day_label": "2",
+              "square": "Grey",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5359,
+              "day_label": "3",
+              "square": "Grey",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5360,
+              "day_label": "4",
+              "square": "Grey",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5361,
+              "day_label": "5",
+              "square": "Grey",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5362,
+              "day_label": "6",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            }
+          ]
+        },
+        {
+          "header": "Sep",
+          "cells": [
+            {
+              "day": 5363,
+              "day_label": "7",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5364,
+              "day_label": "8",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5365,
+              "day_label": "9",
+              "square": "Grey",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5366,
+              "day_label": "10",
+              "square": "Grey",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5367,
+              "day_label": "11",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5368,
+              "day_label": "12",
+              "square": "Grey",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5369,
+              "day_label": "13",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            }
+          ]
+        },
+        {
+          "header": "",
+          "cells": [
+            {
+              "day": 5370,
+              "day_label": "14",
+              "square": "Grey",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5371,
+              "day_label": "15",
+              "square": "Grey",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5372,
+              "day_label": "16",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5373,
+              "day_label": "17",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5374,
+              "day_label": "18",
+              "square": "Grey",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5375,
+              "day_label": "19",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5376,
+              "day_label": "20",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            }
+          ]
+        },
+        {
+          "header": "",
+          "cells": [
+            {
+              "day": 5377,
+              "day_label": "21",
+              "square": "Grey",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5378,
+              "day_label": "22",
+              "square": "Grey",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5379,
+              "day_label": "23",
+              "square": "Grey",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5380,
+              "day_label": "24",
+              "square": "Grey",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5381,
+              "day_label": "25",
+              "square": "Grey",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5382,
+              "day_label": "26",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5383,
+              "day_label": "27",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            }
+          ]
+        },
+        {
+          "header": "",
+          "cells": [
+            {
+              "day": 5384,
+              "day_label": "28",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5385,
+              "day_label": "29",
+              "square": "Grey",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5386,
+              "day_label": "30",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5387,
+              "day_label": "1",
+              "square": "Grey",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5388,
+              "day_label": "2",
+              "square": "Grey",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5389,
+              "day_label": "3",
+              "square": "Grey",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5390,
+              "day_label": "4",
+              "square": "Grey",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            }
+          ]
+        },
+        {
+          "header": "Oct",
+          "cells": [
+            {
+              "day": 5391,
+              "day_label": "5",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5392,
+              "day_label": "6",
+              "square": "Grey",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5393,
+              "day_label": "7",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5394,
+              "day_label": "8",
+              "square": "Grey",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5395,
+              "day_label": "9",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5396,
+              "day_label": "10",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5397,
+              "day_label": "11",
+              "square": "Grey",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            }
+          ]
+        },
+        {
+          "header": "",
+          "cells": [
+            {
+              "day": 5398,
+              "day_label": "12",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5399,
+              "day_label": "13",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5400,
+              "day_label": "14",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5401,
+              "day_label": "15",
+              "square": "Grey",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5402,
+              "day_label": "16",
+              "square": "Grey",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5403,
+              "day_label": "17",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5404,
+              "day_label": "18",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            }
+          ]
+        },
+        {
+          "header": "",
+          "cells": [
+            {
+              "day": 5405,
+              "day_label": "19",
+              "square": "Dimmed",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5406,
+              "day_label": "20",
+              "square": "On",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5407,
+              "day_label": "21",
+              "square": "On",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5408,
+              "day_label": "22",
+              "square": "On",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5409,
+              "day_label": "23",
+              "square": "Dimmed",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5410,
+              "day_label": "24",
+              "square": "On",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5411,
+              "day_label": "25",
+              "square": "On",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            }
+          ]
+        },
+        {
+          "header": "",
+          "cells": [
+            {
+              "day": 5412,
+              "day_label": "26",
+              "square": "Grey",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5413,
+              "day_label": "27",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5414,
+              "day_label": "28",
+              "square": "Grey",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5415,
+              "day_label": "29",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5416,
+              "day_label": "30",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5417,
+              "day_label": "31",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5418,
+              "day_label": "1",
+              "square": "Grey",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            }
+          ]
+        },
+        {
+          "header": "Nov",
+          "cells": [
+            {
+              "day": 5419,
+              "day_label": "2",
+              "square": "On",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5420,
+              "day_label": "3",
+              "square": "On",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5421,
+              "day_label": "4",
+              "square": "On",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5422,
+              "day_label": "5",
+              "square": "On",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5423,
+              "day_label": "6",
+              "square": "Dimmed",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5424,
+              "day_label": "7",
+              "square": "On",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5425,
+              "day_label": "8",
+              "square": "Dimmed",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            }
+          ]
+        },
+        {
+          "header": "",
+          "cells": [
+            {
+              "day": 5426,
+              "day_label": "9",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5427,
+              "day_label": "10",
+              "square": "Grey",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5428,
+              "day_label": "11",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5429,
+              "day_label": "12",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5430,
+              "day_label": "13",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5431,
+              "day_label": "14",
+              "square": "Grey",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5432,
+              "day_label": "15",
+              "square": "Grey",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            }
+          ]
+        },
+        {
+          "header": "",
+          "cells": [
+            {
+              "day": 5433,
+              "day_label": "16",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5434,
+              "day_label": "17",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5435,
+              "day_label": "18",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5436,
+              "day_label": "19",
+              "square": "Grey",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5437,
+              "day_label": "20",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5438,
+              "day_label": "21",
+              "square": "Grey",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5439,
+              "day_label": "22",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            }
+          ]
+        },
+        {
+          "header": "",
+          "cells": [
+            {
+              "day": 5440,
+              "day_label": "23",
+              "square": "On",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5441,
+              "day_label": "24",
+              "square": "On",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5442,
+              "day_label": "25",
+              "square": "Dimmed",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5443,
+              "day_label": "26",
+              "square": "Dimmed",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5444,
+              "day_label": "27",
+              "square": "On",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5445,
+              "day_label": "28",
+              "square": "On",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5446,
+              "day_label": "29",
+              "square": "On",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            }
+          ]
+        },
+        {
+          "header": "",
+          "cells": [
+            {
+              "day": 5447,
+              "day_label": "30",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5448,
+              "day_label": "1",
+              "square": "Grey",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5449,
+              "day_label": "2",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5450,
+              "day_label": "3",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5451,
+              "day_label": "4",
+              "square": "Grey",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5452,
+              "day_label": "5",
+              "square": "Grey",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5453,
+              "day_label": "6",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            }
+          ]
+        },
+        {
+          "header": "Dec",
+          "cells": [
+            {
+              "day": 5454,
+              "day_label": "7",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5455,
+              "day_label": "8",
+              "square": "Grey",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5456,
+              "day_label": "9",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5457,
+              "day_label": "10",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5458,
+              "day_label": "11",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5459,
+              "day_label": "12",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5460,
+              "day_label": "13",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            }
+          ]
+        },
+        {
+          "header": "",
+          "cells": [
+            {
+              "day": 5461,
+              "day_label": "14",
+              "square": "On",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5462,
+              "day_label": "15",
+              "square": "Dimmed",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5463,
+              "day_label": "16",
+              "square": "Hatched",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5464,
+              "day_label": "17",
+              "square": "On",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5465,
+              "day_label": "18",
+              "square": "Dimmed",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5466,
+              "day_label": "19",
+              "square": "On",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5467,
+              "day_label": "20",
+              "square": "On",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            }
+          ]
+        },
+        {
+          "header": "",
+          "cells": [
+            {
+              "day": 5468,
+              "day_label": "21",
+              "square": "Grey",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5469,
+              "day_label": "22",
+              "square": "Grey",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5470,
+              "day_label": "23",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5471,
+              "day_label": "24",
+              "square": "Grey",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5472,
+              "day_label": "25",
+              "square": "Grey",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5473,
+              "day_label": "26",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5474,
+              "day_label": "27",
+              "square": "Grey",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            }
+          ]
+        },
+        {
+          "header": "",
+          "cells": [
+            {
+              "day": 5475,
+              "day_label": "28",
+              "square": "On",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5476,
+              "day_label": "29",
+              "square": "On",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5477,
+              "day_label": "30",
+              "square": "On",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5478,
+              "day_label": "31",
+              "square": "On",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5479,
+              "day_label": "1",
+              "square": "On",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5480,
+              "day_label": "2",
+              "square": "On",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5481,
+              "day_label": "3",
+              "square": "Dimmed",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            }
+          ]
+        },
+        {
+          "header": "Jan",
+          "cells": [
+            {
+              "day": 5482,
+              "day_label": "4",
+              "square": "On",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5483,
+              "day_label": "5",
+              "square": "Dimmed",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5484,
+              "day_label": "6",
+              "square": "Dimmed",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5485,
+              "day_label": "7",
+              "square": "On",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5486,
+              "day_label": "8",
+              "square": "Dimmed",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5487,
+              "day_label": "9",
+              "square": "On",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5488,
+              "day_label": "10",
+              "square": "Dimmed",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            }
+          ]
+        },
+        {
+          "header": "2015",
+          "cells": [
+            {
+              "day": 5489,
+              "day_label": "11",
+              "square": "Dimmed",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5490,
+              "day_label": "12",
+              "square": "Dimmed",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5491,
+              "day_label": "13",
+              "square": "On",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5492,
+              "day_label": "14",
+              "square": "Dimmed",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5493,
+              "day_label": "15",
+              "square": "On",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5494,
+              "day_label": "16",
+              "square": "On",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5495,
+              "day_label": "17",
+              "square": "On",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            }
+          ]
+        },
+        {
+          "header": "",
+          "cells": [
+            {
+              "day": 5496,
+              "day_label": "18",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5497,
+              "day_label": "19",
+              "square": "Grey",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5498,
+              "day_label": "20",
+              "square": "Grey",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5499,
+              "day_label": "21",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5500,
+              "day_label": "22",
+              "square": "Grey",
+              "notes_dot": "LowContrast",
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5501,
+              "day_label": "23",
+              "square": "Grey",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            },
+            {
+              "day": 5502,
+              "day_label": "24",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": false,
+              "edit": null
+            }
+          ]
+        },
+        {
+          "header": "",
+          "cells": [
+            {
+              "day": 5503,
+              "day_label": "25",
+              "square": "Off",
+              "notes_dot": null,
+              "is_today": true,
+              "edit": null
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "streaks": {
+    "title": "Best streaks",
+    "chart": {
+      "rows": [
+        {
+          "length": 21,
+          "length_rank": 0,
+          "length_label": "21",
+          "start_label": "Dec 28, 2014",
+          "end_label": "Jan 17, 2015",
+          "fraction": 1.0,
+          "shade": "Full",
+          "light_text": true
+        },
+        {
+          "length": 7,
+          "length_rank": 1,
+          "length_label": "7",
+          "start_label": "Dec 14, 2014",
+          "end_label": "Dec 20, 2014",
+          "fraction": 0.33333334,
+          "shade": "Grey",
+          "light_text": false
+        },
+        {
+          "length": 7,
+          "length_rank": 2,
+          "length_label": "7",
+          "start_label": "Nov 23, 2014",
+          "end_label": "Nov 29, 2014",
+          "fraction": 0.33333334,
+          "shade": "Grey",
+          "light_text": false
+        },
+        {
+          "length": 7,
+          "length_rank": 3,
+          "length_label": "7",
+          "start_label": "Nov 2, 2014",
+          "end_label": "Nov 8, 2014",
+          "fraction": 0.33333334,
+          "shade": "Grey",
+          "light_text": false
+        },
+        {
+          "length": 7,
+          "length_rank": 4,
+          "length_label": "7",
+          "start_label": "Oct 19, 2014",
+          "end_label": "Oct 25, 2014",
+          "fraction": 0.33333334,
+          "shade": "Grey",
+          "light_text": false
+        }
+      ]
+    }
+  },
+  "frequency": {
+    "title": "Frequency",
+    "chart": {
+      "weekday_labels": [
+        "Sun",
+        "Mon",
+        "Tue",
+        "Wed",
+        "Thu",
+        "Fri",
+        "Sat"
+      ],
+      "columns": [
+        {
+          "month_label": "Feb",
+          "year_label": "2013",
+          "cells": [
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            }
+          ]
+        },
+        {
+          "month_label": "Mar",
+          "year_label": "",
+          "cells": [
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            }
+          ]
+        },
+        {
+          "month_label": "Apr",
+          "year_label": "",
+          "cells": [
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            }
+          ]
+        },
+        {
+          "month_label": "May",
+          "year_label": "",
+          "cells": [
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            }
+          ]
+        },
+        {
+          "month_label": "Jun",
+          "year_label": "",
+          "cells": [
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            }
+          ]
+        },
+        {
+          "month_label": "Jul",
+          "year_label": "",
+          "cells": [
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            }
+          ]
+        },
+        {
+          "month_label": "Aug",
+          "year_label": "",
+          "cells": [
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            }
+          ]
+        },
+        {
+          "month_label": "Sep",
+          "year_label": "",
+          "cells": [
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            }
+          ]
+        },
+        {
+          "month_label": "Oct",
+          "year_label": "",
+          "cells": [
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            }
+          ]
+        },
+        {
+          "month_label": "Nov",
+          "year_label": "",
+          "cells": [
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            }
+          ]
+        },
+        {
+          "month_label": "Dec",
+          "year_label": "",
+          "cells": [
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            }
+          ]
+        },
+        {
+          "month_label": "Jan",
+          "year_label": "",
+          "cells": [
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            }
+          ]
+        },
+        {
+          "month_label": "Feb",
+          "year_label": "2014",
+          "cells": [
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            }
+          ]
+        },
+        {
+          "month_label": "Mar",
+          "year_label": "",
+          "cells": [
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            }
+          ]
+        },
+        {
+          "month_label": "Apr",
+          "year_label": "",
+          "cells": [
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            }
+          ]
+        },
+        {
+          "month_label": "May",
+          "year_label": "",
+          "cells": [
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            }
+          ]
+        },
+        {
+          "month_label": "Jun",
+          "year_label": "",
+          "cells": [
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            }
+          ]
+        },
+        {
+          "month_label": "Jul",
+          "year_label": "",
+          "cells": [
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            }
+          ]
+        },
+        {
+          "month_label": "Aug",
+          "year_label": "",
+          "cells": [
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            },
+            {
+              "scale": 0.10326087,
+              "shade": 0
+            },
+            {
+              "scale": 0.22282608,
+              "shade": 1
+            }
+          ]
+        },
+        {
+          "month_label": "Sep",
+          "year_label": "",
+          "cells": [
+            {
+              "scale": 0.29347825,
+              "shade": 1
+            },
+            {
+              "scale": 0.38586956,
+              "shade": 1
+            },
+            {
+              "scale": 0.3369565,
+              "shade": 1
+            },
+            {
+              "scale": 0.5923913,
+              "shade": 2
+            },
+            {
+              "scale": 0.54347825,
+              "shade": 2
+            },
+            {
+              "scale": 0.36413044,
+              "shade": 1
+            },
+            {
+              "scale": 0.0,
+              "shade": 0
+            }
+          ]
+        },
+        {
+          "month_label": "Oct",
+          "year_label": "",
+          "cells": [
+            {
+              "scale": 0.20108695,
+              "shade": 1
+            },
+            {
+              "scale": 0.19565217,
+              "shade": 1
+            },
+            {
+              "scale": 0.5652174,
+              "shade": 2
+            },
+            {
+              "scale": 0.82608694,
+              "shade": 2
+            },
+            {
+              "scale": 0.38586956,
+              "shade": 1
+            },
+            {
+              "scale": 0.36956522,
+              "shade": 1
+            },
+            {
+              "scale": 0.3097826,
+              "shade": 1
+            }
+          ]
+        },
+        {
+          "month_label": "Nov",
+          "year_label": "",
+          "cells": [
+            {
+              "scale": 0.31521738,
+              "shade": 1
+            },
+            {
+              "scale": 0.70108694,
+              "shade": 2
+            },
+            {
+              "scale": 0.14673913,
+              "shade": 0
+            },
+            {
+              "scale": 0.41847825,
+              "shade": 1
+            },
+            {
+              "scale": 0.10326087,
+              "shade": 0
+            },
+            {
+              "scale": 0.78804344,
+              "shade": 2
+            },
+            {
+              "scale": 0.48369563,
+              "shade": 1
+            }
+          ]
+        },
+        {
+          "month_label": "Dec",
+          "year_label": "",
+          "cells": [
+            {
+              "scale": 0.5326087,
+              "shade": 2
+            },
+            {
+              "scale": 0.9293478,
+              "shade": 3
+            },
+            {
+              "scale": 0.10327717,
+              "shade": 0
+            },
+            {
+              "scale": 0.68478256,
+              "shade": 2
+            },
+            {
+              "scale": 0.34239128,
+              "shade": 1
+            },
+            {
+              "scale": 0.31521738,
+              "shade": 1
+            },
+            {
+              "scale": 0.3369565,
+              "shade": 1
+            }
+          ]
+        },
+        {
+          "month_label": "Jan",
+          "year_label": "",
+          "cells": [
+            {
+              "scale": 0.23913042,
+              "shade": 1
+            },
+            {
+              "scale": 0.097826086,
+              "shade": 0
+            },
+            {
+              "scale": 0.375,
+              "shade": 1
+            },
+            {
+              "scale": 0.29347825,
+              "shade": 1
+            },
+            {
+              "scale": 0.6657609,
+              "shade": 2
+            },
+            {
+              "scale": 1.0,
+              "shade": 3
+            },
+            {
+              "scale": 0.125,
+              "shade": 0
+            }
+          ]
+        }
+      ]
+    }
+  }
+}
