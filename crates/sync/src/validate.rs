@@ -49,14 +49,22 @@ fn day(day: LocalDate) -> Result<(), InvalidChange> {
 }
 
 impl Change {
-    /// Checks every bound above, with `now_ms` as the validator's wall clock.
+    /// Server-side check: every bound above, with `now_ms` as the server's
+    /// wall clock.
     pub fn validate(&self, now_ms: i64) -> Result<(), InvalidChange> {
+        if self.hlc().wall_ms > now_ms.saturating_add(MAX_CLOCK_DRIFT_MS) {
+            return fail("hlc is more than a day ahead of the server clock");
+        }
+        self.validate_shape()
+    }
+
+    /// Every check except clock drift. Devices use this on remote changes:
+    /// their own clock may be skewed, and the server already checked drift
+    /// against its clock when it accepted the change.
+    pub fn validate_shape(&self) -> Result<(), InvalidChange> {
         let hlc: Hlc = self.hlc();
         if hlc.node == 0 || hlc.wall_ms <= 0 {
             return fail("hlc must have a node id and a positive wall clock");
-        }
-        if hlc.wall_ms > now_ms.saturating_add(MAX_CLOCK_DRIFT_MS) {
-            return fail("hlc is more than a day ahead of the server clock");
         }
         if hlc.counter == u32::MAX {
             return fail("hlc counter exhausted");
@@ -185,6 +193,11 @@ mod tests {
             value: 2,
             hlc: hlc(),
         };
+        assert_eq!(
+            future.validate_shape(),
+            Ok(()),
+            "devices skip the drift check"
+        );
         for c in [
             far,
             future,

@@ -48,8 +48,15 @@ Status: accepted (2026-11-30)
   - HLC with a node id, at most 1 day ahead of the validator, counter not exhausted
   - uuid of 1–64 characters from `[A-Za-z0-9-]`
 - **The server** rejects a request containing any invalid change with 400 and applies nothing.
-- **Devices** drop invalid remote changes; they log them and don't apply them.
+- **Devices** drop remote changes that fail `Change::validate_shape()` (every check except clock drift, since a device's own clock may be skewed and the server already checked drift); they log them and don't apply them.
 - HLC counters saturate rather than overflow.
+
+## Server responses (B2)
+- 401 means re-authenticate (token refresh, then sign in).
+- 503 means the identity provider is unreachable (JWKS fetch failed), so back off and retry.
+- 400 means an invalid change. Report it in the sync status, and don't retry the same batch.
+- A request cursor past the end of the log is treated as 0.
+- The log keeps only the newest winning change per field, so a pull from cursor 0 returns exactly the user's state.
 
 ## Identity and auth
 - **Server.** `/api/*` requires `Authorization: Bearer <JWT>` from Authentik, validated against the issuer JWKS (cached). The user key is `sub`; `upsert_user(sub, preferred_username, email)` runs on each sync.

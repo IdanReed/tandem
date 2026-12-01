@@ -126,7 +126,10 @@ async fn concurrent_conflicting_edits_resolve_by_lww() {
 
     // The tablet's clock runs 5 minutes slow; its edit happens 1 minute later
     // in real time but carries an older HLC wall time, so the phone wins.
+    // Both clocks first move 10 minutes past the synced HLC: otherwise both
+    // edits would share that wall time and the random node ids would decide.
     tablet.skew_ms = -5 * 60_000;
+    env.clock.advance_ms(10 * 60_000);
     phone.rename(&gym, "Gym (phone)");
     phone.toggle(&gym, day(3), Entry::YES_MANUAL);
     env.clock.advance_ms(60_000);
