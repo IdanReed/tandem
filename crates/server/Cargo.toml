@@ -1,0 +1,36 @@
+[package]
+name = "habits-server"
+description = "Sync server: /api/v1/sync behind Authentik JWTs, forward-auth web dashboard, healthcheck subcommand"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "habits-server"
+path = "src/main.rs"
+
+[dependencies]
+habits-dashboard = { path = "../dashboard" }
+habits-domain = { path = "../domain" }
+habits-store = { path = "../store" }
+habits-sync = { path = "../sync" }
+axum = "0.8"
+# Pure-Rust tz database compiled in, so the image needs no tzdata.
+jiff = { version = "1.0", default-features = false, features = ["std", "tz-fat", "tzdb-bundle-always", "perf-inline"] }
+jsonwebtoken = { version = "12", default-features = false, features = ["rust_crypto"] }
+# rustls (ring) with compiled-in webpki roots: the image has no CA bundle.
+reqwest = { version = "0.12.28", default-features = false, features = ["json", "rustls-tls"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+tokio = { version = "1", features = ["macros", "net", "rt-multi-thread", "signal", "sync", "time"] }
+tower = "0.5"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
+
+[dev-dependencies]
+habits-dev-oidc = { path = "../dev-oidc" }
+tempfile = "3.27"
+
+[lints]
+workspace = true
