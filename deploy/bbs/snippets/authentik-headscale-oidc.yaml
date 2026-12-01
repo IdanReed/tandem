@@ -1,0 +1,30 @@
+# TARGET: headscale-vps/authentik/blueprints/custom/headscale-oidc.yaml
+#
+# Why here and not in habits-oidc.yaml: idan's `groups:` below REPLACES his
+# memberships on every apply, so his habits-users membership has to be in that
+# list, and the list's !Find must resolve whenever this file applies (it is
+# applied first by every blueprint that requires it). So the group is declared
+# beside headscale-users. The partner, an invited user, is added to the group
+# once in the admin UI (docs/deploy.md); nothing in the repo rewrites her
+# groups, so that membership persists.
+
+# ---------------------------------------------------------------------------
+# HUNK 1 — WHERE: in `entries:`, right after the `headscale-users-group`
+# entry, before the `# idan alone.` comment and the Admin group.
+# ---------------------------------------------------------------------------
+
+  # The habit tracker's two users (habits-oidc.yaml and forward-auth.yaml's
+  # habits-dashboard are bound to it): idan, declared below, and his
+  # partner, added by hand after her invitation. Nobody else.
+  - model: authentik_core.group
+    id: habits-users-group
+    state: present
+    identifiers:
+      name: habits-users
+
+# ---------------------------------------------------------------------------
+# HUNK 2 — WHERE: user-idan's `groups:` list, as its last item.
+# Eight-space indent.
+# ---------------------------------------------------------------------------
+
+        - !Find [authentik_core.group, [name, habits-users]]

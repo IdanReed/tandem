@@ -1,0 +1,21 @@
+# TARGET: komodo/sync/stacks.toml
+# WHERE:  between the "grist" and "immich" blocks (the file is alphabetical).
+#
+# The owl shape: no secrets, so no additional_env_files and no secrets
+# config_files (komodo-sync-coverage refuses them on a stack without a
+# fixture), and no bind-mounted repo file, so no Restart entries and no
+# post_deploy. Copy from the line below to the end of the file.
+
+[[stack]]
+name = "habits"
+tags = ["gitops"]
+[stack.config]
+server = "Local"
+git_provider = "forgejo:3000"
+git_https = false
+git_account = "komodo"
+repo = "idan/BasicBastardSelfhosted"
+branch = "main"
+run_directory = "stacks/habits"
+file_paths = ["compose.yaml"]
+webhook_enabled = false

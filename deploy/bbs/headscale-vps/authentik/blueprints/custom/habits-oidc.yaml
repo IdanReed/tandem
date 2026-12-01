@@ -1,0 +1,122 @@
+# OIDC provider + application for the Habits apps (slug "habits"): the Android
+# app (AppAuth) and the iPhone app (ASWebAuthenticationSession) sign in here,
+# and stacks/habits verifies the access tokens they send to /api/v1/sync. The
+# shared blueprint conventions are documented in headscale-oidc.yaml.
+#
+# A PUBLIC client: an app on a phone cannot keep a secret, so there is no
+# client_secret, no shared.sops.json entry, no worker env line, and no env.nix.
+# What binds the code to the app that asked for it is PKCE (S256). Authentik
+# verifies a challenge whenever one is sent but does not demand one, so the
+# apps must always send it (AppAuth and the iOS shell both do).
+#
+# Names, and why they are not forward-auth.yaml's: the dashboard on the same
+# vhost is forward-authed by the PROXY provider `habits`, and provider names
+# are unique across all provider types. So this provider is `habits-mobile`,
+# while the application slug stays `habits` (it sets the issuer the apps and
+# the server are built with), and the dashboard's application is
+# `habits-dashboard`. This is vaultwarden's layout.
+#
+# Who gets in: members of `habits-users` (declared in headscale-oidc.yaml so
+# that idan's user entry can list it), bound below. Every other Authentik user
+# is refused at the authorize step and never gets a token.
+#
+# Contract with stacks/habits/compose.yaml and the app builds:
+#   issuer    https://auth.idanreed.com/application/o/habits/
+#   jwks      https://auth.idanreed.com/application/o/habits/jwks/
+#   client_id habits (= the token's `aud`)
+#   redirect  com.idanreed.habits:/oauth2redirect
+#   scopes    openid profile email offline_access
+version: 1
+metadata:
+  name: habits-oidc
+  labels:
+    blueprints.goauthentik.io/instantiate: "true"
+
+entries:
+  # habits-users and the scope mappings (offline_access included, through
+  # email-verified's System scopes) are created by headscale-oidc's chain;
+  # applying it first makes the !Finds below resolve on a fresh install.
+  - model: authentik_blueprints.metaapplyblueprint
+    attrs:
+      identifiers:
+        name: headscale-oidc
+      required: true
+
+  - model: authentik_providers_oauth2.oauth2provider
+    id: habits-provider
+    state: present
+    identifiers:
+      name: habits-mobile
+    attrs:
+      authorization_flow: !Find [authentik_flows.flow, [slug, default-provider-authorization-implicit-consent]]
+      invalidation_flow: !Find [authentik_flows.flow, [slug, default-provider-invalidation-flow]]
+      client_type: public
+      grant_types:
+        - authorization_code
+        - refresh_token
+      client_id: habits
+      # A custom scheme, as Immich's app.immich:///oauth-callback: the browser
+      # tab hands the code back to the app. Both apps register the scheme
+      # com.idanreed.habits (Android: appAuthRedirectScheme; iOS: the
+      # callbackURLScheme). Strict, so a drifted URI fails at login.
+      redirect_uris:
+        - url: "com.idanreed.habits:/oauth2redirect"
+          matching_mode: strict
+      # profile and email put preferred_username and email into the access
+      # token (the server names users by them). offline_access is what makes
+      # Authentik issue a refresh token at all: without the mapping here, or
+      # without the scope in the app's request, the apps would have to sign in
+      # again every time an access token expires.
+      property_mappings:
+        - !Find [authentik_providers_oauth2.scopemapping, [scope_name, openid]]
+        - !Find [authentik_providers_oauth2.scopemapping, [scope_name, email]]
+        - !Find [authentik_providers_oauth2.scopemapping, [scope_name, profile]]
+        - !Find [authentik_providers_oauth2.scopemapping, [scope_name, offline_access]]
+      # 🚨 REQUIRED, not decoration: without a signing key Authentik signs
+      # tokens HS256 with the client secret, and the server accepts only
+      # RS*/ES* against the JWKS. This certificate is RSA, so tokens are RS256.
+      signing_key: !Find [authentik_crypto.certificatekeypair, [name, authentik Self-signed Certificate]]
+      # Both pinned at their defaults because the server is built on them:
+      # issuer_mode sets the exact `iss` (HABITS_OIDC_ISSUER), and sub_mode
+      # sets `sub`, the server's user key. Changing sub_mode gives every user a
+      # new, empty account on the next sync.
+      issuer_mode: per_provider
+      sub_mode: hashed_user_id
+      # Access tokens at Authentik's default. Refresh tokens are long because
+      # refresh_token_threshold is left at seconds=0, so every refresh issues
+      # a new one: a phone that syncs at least once in this window stays
+      # signed in. The refresh grant does NOT re-check the binding below, so
+      # removing someone from habits-users leaves their phone signed in;
+      # deactivating the user deletes their tokens (docs: first-login safety).
+      access_token_validity: hours=1
+      refresh_token_validity: days=90
+
+  - model: authentik_core.application
+    id: habits-app
+    state: present
+    identifiers:
+      slug: habits
+    attrs:
+      name: Habits
+      provider: !KeyOf habits-provider
+      policy_engine_mode: any
+      # Hidden from the Authentik library: this application is the phones'
+      # sign-in, not something to open. The dashboard's tile is
+      # forward-auth.yaml's habits-dashboard. (meta_hide replaced the old
+      # blank://blank launch URL in this Authentik version.)
+      meta_hide: true
+      meta_description: "Habit tracker apps: sign-in and sync (habits-users only)"
+
+  # The whole access decision. With no binding an application admits every
+  # Authentik user, and the server would create an account for anyone whose
+  # token it saw.
+  - model: authentik_policies.policybinding
+    state: present
+    identifiers:
+      target: !KeyOf habits-app
+      group: !Find [authentik_core.group, [name, habits-users]]
+      order: 0
+    attrs:
+      enabled: true
+      negate: false
+      timeout: 30

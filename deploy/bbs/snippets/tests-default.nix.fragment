@@ -1,0 +1,13 @@
+# TARGET: tests/default.nix
+# WHERE:  the `stackChecks = lib.genAttrs [ … ]` list, as its last name
+#         (after "excalidraw").
+#
+# The generic suite fits: one long-running service, no restart:"no"
+# one-shot, a healthcheck that does not lie (/healthz queries the database),
+# and no Authentik at boot (the JWKS is lazy), so it comes up healthy offline.
+# No fixture under tests/fixtures/stacks/: the stack has no secrets, and a
+# fixture would make komodo-sync-coverage demand an env file for it.
+# Run with `./tests/run.sh stack habits` once tests/update-images.sh has
+# pinned the published image.
+
+    "habits"

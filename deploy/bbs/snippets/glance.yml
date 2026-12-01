@@ -1,0 +1,7 @@
+# TARGET: stacks/util/glance.yml
+# WHERE:  the Home page, the "Home & tracking" bookmarks group, as its last
+#         link (after wger). A text link like every other (rule 1 in the file
+#         header: no icons, no monitor widget). Copy the two lines below.
+
+                  - title: Habits
+                    url: https://habits.svc.idanreed.com
