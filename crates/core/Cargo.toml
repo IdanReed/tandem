@@ -1,0 +1,26 @@
+[package]
+name = "habits-core"
+description = "Crux app core: events, model, view models and effects. Shells render ViewModels and perform effects; all behaviour lives here."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[features]
+# Name is load-bearing: `#[effect(facet_typegen)]` expands to
+# `#[cfg(feature = "facet_typegen")]` in *this* crate.
+facet_typegen = ["crux_core/facet_typegen"]
+
+[dependencies]
+# Exact pins: docs/adr/0002-crux-boltffi-pins.md
+crux_core = "=0.20.0"
+# Not used directly (reached via `crux_core::macros`); pinned so the lock
+# can't drift from the version crux_core 0.20.0 shipped with.
+crux_macros = "=0.10.1"
+facet = "=0.46.5"
+serde = { version = "1.0", features = ["derive"] }
+
+[dev-dependencies]
+crux_core = { version = "=0.20.0", features = ["testing"] }
+
+[lints]
+workspace = true
