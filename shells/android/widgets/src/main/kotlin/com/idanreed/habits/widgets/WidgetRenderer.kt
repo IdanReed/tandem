@@ -108,7 +108,7 @@ object WidgetRenderer {
         val textSize = min(0.175f * w, units.smallTextSize)
         val isNumber = c.label is CheckmarkLabel.Text
 
-        // The label: sans-serif-condensed, one line (scrollHorizontally) ellipsized at the end.
+        // The label: sans-serif-condensed, centred, at most 2 balanced lines, ellipsized.
         val labelPaint =
             TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
                 this.textSize = textSize
@@ -116,9 +116,14 @@ object WidgetRenderer {
                 typeface = Typeface.create("sans-serif-condensed", Typeface.NORMAL)
             }
         val labelWidth = max(1, innerW - units.dp(12f).roundToInt())
-        val label = TextUtils.ellipsize(vm.title, labelPaint, labelWidth.toFloat(), TextUtils.TruncateAt.END).toString()
-        val fm = labelPaint.fontMetricsInt
-        val labelH = fm.bottom - fm.top
+        val label =
+            StaticLayout.Builder.obtain(vm.title, 0, vm.title.length, labelPaint, labelWidth)
+                .setAlignment(Layout.Alignment.ALIGN_CENTER)
+                .setBreakStrategy(Layout.BREAK_STRATEGY_BALANCED)
+                .setMaxLines(2)
+                .setEllipsize(TextUtils.TruncateAt.END)
+                .build()
+        val labelH = label.height
 
         // widget_checkmark.xml: ring (weight 0.9, top margin 8dp) over label (weight 0.1, margins 4dp).
         val m8 = units.dp(8f).roundToInt()
@@ -151,10 +156,12 @@ object WidgetRenderer {
             typeface = FontAwesome.typeface(context),
             strokedText = c.strokedLabel,
         )
-        val labelTop = ringTop + diameter + m4
-        val baseline = labelTop + (labelBoxH - labelH) / 2 - fm.top
-        labelPaint.textAlign = Paint.Align.CENTER
-        canvas.drawText(label, pad.left + innerW / 2f, baseline.toFloat(), labelPaint)
+        // gravity="center" in the label's (weight-stretched) box.
+        val labelTop = ringTop + diameter + m4 + (labelBoxH - labelH) / 2
+        canvas.save()
+        canvas.translate((pad.left + units.dp(6f).roundToInt()).toFloat(), labelTop.toFloat())
+        label.draw(canvas)
+        canvas.restore()
     }
 
     private fun drawGraph(canvas: Canvas, w: Int, h: Int, units: Units, vm: HabitWidgetViewModel) {
