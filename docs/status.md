@@ -2,7 +2,7 @@
 
 The orchestrator keeps this file up to date. It's the resume point after compaction or a crash.
 
-## Current milestone: M2 gate met (review pending → m2) · M3 started
+## Current milestone: M2 done (m2) · M3 in progress
 
 | Track | Owner | Branch/worktree | State | Notes |
 |---|---|---|---|---|
@@ -13,7 +13,7 @@ The orchestrator keeps this file up to date. It's the resume point after compact
 | M2 contract | orchestrator | main | done | fa62cd2 habits-sync implemented (13 tests); store/dashboard signatures; ADR 0004 |
 | M2 B1 core app + ffi | agent | merged | done | 640 Rust tests; T1/T2/T3 green on main; 36 viewmodel fixtures; deviations core-1..9; Time is a core-owned effect (no crux_time) |
 | M2 review (security + sync) | agent | read-only | done | 4 findings: stale sync response leaks across accounts; the edit form clobbers remote edits; popup notes-dismiss re-asserts a stale value; worker panic hangs effects. Clean: JWT/JWKS, isolation, XSS, server txn |
-| F2 M2 review fixes (core/ffi) | agent | worktree | in progress | tag m2 after merge |
+| F2 M2 review fixes (core/ffi) | agent | merged | done | RoundTag on all 6 sync continuations (+2 extra holes: late token refresh, sign-in during sign-out); edit form diffs vs baseline; SetEntryNotes; worker catch_unwind (Store → error state, Io keeps serving); 11 regression tests fail-before/pass-after |
 | M3 C3 iOS shell (Linux-verified parts; SwiftUI unbuilt until SDK) | agent | worktree | in progress | |
 | M3 C2 Android detail/charts/widgets | agent | worktree | in progress | :charts + :widgets modules; WidgetDataStore / WidgetActionSink contract |
 | M3 C1 Android infra + list/edit/settings/account | agent | worktree | in progress | detail screen/charts/widgets are C2 (:charts, :widgets modules) |
@@ -32,6 +32,7 @@ The orchestrator keeps this file up to date. It's the resume point after compact
 - Arm the deadman watchdog (the auto-mode classifier blocked the assistant from doing it).
 
 ## Log
+- 2026-12-01: F2 merged; T1 671/671, T2 green → tag m2. (T3 deferred to the M3 merge: the shared emulator is in use by C1/C2.)
 - 2026-12-01: D1 merged. Orchestrator fixed the image (binary on PATH=/bin; the compose healthcheck names it). M4 backlog:
   (a) server-epoch: after a server DB restore, devices must re-upload their full state (SyncResponse carries a DB id; a device seeing a new id resets cursor 0 and pushes to_changes);
   (b) docs/server.md says 404 for unknown paths, the server returns 401;
