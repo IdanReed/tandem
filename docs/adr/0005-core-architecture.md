@@ -26,7 +26,7 @@ The core's `Effect` enum uses plain `#[effect]` (no typegen): it never crosses t
 | Effect | Handled by | Operations | Output |
 |---|---|---|---|
 | `Render` | shell | — | `()` |
-| `Store` | **Rust** (FFI store worker → `DeviceStore`) | `Load{pref_keys}`, `ApplyLocal`, `Outbox{limit}`, `Ack`, `ApplyRemote`, `SetPref`, `Reset{pref_keys}` | `StoreResult` |
+| `Store` | **Rust** (FFI store worker → `DeviceStore`) | `Load{pref_keys}`, `ApplyLocal`, `Outbox{limit}`, `Ack`, `ApplyResponse` (was `ApplyRemote`; ADR 0004 Amendment 1), `SetPref`, `Reset{pref_keys}` | `StoreResult` |
 | `Io` | **Rust** (FFI io worker → `habits-io`) | `ImportLoopDb`, `ExportLoopDb`, `ExportCsv`, `ListBackups`, `ApplyBackupPlan`, `Delete` | `IoResult` |
 | `Http` | shell | `crux_http::HttpRequest` (sync POST, OIDC token refresh) | `crux_http::HttpResult` |
 | `Time` | shell | `Now`, `After{millis}` | `Now{epoch_ms, utc_offset_ms}` / `Elapsed` |
@@ -88,7 +88,7 @@ Fixtures: every screen's view model is snapshot-tested with insta and exported t
 trigger (debounce 2 s after an edit │ foreground │ periodic 15 min │ manual │ background)
   └─ signed in? loaded? not in flight? → token fresh? ─no→ refresh (Http) → Auth::Store
        └─ Store::Outbox{500} → Http POST /api/v1/sync (bearer)
-            ├─ 2xx → merge into ReplicaState + HlcClock::observe → Store::ApplyRemote → Store::Ack
+            ├─ 2xx → merge into ReplicaState + HlcClock::observe → Store::ApplyResponse (server-id check: on a new id, re-queue full state + one more round) → Store::Ack
             │        → more outbox? loop : status = synced(now)
             ├─ 401 → refresh once → retry the same batch once → still 401: signed-out state
             ├─ 400 (invalid change) → error status, no automatic retry of that batch
