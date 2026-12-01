@@ -1,13 +1,15 @@
 //! Tier T1 (no JVM): every committed oracle case parses, its recorded harness
-//! output round-trips exactly through the serde schema, and it replays against
-//! the default implementation (the stub until M1 wires in habits-domain).
+//! output round-trips exactly through the serde schema, and habits-domain
+//! reproduces it.
 
 use std::path::PathBuf;
 
 use habits_oracle::compare::Tolerance;
 use habits_oracle::corpus::{Case, Outcome, case_files, replay_case};
-use habits_oracle::default_impl;
+use habits_oracle::domain::Domain;
+use habits_oracle::runner::CSV_EVERY;
 use habits_oracle::schema::{Op, Response};
+use habits_oracle::{Implementation, default_impl};
 
 /// `gen-corpus --cases 200 --seed 1` writes this many; deleting cases must fail loudly.
 const MIN_CASES: usize = 200;
@@ -94,23 +96,20 @@ fn every_case_parses_and_round_trips_the_harness_json() {
     let count = |op: Op| responses.get(op.as_str()).copied().unwrap_or(0);
     assert!(count(Op::Compute) >= MIN_CASES, "{responses:?}");
     assert!(
-        count(Op::CsvExport) >= MIN_CASES / habits_oracle::runner::CSV_EVERY as usize,
+        count(Op::CsvExport) >= MIN_CASES / CSV_EVERY as usize,
         "{responses:?}"
     );
 }
 
-#[test]
-fn corpus_replays_against_the_default_implementation() {
-    let imp = default_impl();
+/// Replays every recorded check through `imp`; returns (matched, failures).
+fn replay_all(imp: &dyn Implementation) -> (usize, Vec<String>) {
     let tol = Tolerance::default();
     let mut failures = Vec::new();
     let mut compared = 0;
     for (file, case) in cases() {
-        for (op, outcome) in replay_case(imp.as_ref(), &case, tol).unwrap() {
+        for (op, outcome) in replay_case(imp, &case, tol).unwrap() {
             match outcome {
                 Outcome::Match => compared += 1,
-                // Only the placeholder stub may leave checks unimplemented.
-                Outcome::Unimplemented if imp.is_stub() => {}
                 other => failures.push(format!(
                     "{} {}: {}",
                     file.display(),
@@ -120,11 +119,19 @@ fn corpus_replays_against_the_default_implementation() {
             }
         }
     }
+    (compared, failures)
+}
+
+/// T1's oracle gate: habits-domain + habits-io reproduce every committed
+/// upstream answer (compute for every case, csvExport where recorded),
+/// without a JVM. Unimplemented counts as a failure.
+#[test]
+fn corpus_replays_through_habits_domain() {
+    let (compared, failures) = replay_all(&Domain);
     assert!(
         failures.is_empty(),
-        "{} of the replayed checks failed against {} ({compared} matched):\n{}",
+        "{} of the replayed checks failed against habits-domain ({compared} matched):\n{}",
         failures.len(),
-        imp.name(),
         failures
             .iter()
             .take(10)
@@ -132,6 +139,14 @@ fn corpus_replays_against_the_default_implementation() {
             .collect::<Vec<_>>()
             .join("\n")
     );
+    assert!(compared >= MIN_CASES + MIN_CASES / CSV_EVERY as usize);
+}
+
+#[test]
+fn default_implementation_is_habits_domain() {
+    let imp = default_impl();
+    assert_eq!(imp.name(), Domain.name());
+    assert!(!imp.is_stub());
 }
 
 fn describe(outcome: &Outcome) -> String {

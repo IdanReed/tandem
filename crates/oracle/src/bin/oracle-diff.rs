@@ -14,6 +14,7 @@ use clap::{Parser, Subcommand};
 
 use habits_oracle::compare::Tolerance;
 use habits_oracle::corpus::{Case, Outcome, case_files, replay_case};
+use habits_oracle::domain::Domain;
 use habits_oracle::harness::{Harness, harness_path};
 use habits_oracle::implementation::{Implementation, SelfOracle, Stub, default_impl};
 use habits_oracle::runner::{self, DiffOptions, Summary};
@@ -54,8 +55,9 @@ enum Command {
         /// First case index (cases are generated independently per index).
         #[arg(long, default_value_t = 0)]
         start: u64,
-        /// default (what T1 replays), stub, self (a second harness JVM), or
-        /// self-mutant (self with a planted bug, to test the failure path).
+        /// default (= domain, what T1 replays), domain (habits-domain +
+        /// habits-io), stub (nothing implemented), self (a second harness JVM),
+        /// or self-mutant (self with a planted bug, to test the failure path).
         #[arg(long = "impl", default_value = "default")]
         implementation: String,
         /// Absolute tolerance for f64 scores; 0 demands bit-exact scores.
@@ -129,10 +131,13 @@ fn main() -> ExitCode {
 fn implementation(name: &str, harness: Option<&Path>) -> Result<Box<dyn Implementation>> {
     Ok(match name {
         "default" => default_impl(),
+        "domain" => Box::new(Domain),
         "stub" => Box::new(Stub),
         "self" => Box::new(SelfOracle::spawn(&harness_path(harness)?)?),
         "self-mutant" => Box::new(SelfOracle::spawn_mutant(&harness_path(harness)?)?),
-        other => bail!("unknown implementation {other:?} (default, stub, self, self-mutant)"),
+        other => {
+            bail!("unknown implementation {other:?} (default, domain, stub, self, self-mutant)")
+        }
     })
 }
 
@@ -148,7 +153,7 @@ fn verdict(summary: &Summary, imp: &dyn Implementation, allow_unimplemented: boo
     }
     if unimplemented > 0 {
         let why = if imp.is_stub() {
-            " (the stub implementation answers nothing yet; M1 wires habits-domain into Implementation)"
+            " (the stub implementation answers nothing)"
         } else {
             ""
         };

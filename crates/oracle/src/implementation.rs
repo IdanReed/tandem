@@ -1,5 +1,6 @@
-//! What the oracle diffs against. M1 implements [`Implementation`] for
-//! `habits-domain` and returns it from [`default_impl`]; see docs/oracle.md.
+//! What the oracle diffs against: [`Implementation`], implemented for
+//! `habits-domain` in [`crate::domain`] and returned by [`default_impl`]; see
+//! docs/oracle.md.
 
 use std::fmt;
 use std::path::Path;
@@ -63,7 +64,8 @@ pub trait Implementation {
     }
 }
 
-/// Placeholder until M1: every op is unimplemented.
+/// Every op unimplemented: the placeholder used before M1, kept to exercise
+/// the "unimplemented" path.
 #[derive(Debug, Default, Clone, Copy)]
 pub struct Stub;
 
@@ -82,9 +84,9 @@ impl Implementation for Stub {
 }
 
 /// The implementation the corpus replay test (T1) and `oracle-diff` use by
-/// default. M1: return the `habits-domain` implementation here.
+/// default: `habits-domain` + `habits-io`.
 pub fn default_impl() -> Box<dyn Implementation> {
-    Box::new(Stub)
+    Box::new(crate::domain::Domain)
 }
 
 /// A second, independent harness process: diffing the oracle against itself

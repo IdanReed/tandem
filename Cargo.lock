@@ -862,6 +862,8 @@ dependencies = [
  "anyhow",
  "clap",
  "flate2",
+ "habits-domain",
+ "habits-io",
  "proptest",
  "serde",
  "serde_json",

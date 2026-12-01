@@ -14,6 +14,8 @@ path = "src/bin/oracle-diff.rs"
 anyhow = "1"
 clap = { version = "4", features = ["derive"] }
 flate2 = "1"
+habits-domain = { path = "../domain" }
+habits-io = { path = "../io" }
 proptest = { version = "1", default-features = false, features = ["std"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["float_roundtrip"] }

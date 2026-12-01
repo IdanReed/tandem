@@ -75,7 +75,11 @@ let
 
   cargoSrc = lib.fileset.toSource {
     inherit root;
-    fileset = craneLib.fileset.commonCargoSources root;
+    fileset = lib.fileset.unions [
+      (craneLib.fileset.commonCargoSources root)
+      # habits-io include_str!s upstream's migration scripts.
+      (lib.fileset.fileFilter (f: f.hasExt "sql") (root + "/crates"))
+    ];
   };
   cargoCommon = {
     src = cargoSrc;
