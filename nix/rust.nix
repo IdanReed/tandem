@@ -14,8 +14,8 @@ let
     fileset = lib.fileset.unions [
       (craneLib.fileset.commonCargoSources root)
       (lib.fileset.maybeMissing (root + "/fixtures"))
-      (lib.fileset.maybeMissing (root + "/crates/server/templates"))
-      (lib.fileset.maybeMissing (root + "/crates/server/static"))
+      (lib.fileset.maybeMissing (root + "/crates/dashboard/templates"))
+      (lib.fileset.maybeMissing (root + "/crates/dashboard/static"))
       (lib.fileset.fileFilter (f: f.hasExt "sql") (root + "/crates"))
       (lib.fileset.fileFilter (f: f.hasExt "snap") (root + "/crates"))
     ];
