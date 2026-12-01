@@ -60,6 +60,9 @@ let
   server-image = pkgs.dockerTools.buildLayeredImage {
     name = "ghcr.io/idanreed/habits-server";
     tag = version;
+    # On PATH as /bin/habits-server, so compose healthchecks can name it
+    # (`["CMD", "habits-server", "healthcheck"]`).
+    contents = [ habits-server ];
     fakeRootCommands = ''
       mkdir -p data tmp
       chmod 1777 tmp
@@ -70,6 +73,7 @@ let
       User = "1000:1000";
       WorkingDir = "/data";
       Env = [
+        "PATH=/bin"
         "HABITS_DB=/data/habits.db"
         "HABITS_LISTEN=0.0.0.0:8080"
       ];

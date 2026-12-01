@@ -17,7 +17,7 @@ The orchestrator keeps this file up to date. It's the resume point after compact
 | M3 C1 Android infra + list/edit/settings/account | agent | worktree | in progress | detail screen/charts/widgets are C2 (:charts, :widgets modules) |
 | M2 B2 store/server/auth/testkit | agent | merged | done | 474 tests; PROPTEST_CASES=10000 67/67; 8 HTTP scenarios; image 21.8MB; fixed serde_json float round-trip bug in sync |
 | M2 B3 dashboard | agent | merged | done | overview + detail pages, uPlot 1.6.32/htmx 2.0.11 vendored; 26 tests + insta; 12 Playwright shots reviewed by the orchestrator; T2 green on main |
-| D1 M5 deploy drafts (deploy/ only, BBS read-only) | agent | worktree | in progress | |
+| D1 M5 deploy drafts (deploy/ only, BBS read-only) | agent | merged | done | port 10310; Caddy bearer/forward-auth split with header strip; 2 Authentik apps + habits-users group; 21/21 BBS lints on a scratch copy; docs/deploy.md runbook with [CONFIRM] items |
 | O1 dev-oidc auth code + PKCE + refresh | agent | merged | done | Authentik-shaped paths; 22 tests + 2 testkit e2e (expiry → 401 → refresh → sync); docs/dev-oidc.md |
 | P1 T5 parity harness (upstream APK + shots) | agent | worktree | in progress | own AVD parity-api36 on port 5590 |
 | M2 B4 core views (show/widgets/reminders) | agent | merged | done | 86 view tests; fixtures/viewmodels/{show,widget,notification}__*; docs/core-views.md; T1 360/360, T2 green |
@@ -30,6 +30,13 @@ The orchestrator keeps this file up to date. It's the resume point after compact
 - Arm the deadman watchdog (the auto-mode classifier blocked the assistant from doing it).
 
 ## Log
+- 2026-12-01: D1 merged. Orchestrator fixed the image (binary on PATH=/bin; the compose healthcheck names it). M4 backlog:
+  (a) server-epoch: after a server DB restore, devices must re-upload their full state (SyncResponse carries a DB id; a device seeing a new id resets cursor 0 and pushes to_changes);
+  (b) docs/server.md says 404 for unknown paths, the server returns 401;
+  (c) reject ID tokens as bearer;
+  (d) dashboard calendar/frequency clipping;
+  (e) plain logs when not a TTY;
+  (f) OCI source label once the repo exists.
 - 2026-12-01: B1 merged; main T1 640/640, T2 and T3 green; T4 3000 cases seed 11: 0 mismatches. M2 gate met; review running. M3 C1 started; C2 (detail/charts/widgets) and C3 (iOS) start when D1/O1 free slots.
 - 2026-12-01: B2 merged. The orchestrator added `Change::validate_shape` (devices skip the drift check) and deflaked the testkit LWW scenario: random node ids broke a same-wall-time tie, 5/8 → 20/20 and 15× full suite green. T1 474/474. B1 told to wire DeviceStore.
 - Open for later: (done: dev-oidc auth code flow, O1); server accepts ID tokens as bearer (M4 hardening: reject via token typ/at_hash heuristics or Authentik access-token claims); Caddy must strip a client-sent X-Authentik-Username (M5); image name ghcr.io/idanreed/habits-server assumed (M5).
