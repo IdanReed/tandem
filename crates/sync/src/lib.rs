@@ -103,6 +103,12 @@ pub struct SyncRequest {
     pub node: u64,
     pub cursor: u64,
     pub changes: Vec<Change>,
+    /// The `SyncResponse::server_id` that `cursor` belongs to (empty before
+    /// the first response that carried one). The server uses it to tell a
+    /// device that already knows it is talking to another database from one
+    /// whose cursor proves this database went backwards (ADR 0004 amendment).
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub server_id: String,
 }
 
 /// Every change the server's log holds after `cursor` (which may include the
@@ -112,4 +118,56 @@ pub struct SyncRequest {
 pub struct SyncResponse {
     pub cursor: u64,
     pub changes: Vec<Change>,
+    /// The server database's identity. It changes when the database is
+    /// replaced or restored from a copy, and then the device's cursor and its
+    /// acknowledged outbox no longer describe what the server holds: see
+    /// [`server_changed`]. Empty from a server that predates it.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub server_id: String,
+}
+
+/// Whether a response stamped `seen` comes from a different server database
+/// than the one the device last synced with (`stored`), so the device must
+/// distrust the response's cursor, reset its cursor to 0 and send its whole
+/// state again (ADR 0004 amendment). Never true before the device has stored
+/// an id, nor for a response without one.
+pub fn server_changed(stored: &str, seen: &str) -> bool {
+    !stored.is_empty() && !seen.is_empty() && stored != seen
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn server_changed_needs_two_different_known_ids() {
+        assert!(!server_changed("", ""));
+        assert!(!server_changed("", "a"), "first contact adopts the id");
+        assert!(!server_changed("a", ""), "an older server sends none");
+        assert!(!server_changed("a", "a"));
+        assert!(server_changed("a", "b"));
+    }
+
+    #[test]
+    fn server_id_is_optional_on_the_wire() {
+        // Bodies from before the field existed still decode…
+        let req: SyncRequest =
+            serde_json::from_str(r#"{"api_version":1,"node":7,"cursor":3,"changes":[]}"#).unwrap();
+        assert_eq!(req.server_id, "");
+        let resp: SyncResponse = serde_json::from_str(r#"{"cursor":3,"changes":[]}"#).unwrap();
+        assert_eq!(resp.server_id, "");
+        // …and an empty id is left out, so those bodies are unchanged.
+        assert_eq!(
+            serde_json::to_string(&req).unwrap(),
+            r#"{"api_version":1,"node":7,"cursor":3,"changes":[]}"#
+        );
+        let resp = SyncResponse {
+            server_id: "ab12".into(),
+            ..resp
+        };
+        assert_eq!(
+            serde_json::to_string(&resp).unwrap(),
+            r#"{"cursor":3,"changes":[],"server_id":"ab12"}"#
+        );
+    }
 }

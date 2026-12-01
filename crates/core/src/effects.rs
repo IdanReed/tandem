@@ -51,6 +51,16 @@ pub enum StoreOperation {
         cursor: u64,
         last_hlc: Hlc,
     },
+    /// `DeviceStore::apply_response`: `ApplyRemote` for a sync response from
+    /// the server database `server_id`. If that is another database than the
+    /// stored cursor's, the store resets the cursor to 0 and queues the whole
+    /// state in the outbox instead (ADR 0004 amendment).
+    ApplyResponse {
+        server_id: String,
+        changes: Vec<Change>,
+        cursor: u64,
+        last_hlc: Hlc,
+    },
     /// `DeviceStore::set_pref`.
     SetPref { key: String, value: String },
     /// `DeviceStore::reset`, then a fresh `Load`.
@@ -64,6 +74,8 @@ pub struct Snapshot {
     pub node: u64,
     pub last_hlc: Hlc,
     pub cursor: u64,
+    /// `DeviceStore::server_id`: the server database `cursor` belongs to.
+    pub server_id: String,
     pub state: ReplicaState,
     pub outbox_len: usize,
     pub prefs: BTreeMap<String, String>,

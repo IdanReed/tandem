@@ -48,6 +48,14 @@ impl Store {
             } => db
                 .apply_remote(changes, *cursor, *last_hlc)
                 .map(|()| StoreResult::Done),
+            StoreOperation::ApplyResponse {
+                server_id,
+                changes,
+                cursor,
+                last_hlc,
+            } => db
+                .apply_response(server_id, changes, *cursor, *last_hlc)
+                .map(|_| StoreResult::Done),
             StoreOperation::SetPref { key, value } => {
                 db.set_pref(key, value).map(|()| StoreResult::Done)
             }
@@ -69,6 +77,7 @@ fn load(db: &DeviceStore, pref_keys: &[String]) -> habits_store::Result<StoreRes
         node: snapshot.node,
         last_hlc: snapshot.last_hlc,
         cursor: snapshot.cursor,
+        server_id: db.server_id()?,
         state: snapshot.state,
         outbox_len: snapshot.outbox_len,
         prefs,
@@ -152,6 +161,61 @@ mod tests {
         assert_ne!(reset.node, first.node);
         assert!(reset.state.habit("abc").is_none());
         assert_eq!(reset.prefs.get("pref_theme").map(String::as_str), Some("1"));
+    }
+
+    #[test]
+    fn apply_response_tracks_the_server_and_requeues_for_a_new_one() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("habits.db");
+        let mut store = Store::open(&path);
+        let first = loaded(store.execute(&StoreOperation::Load { pref_keys: keys() }));
+        assert_eq!(first.server_id, "");
+        let hlc = Hlc {
+            wall_ms: 1_000,
+            counter: 0,
+            node: first.node,
+        };
+        let change = Change::Habit {
+            habit: "abc".to_owned(),
+            field: HabitField::Name("Read".to_owned()),
+            hlc,
+        };
+        store.execute(&StoreOperation::ApplyLocal {
+            changes: vec![change.clone()],
+            last_hlc: hlc,
+        });
+        store.execute(&StoreOperation::Ack { up_to: i64::MAX });
+        let respond = |store: &mut Store, server_id: &str, cursor| {
+            store.execute(&StoreOperation::ApplyResponse {
+                server_id: server_id.to_owned(),
+                changes: Vec::new(),
+                cursor,
+                last_hlc: hlc,
+            })
+        };
+        assert_eq!(respond(&mut store, "srv-a", 4), StoreResult::Done);
+        let snap = loaded(store.execute(&StoreOperation::Load { pref_keys: keys() }));
+        assert_eq!((snap.server_id.as_str(), snap.cursor), ("srv-a", 4));
+        assert_eq!(snap.outbox_len, 0);
+
+        // Another server database: cursor 0, everything queued again.
+        assert_eq!(respond(&mut store, "srv-b", 9), StoreResult::Done);
+        drop(store);
+        let mut store = Store::open(&path);
+        let snap = loaded(store.execute(&StoreOperation::Load { pref_keys: keys() }));
+        assert_eq!((snap.server_id.as_str(), snap.cursor), ("srv-b", 0));
+        let StoreResult::Outbox(outbox) = store.execute(&StoreOperation::Outbox { limit: 10 })
+        else {
+            panic!("an outbox");
+        };
+        assert_eq!(
+            outbox.into_iter().map(|(_, c)| c).collect::<Vec<_>>(),
+            [change]
+        );
+
+        // Reset forgets it.
+        let reset = loaded(store.execute(&StoreOperation::Reset { pref_keys: keys() }));
+        assert_eq!(reset.server_id, "");
     }
 
     #[test]

@@ -19,6 +19,15 @@ fn req(cursor: u64, changes: Vec<Change>) -> SyncRequest {
         node: 1,
         cursor,
         changes,
+        server_id: String::new(),
+    }
+}
+
+/// `req` from a device that last synced with server `id`.
+fn req_from(id: &str, cursor: u64, changes: Vec<Change>) -> SyncRequest {
+    SyncRequest {
+        server_id: id.to_owned(),
+        ..req(cursor, changes)
     }
 }
 
@@ -251,4 +260,174 @@ fn store_is_shareable_across_threads() {
     let r = store.sync(u.id, &req(0, vec![])).unwrap();
     assert_eq!(r.cursor, 200);
     assert_eq!(r.changes.len(), 200);
+}
+
+// ── server identity (ADR 0004 amendment) ──
+
+fn is_server_id(id: &str) -> bool {
+    id.len() == 32 && id.bytes().all(|b| b.is_ascii_hexdigit())
+}
+
+#[test]
+fn every_database_gets_its_own_id_and_keeps_it() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("server.db");
+    let store = ServerStore::open(&path).unwrap();
+    let id = store.server_id().unwrap();
+    assert!(is_server_id(&id), "{id}");
+    assert_ne!(
+        ServerStore::open_in_memory().unwrap().server_id().unwrap(),
+        id
+    );
+    let u = store.upsert_user("s", "u", "e").unwrap();
+    let r = store
+        .sync(u.id, &req(0, vec![name("aa", "x", hlc(1, 1))]))
+        .unwrap();
+    assert_eq!(r.server_id, id, "every response names the database");
+    drop(store);
+    assert_eq!(ServerStore::open(&path).unwrap().server_id().unwrap(), id);
+}
+
+#[test]
+fn rotate_server_id_issues_a_new_one() {
+    let store = ServerStore::open_in_memory().unwrap();
+    let before = store.server_id().unwrap();
+    let after = store.rotate_server_id().unwrap();
+    assert!(is_server_id(&after));
+    assert_ne!(after, before);
+    assert_eq!(store.server_id().unwrap(), after);
+}
+
+#[test]
+fn begin_serving_rotates_after_an_unclean_stop_or_for_an_online_copy() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("server.db");
+    let copy = dir.path().join("backup.db");
+    let store = ServerStore::open(&path).unwrap();
+    let id = store.server_id().unwrap();
+    assert!(!store.begin_serving().unwrap(), "a new database");
+    let u = store.upsert_user("s", "u", "e").unwrap();
+    store
+        .sync(u.id, &req(0, vec![name("aa", "x", hlc(1, 1))]))
+        .unwrap();
+    // The nightly backup runs while the server is up.
+    store.backup_to(&copy).unwrap();
+    store.end_serving().unwrap();
+    drop(store);
+
+    // A clean restart keeps the id.
+    let store = ServerStore::open(&path).unwrap();
+    assert!(!store.begin_serving().unwrap());
+    assert_eq!(store.server_id().unwrap(), id);
+    // A crash (no end_serving) rotates it at the next start.
+    drop(store);
+    let store = ServerStore::open(&path).unwrap();
+    assert!(store.begin_serving().unwrap());
+    let after_crash = store.server_id().unwrap();
+    assert_ne!(after_crash, id);
+    drop(store);
+
+    // Restoring the online backup rotates it too: the copy still says it is
+    // being served, and its data is older than what devices were told.
+    let restored = ServerStore::open(&copy).unwrap();
+    assert_eq!(restored.server_id().unwrap(), id, "a copy carries the id");
+    assert_eq!(
+        restored
+            .load_state(u.id)
+            .unwrap()
+            .habit("aa")
+            .unwrap()
+            .name
+            .value,
+        "x"
+    );
+    assert!(restored.begin_serving().unwrap());
+    let fresh = restored.server_id().unwrap();
+    assert!(is_server_id(&fresh));
+    assert_ne!(fresh, id);
+    assert_ne!(fresh, after_crash);
+}
+
+#[test]
+fn a_cursor_past_the_log_rotates_the_id_and_counts_from_zero() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = ServerStore::open(&dir.path().join("server.db")).unwrap();
+    let id = store.server_id().unwrap();
+    let u = store.upsert_user("s", "u", "e").unwrap();
+    let first = vec![name("aa", "x", hlc(1, 1)), name("bb", "y", hlc(1, 1))];
+    store.sync(u.id, &req_from(&id, 0, first.clone())).unwrap();
+    let copy = dir.path().join("copy.db");
+    store.backup_to(&copy).unwrap();
+    // After the copy: a device pushes more and stores cursor 4.
+    let later = vec![name("aa", "x2", hlc(2, 1)), name("cc", "z", hlc(2, 1))];
+    let r = store.sync(u.id, &req_from(&id, 2, later.clone())).unwrap();
+    assert_eq!((r.cursor, r.server_id.as_str()), (4, id.as_str()));
+    drop(store);
+
+    // The copy comes back (its serving mark is not consulted here). The
+    // device's next request shows the log went back: it pushes one more
+    // winner, so the cursor (4) is only past the log as it was before this
+    // request (2), which is what counts.
+    let restored = ServerStore::open(&copy).unwrap();
+    let more = name("dd", "w", hlc(3, 1));
+    let r = restored
+        .sync(u.id, &req_from(&id, 4, vec![more.clone()]))
+        .unwrap();
+    assert!(is_server_id(&r.server_id));
+    assert_ne!(r.server_id, id, "the device learns the database changed");
+    assert_eq!(restored.server_id().unwrap(), r.server_id);
+    let mut expected = first.clone();
+    expected.push(more);
+    assert_eq!(r.changes, expected, "everything, from cursor 0");
+    assert_eq!(r.cursor, 3);
+
+    // A device that already knows the new id is served normally…
+    let new_id = r.server_id.clone();
+    let r = restored.sync(u.id, &req_from(&new_id, 3, vec![])).unwrap();
+    assert!(r.changes.is_empty());
+    assert_eq!(r.server_id, new_id);
+    // …and one still naming the old id gets everything but rotates nothing:
+    // it re-sends its state on its own when it sees the new id.
+    let r = restored.sync(u.id, &req_from(&id, 1, vec![])).unwrap();
+    assert_eq!(r.changes.len(), 3);
+    assert_eq!(r.server_id, new_id);
+    let r = restored.sync(u.id, &req_from(&id, 99, vec![])).unwrap();
+    assert_eq!(r.changes.len(), 3);
+    assert_eq!(r.server_id, new_id, "no rotation for a foreign cursor");
+    // An invalid request rotates nothing either (one transaction).
+    let bad = Change::Habit {
+        habit: "aa".into(),
+        field: HabitField::TargetValue(f64::NAN),
+        hlc: hlc(9, 1),
+    };
+    assert!(
+        restored
+            .sync(u.id, &req_from(&new_id, 99, vec![bad]))
+            .is_err()
+    );
+    assert_eq!(restored.server_id().unwrap(), new_id);
+}
+
+#[test]
+fn migrating_a_v1_database_gives_it_an_id() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("server.db");
+    let store = ServerStore::open(&path).unwrap();
+    let u = store.upsert_user("s", "u", "e").unwrap();
+    store
+        .sync(u.id, &req(0, vec![name("aa", "x", hlc(1, 1))]))
+        .unwrap();
+    drop(store);
+    // Back to the v1 schema.
+    Connection::open(&path)
+        .unwrap()
+        .execute_batch("DROP TABLE meta; PRAGMA user_version = 1;")
+        .unwrap();
+    let store = ServerStore::open(&path).unwrap();
+    assert!(is_server_id(&store.server_id().unwrap()));
+    assert!(
+        !store.begin_serving().unwrap(),
+        "a migrated file is not marked"
+    );
+    assert_eq!(store.sync(u.id, &req(0, vec![])).unwrap().cursor, 1);
 }

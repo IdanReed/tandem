@@ -4,24 +4,33 @@
 //! habits-server                 # serve (configuration from HABITS_* env)
 //! habits-server healthcheck     # exit 0 iff GET /healthz on HABITS_LISTEN is 200
 //! habits-server healthcheck 127.0.0.1:8080
+//! habits-server rotate-server-id  # after restoring HABITS_DB from a copy
 //! ```
 
 use std::net::SocketAddr;
+use std::path::PathBuf;
 use std::process::ExitCode;
 
 use habits_server::Config;
-use habits_server::config::DEFAULT_LISTEN;
+use habits_server::config::{DEFAULT_DB, DEFAULT_LISTEN};
+use habits_store::ServerStore;
 
-const USAGE: &str = "usage: habits-server [serve | healthcheck [ADDR] | --version | --help]
+const USAGE: &str =
+    "usage: habits-server [serve | healthcheck [ADDR] | rotate-server-id | --version | --help]
 
 Configuration is read from the environment (HABITS_DB, HABITS_LISTEN,
-HABITS_OIDC_ISSUER, HABITS_OIDC_AUDIENCE, ...); see docs/server.md.";
+HABITS_OIDC_ISSUER, HABITS_OIDC_AUDIENCE, ...); see docs/server.md.
+
+rotate-server-id gives the database at HABITS_DB a new identity, so every
+device re-sends its whole state on its next sync. Run it (with the server
+stopped) after restoring the database from a copy; see docs/deploy.md.";
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     match args.first().map(String::as_str) {
         None | Some("serve") => serve(),
         Some("healthcheck") => healthcheck(args.get(1)),
+        Some("rotate-server-id") => rotate_server_id(),
         Some("-V" | "--version") => {
             println!("habits-server {}", env!("CARGO_PKG_VERSION"));
             ExitCode::SUCCESS
@@ -62,6 +71,35 @@ fn serve() -> ExitCode {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
             tracing::error!(error = %e, "habits-server failed");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+fn rotate_server_id() -> ExitCode {
+    let path = std::env::var("HABITS_DB")
+        .ok()
+        .filter(|v| !v.trim().is_empty())
+        .map_or_else(|| PathBuf::from(DEFAULT_DB), |v| PathBuf::from(v.trim()));
+    // Opening a missing path would create an empty database: refuse instead.
+    if !path.is_file() {
+        eprintln!(
+            "habits-server rotate-server-id: no database at {}",
+            path.display()
+        );
+        return ExitCode::from(2);
+    }
+    let result = ServerStore::open(&path).and_then(|store| {
+        let old = store.server_id()?;
+        Ok((old, store.rotate_server_id()?))
+    });
+    match result {
+        Ok((old, new)) => {
+            println!("{}: server id {old} -> {new}", path.display());
+            ExitCode::SUCCESS
+        }
+        Err(e) => {
+            eprintln!("habits-server rotate-server-id: {}: {e}", path.display());
             ExitCode::FAILURE
         }
     }

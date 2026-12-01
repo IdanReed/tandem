@@ -53,6 +53,7 @@ fn same_habit_uuid_in_two_accounts_stays_separate() {
         node: 1,
         cursor: 0,
         changes,
+        server_id: String::new(),
     };
     let ra = store
         .sync(alice.id, &req(vec![name("alice's", 1)]))

@@ -1,7 +1,8 @@
 //! Sync orchestration (ADR 0004 device flow) against a fake server that
 //! answers the Http effects: push and pull, debounce, offline backoff, token
 //! refresh on 401, a lost response, batching, convergence of two devices,
-//! sign-in and sign-out.
+//! sign-in and sign-out, and a server restored or replaced under the devices
+//! (ADR 0004 amendment).
 
 use crux_http::HttpError;
 use crux_http::protocol::{HttpRequest, HttpResult};
@@ -23,9 +24,14 @@ const TOKEN_ENDPOINT: &str = "https://auth.idanreed.com/application/o/token/";
 
 /// ADR 0004's server: LWW merge, a log of the changes that won, and every
 /// logged change after the request's cursor in the response.
+#[derive(Clone)]
 struct FakeServer {
+    /// Its database's id, sent with every response.
+    id: String,
     state: ReplicaState,
     log: Vec<Change>,
+    /// The `server_id` of every sync request, in order.
+    seen_ids: Vec<String>,
     /// The access token it accepts.
     token: String,
     /// What the token endpoint answers a refresh with.
@@ -37,8 +43,10 @@ struct FakeServer {
 impl FakeServer {
     fn new(now_ms: i64) -> Self {
         FakeServer {
+            id: "server-1".to_owned(),
             state: ReplicaState::new(),
             log: Vec::new(),
+            seen_ids: Vec::new(),
             token: "access-1".to_owned(),
             refresh: Some(json_response(
                 200,
@@ -76,6 +84,7 @@ impl FakeServer {
         }
         let request: SyncRequest = serde_json::from_slice(&req.body).expect("a SyncRequest body");
         assert_eq!(request.api_version, habits_sync::API_VERSION);
+        self.seen_ids.push(request.server_id.clone());
         for change in &request.changes {
             change
                 .validate(self.now_ms)
@@ -90,6 +99,7 @@ impl FakeServer {
             &SyncResponse {
                 cursor: self.log.len() as u64,
                 changes: self.log[after.min(self.log.len())..].to_vec(),
+                server_id: self.id.clone(),
             },
         )
     }
@@ -404,6 +414,7 @@ fn invalid_remote_changes_are_dropped() {
     let response = SyncResponse {
         cursor: 2,
         changes: vec![bad, good],
+        server_id: String::new(),
     };
     shell.resolve_http(|_| json_response(200, &response));
     let habit = shell.habit("0123456789abcdef0123456789abcdef");
@@ -565,14 +576,154 @@ fn last_synced_label_on_another_day() {
     assert_eq!(shell.view().sync.label, "Last synced 2015-01-25 12:00 PM");
 }
 
+// ── a restored or replaced server (ADR 0004 amendment) ──
+
+#[test]
+fn the_first_server_id_is_adopted_and_sent_back() {
+    let mut shell = signed_in(1);
+    let mut server = FakeServer::new(shell.now_ms);
+    serve(&mut shell, &mut server);
+    assert_eq!(shell.model.replica.server_id, "server-1");
+    assert_eq!(shell.store.server_id, "server-1");
+    assert_eq!(server.requests, 1, "no extra round");
+    create(&mut shell, "Read");
+    shell.fire_timers_of(DEBOUNCE_MS);
+    serve(&mut shell, &mut server);
+    assert_eq!(server.seen_ids, ["", "server-1"]);
+    assert!(shell.store.outbox.is_empty());
+
+    // A server that names no database (an older one) changes nothing.
+    server.id.clear();
+    shell.send(Event::App(AppEvent::SyncRequested));
+    serve(&mut shell, &mut server);
+    assert_eq!(shell.model.replica.server_id, "server-1");
+    assert_eq!(shell.store.server_id, "server-1");
+    assert!(shell.store.outbox.is_empty());
+    assert_eq!(shell.view().sync.state, SyncStateVm::Idle);
+}
+
+/// Devices `a` and `b`, both synced with one server, which has `a`'s habit.
+fn two_synced_devices() -> (Shell, Shell, FakeServer, String) {
+    let mut a = signed_in(1);
+    let mut b = signed_in(2);
+    let mut server = FakeServer::new(a.now_ms);
+    serve(&mut a, &mut server);
+    serve(&mut b, &mut server);
+    let uuid = create(&mut a, "Meditate");
+    a.fire_timers_of(DEBOUNCE_MS);
+    serve(&mut a, &mut server);
+    b.send(Event::App(AppEvent::SyncRequested));
+    serve(&mut b, &mut server);
+    assert_eq!(b.habit(&uuid).name, "Meditate");
+    (a, b, server, uuid)
+}
+
+/// One sync round of `shell` against a server it has not seen yet: the
+/// response is merged, the cursor goes back to 0, the whole replica is
+/// queued, and the next round, already under way, sends it from cursor 0.
+fn see_new_server(shell: &mut Shell, server: &mut FakeServer) {
+    shell.send(Event::App(AppEvent::SyncRequested));
+    assert_eq!(shell.http.len(), 1);
+    shell.resolve_http(|r| server.handle(r));
+    assert_eq!(shell.model.replica.server_id, server.id);
+    assert_eq!(shell.store.server_id, server.id);
+    assert_eq!(shell.model.replica.cursor, 0, "its cursor is not trusted");
+    assert_eq!(shell.store.cursor, 0);
+    let everything = shell.model.replica.state.to_changes();
+    let queued: Vec<Change> = shell.store.outbox.iter().map(|(_, c)| c.clone()).collect();
+    assert_eq!(queued, everything, "the whole replica, queued once");
+    assert_eq!(shell.view().sync.pending as usize, everything.len());
+    // The next round is already posting it.
+    assert_eq!(shell.http.len(), 1, "a second round runs straight away");
+    let next: SyncRequest = serde_json::from_slice(&shell.http[0].operation.body).unwrap();
+    assert_eq!(next.cursor, 0);
+    assert_eq!(next.server_id, server.id);
+    assert_eq!(next.changes, everything);
+    serve(shell, server);
+    assert!(shell.store.outbox.is_empty());
+    assert_eq!(shell.view().sync.pending, 0);
+    assert_eq!(shell.view().sync.state, SyncStateVm::Idle);
+    assert_eq!(shell.store.cursor, server.log.len() as u64);
+    assert_eq!(shell.model.replica.cursor, shell.store.cursor);
+}
+
+#[test]
+fn a_restored_server_gets_acknowledged_edits_back() {
+    let (mut a, mut b, mut server, uuid) = two_synced_devices();
+    // The nightly backup.
+    let backup = server.clone();
+    // `a` keeps editing; the server acknowledges it.
+    let today = a.today();
+    edit(
+        &mut a,
+        Mutation::SetEntry {
+            habit: uuid.clone(),
+            date: today,
+            value: Entry::YES_MANUAL,
+            notes: "calm".to_owned(),
+        },
+    );
+    a.fire_timers_of(DEBOUNCE_MS);
+    serve(&mut a, &mut server);
+    assert!(a.store.outbox.is_empty(), "acknowledged");
+
+    // The backup is restored. The real server gives a restored database a
+    // new id when it starts.
+    let mut server = FakeServer {
+        id: "server-2".to_owned(),
+        ..backup
+    };
+    assert_ne!(server.state, a.model.replica.state);
+    // `b` happens to sync first; it lost nothing but re-sends all the same.
+    see_new_server(&mut b, &mut server);
+    see_new_server(&mut a, &mut server);
+    assert_eq!(server.state, a.model.replica.state, "a's edits are back");
+    b.send(Event::App(AppEvent::SyncRequested));
+    serve(&mut b, &mut server);
+    assert_eq!(b.computed(&uuid, today).notes, "calm");
+    assert_eq!(b.model.replica.state, server.state);
+}
+
+#[test]
+fn a_replaced_server_gets_every_replica_again() {
+    let (mut a, mut b, server, uuid) = two_synced_devices();
+    b.now_ms += 60_000;
+    edit(
+        &mut b,
+        Mutation::SetColor {
+            habits: vec![uuid.clone()],
+            color: PaletteColor(4),
+        },
+    );
+    b.fire_timers_of(DEBOUNCE_MS);
+    let mut old = server;
+    serve(&mut b, &mut old);
+
+    // An empty database with its own id.
+    let mut server = FakeServer {
+        id: "server-2".to_owned(),
+        ..FakeServer::new(a.now_ms)
+    };
+    see_new_server(&mut a, &mut server);
+    see_new_server(&mut b, &mut server);
+    a.send(Event::App(AppEvent::SyncRequested));
+    serve(&mut a, &mut server);
+    assert_eq!(a.habit(&uuid).color, PaletteColor(4));
+    assert_eq!(a.model.replica.state, old.state);
+    assert_eq!(b.model.replica.state, old.state);
+    assert_eq!(server.state, old.state, "nothing was lost");
+}
+
 // ── stale continuations (a round that ended before its replies came back) ──
 
 /// A habit only the previous account's server knows.
 const FOREIGN: &str = "f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0";
 
-/// A response from the previous account's server.
+/// A response from the previous account's server (another database than
+/// any this device synced with, too).
 fn foreign_response(now_ms: i64) -> SyncResponse {
     SyncResponse {
+        server_id: "their-server".to_owned(),
         cursor: 7,
         changes: vec![Change::Habit {
             habit: FOREIGN.to_owned(),
@@ -625,6 +776,11 @@ fn assert_not_merged(shell: &Shell, writes: usize) {
     );
     assert!(shell.store.state.habit(FOREIGN).is_none());
     assert_eq!(shell.store.cursor, 0);
+    assert!(
+        !shell.model.replica.server_id.contains("their"),
+        "adopted the stale response's server id"
+    );
+    assert!(!shell.store.server_id.contains("their"));
 }
 
 #[test]

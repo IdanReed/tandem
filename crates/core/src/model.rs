@@ -57,6 +57,9 @@ pub struct Replica {
     pub state: ReplicaState,
     pub clock: HlcClock,
     pub cursor: u64,
+    /// The server database `cursor` belongs to (empty before the first
+    /// response that named one).
+    pub server_id: String,
     /// Unacknowledged local changes in the outbox.
     pub outbox_len: usize,
 }
@@ -67,6 +70,7 @@ impl Default for Replica {
             state: ReplicaState::new(),
             clock: HlcClock::new(0),
             cursor: 0,
+            server_id: String::new(),
             outbox_len: 0,
         }
     }
@@ -434,7 +438,7 @@ pub enum SyncProblem {
 }
 
 /// Which sync round a reply belongs to. Every step of a round (time, token
-/// refresh, outbox read, POST, `ApplyRemote`, `Ack`) carries its round's tag,
+/// refresh, outbox read, POST, `ApplyResponse`, `Ack`) carries its round's tag,
 /// and a reply is acted on only while that round is still the running one
 /// for the same account. A round can end before its replies come back
 /// (sign-out, expiry, a failure); a late reply must not merge into, persist
@@ -455,7 +459,8 @@ pub struct SyncRound {
     pub batch: Vec<(i64, habits_sync::Change)>,
     /// A 401 already led to a refresh and retry in this round.
     pub retried: bool,
-    /// The response's `cursor`, between `ApplyRemote` and `Ack`.
+    /// The response's `cursor` as stored (0 when it came from another
+    /// server database), between `ApplyResponse` and `Ack`.
     pub cursor: u64,
 }
 

@@ -168,11 +168,22 @@ proptest! {
     }
 
     #[test]
-    fn wire_format_round_trips(cs in changes(20), cursor in any::<u64>(), node in any::<u64>()) {
-        let req = SyncRequest { api_version: habits_sync::API_VERSION, node, cursor, changes: cs.clone() };
+    fn wire_format_round_trips(
+        cs in changes(20),
+        cursor in any::<u64>(),
+        node in any::<u64>(),
+        server_id in "[0-9a-f]{0,32}",
+    ) {
+        let req = SyncRequest {
+            api_version: habits_sync::API_VERSION,
+            node,
+            cursor,
+            changes: cs.clone(),
+            server_id: server_id.clone(),
+        };
         let json = serde_json::to_string(&req).unwrap();
         prop_assert_eq!(serde_json::from_str::<SyncRequest>(&json).unwrap(), req);
-        let resp = SyncResponse { cursor, changes: cs };
+        let resp = SyncResponse { cursor, changes: cs, server_id };
         let json = serde_json::to_vec(&resp).unwrap();
         prop_assert_eq!(serde_json::from_slice::<SyncResponse>(&json).unwrap(), resp);
     }

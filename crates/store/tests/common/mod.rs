@@ -63,6 +63,14 @@ pub enum Op {
     Advance(i64),
     /// The device's wall clock jumps (possibly backwards).
     Skew(Pick, i64),
+    /// The nightly backup: a copy of the server database, taken while it
+    /// serves.
+    ServerSnapshot,
+    /// The server is stopped and one of the snapshots restored (an empty
+    /// database if there is none yet).
+    ServerRestore(Pick),
+    /// The server is stopped and replaced by an empty database.
+    ServerReplace,
 }
 
 fn text() -> impl Strategy<Value = String> {
@@ -120,6 +128,29 @@ pub fn local_op() -> impl Strategy<Value = LocalOp> {
     ]
 }
 
+/// [`op`] without sign-outs, plus server snapshots, restores and
+/// replacements. Without sign-outs every write stays on the device that made
+/// it, so even after the server lost data, a final round must bring back
+/// every write.
+pub fn op_with_restores() -> impl Strategy<Value = Op> {
+    let fate = prop_oneof![
+        6 => Just(Fate::Delivered),
+        2 => Just(Fate::LostResponse),
+        1 => Just(Fate::LostRequest),
+    ];
+    prop_oneof![
+        10 => (pick(), local_op()).prop_map(|(d, o)| Op::Local(d, o)),
+        5 => (pick(), fate, proptest::option::of(1usize..6))
+            .prop_map(|(d, f, l)| Op::Sync(d, f, l)),
+        1 => pick().prop_map(Op::Reopen),
+        2 => (0i64..5_000).prop_map(Op::Advance),
+        1 => (pick(), -120_000i64..120_000).prop_map(|(d, s)| Op::Skew(d, s)),
+        1 => Just(Op::ServerSnapshot),
+        1 => pick().prop_map(Op::ServerRestore),
+        1 => Just(Op::ServerReplace),
+    ]
+}
+
 pub fn op() -> impl Strategy<Value = Op> {
     let fate = prop_oneof![
         6 => Just(Fate::Delivered),
@@ -159,6 +190,8 @@ pub struct Device {
     pub state: ReplicaState,
     pub clock: HlcClock,
     pub cursor: u64,
+    /// The server id `cursor` belongs to.
+    pub server_id: String,
     pub skew: i64,
     pub created: u32,
     pub tag: usize,
@@ -168,6 +201,7 @@ impl Device {
     fn open(account: usize, tag: usize, path: PathBuf, skew: i64) -> Device {
         let store = DeviceStore::open(&path).unwrap();
         let snap = store.load().unwrap();
+        let server_id = store.server_id().unwrap();
         Device {
             account,
             path,
@@ -175,6 +209,7 @@ impl Device {
             state: snap.state,
             clock: HlcClock::restore(snap.last_hlc),
             cursor: snap.cursor,
+            server_id,
             skew,
             created: 0,
             tag,
@@ -197,6 +232,12 @@ pub struct World {
     pub accounts: Vec<Account>,
     pub devices: Vec<Device>,
     pub now: i64,
+    /// Server backups taken so far ([`Op::ServerSnapshot`]).
+    pub snapshots: Vec<PathBuf>,
+    /// Server databases swapped in so far.
+    pub swaps: usize,
+    /// Rounds in which a device saw a new server id and re-sent its state.
+    pub resends: usize,
 }
 
 impl World {
@@ -205,6 +246,7 @@ impl World {
         let dir = scratch_dir();
         let server_path = dir.path().join("server.db");
         let server = ServerStore::open(&server_path).unwrap();
+        assert!(!server.begin_serving().unwrap());
         let mut accounts = Vec::new();
         let mut devices = Vec::new();
         for (a, skews) in layout.iter().enumerate() {
@@ -229,6 +271,37 @@ impl World {
             accounts,
             devices,
             now: 1_700_000_000_000,
+            snapshots: Vec::new(),
+            swaps: 0,
+            resends: 0,
+        }
+    }
+
+    /// Stops the server cleanly and starts one on a copy of `from` (a
+    /// snapshot), or on an empty database. Users are upserted again, as the
+    /// HTTP server does on every sync.
+    pub fn swap_server(&mut self, from: Option<PathBuf>) {
+        self.server.end_serving().unwrap();
+        self.swaps += 1;
+        let path = self.dir.path().join(format!("server-{}.db", self.swaps));
+        if let Some(from) = from {
+            std::fs::copy(from, &path).unwrap();
+        }
+        let old_id = self.server.server_id().unwrap();
+        self.server = ServerStore::open(&path).unwrap();
+        self.server_path = path;
+        self.server.begin_serving().unwrap();
+        assert_ne!(
+            self.server.server_id().unwrap(),
+            old_id,
+            "devices must be able to tell"
+        );
+        for (a, account) in self.accounts.iter_mut().enumerate() {
+            account.user_id = self
+                .server
+                .upsert_user(&format!("sub-{a}"), &format!("user{a}"), "")
+                .unwrap()
+                .id;
         }
     }
 
@@ -258,8 +331,24 @@ impl World {
                     dev.state = snap.state;
                     dev.clock = HlcClock::restore(snap.last_hlc);
                     dev.cursor = 0;
+                    dev.server_id = dev.store.server_id().unwrap();
+                    assert_eq!(dev.server_id, "");
                 }
             }
+            Op::ServerSnapshot => {
+                let path = self
+                    .dir
+                    .path()
+                    .join(format!("snapshot-{}.db", self.snapshots.len()));
+                self.server.backup_to(&path).unwrap();
+                self.snapshots.push(path);
+            }
+            Op::ServerRestore(i) => {
+                let from = (!self.snapshots.is_empty())
+                    .then(|| self.snapshots[i.index(self.snapshots.len())].clone());
+                self.swap_server(from);
+            }
+            Op::ServerReplace => self.swap_server(None),
             Op::Advance(ms) => self.now += ms,
             Op::Skew(d, s) => {
                 let d = d.index(self.devices.len());
@@ -359,6 +448,7 @@ impl World {
             node: dev.clock.node(),
             cursor: dev.cursor,
             changes: batch.iter().map(|(_, c)| c.clone()).collect(),
+            server_id: dev.server_id.clone(),
         };
         if let Fate::LostRequest = fate {
             return;
@@ -378,13 +468,33 @@ impl World {
             dev.clock.observe(c.hlc(), now + dev.skew);
         }
         dev.state.apply_all(&resp.changes);
-        dev.store
-            .apply_remote(&resp.changes, resp.cursor, dev.clock.last())
+        // ADR 0004 amendment: a response from another server database resets
+        // the cursor and queues the whole state again.
+        let done = dev
+            .store
+            .apply_response(
+                &resp.server_id,
+                &resp.changes,
+                resp.cursor,
+                dev.clock.last(),
+            )
             .unwrap();
+        assert_eq!(
+            done.server_changed,
+            habits_sync::server_changed(&dev.server_id, &resp.server_id)
+        );
         if let Some((id, _)) = batch.last() {
             dev.store.ack(*id).unwrap();
         }
-        dev.cursor = resp.cursor;
+        if done.server_changed {
+            self.resends += 1;
+            assert_eq!(done.requeued, dev.state.to_changes().len());
+            dev.cursor = 0;
+        } else {
+            dev.cursor = resp.cursor;
+        }
+        assert!(!resp.server_id.is_empty());
+        dev.server_id = resp.server_id;
     }
 
     fn reopen(&mut self, d: usize) {
@@ -398,6 +508,7 @@ impl World {
             "device {d}: state lost across restart"
         );
         assert_eq!(reopened.cursor, dev.cursor);
+        assert_eq!(reopened.server_id, dev.server_id);
         assert_eq!(reopened.clock.node(), dev.clock.node());
         // The restored clock may lag the in-memory one (ticks that wrote
         // nothing are not persisted) but never re-issues a stamp in use.
@@ -412,6 +523,17 @@ impl World {
     /// Every device pushes everything, then every device pulls.
     pub fn final_round(&mut self) {
         for _ in 0..2 {
+            for d in 0..self.devices.len() {
+                self.sync(d, Fate::Delivered, usize::MAX);
+            }
+        }
+    }
+
+    /// [`final_round`](World::final_round) after the server may have been
+    /// swapped: one more pass, because a device that sees a new server id in
+    /// its first pass only re-sends its state in the second.
+    pub fn final_round_after_restores(&mut self) {
+        for _ in 0..3 {
             for d in 0..self.devices.len() {
                 self.sync(d, Fate::Delivered, usize::MAX);
             }
@@ -440,6 +562,7 @@ impl World {
                         node: 0,
                         cursor: 0,
                         changes: vec![],
+                        server_id: String::new(),
                     },
                 )
                 .unwrap();

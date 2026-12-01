@@ -146,6 +146,9 @@ const DEVICE_MIGRATIONS: &[&str] = &[
          key   TEXT PRIMARY KEY,
          value TEXT NOT NULL
      ) STRICT, WITHOUT ROWID;",
+    // v2: the server database the cursor belongs to (ADR 0004 amendment);
+    // empty until the first response that names one.
+    "ALTER TABLE meta ADD COLUMN server_id TEXT NOT NULL DEFAULT '';",
 ];
 
 /// Server schema: the device's register tables keyed by `user_id`, plus users
@@ -192,4 +195,12 @@ const SERVER_MIGRATIONS: &[&str] = &[
          PRIMARY KEY (user_id, seq)
      ) STRICT, WITHOUT ROWID;
      CREATE UNIQUE INDEX changes_by_register ON changes (user_id, habit, register);",
+    // v2 (ADR 0004 amendment): the database's identity, sent with every sync
+    // response, and whether a server process has it open. The row is written
+    // by `ServerStore::init` with a random id.
+    "CREATE TABLE meta (
+         id        INTEGER PRIMARY KEY CHECK (id = 1),
+         server_id TEXT NOT NULL,
+         serving   INTEGER NOT NULL DEFAULT 0
+     ) STRICT;",
 ];

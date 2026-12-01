@@ -331,6 +331,193 @@ fn device_and_server_files_are_not_interchangeable() {
     assert!(DeviceStore::open(&other).is_err());
 }
 
+// ── server identity (ADR 0004 amendment) ──
+
+#[test]
+fn enqueue_full_state_queues_every_written_register() {
+    let mut store = DeviceStore::open_in_memory().unwrap();
+    let node = store.load().unwrap().node;
+    assert_eq!(
+        store.enqueue_full_state().unwrap(),
+        0,
+        "nothing written yet"
+    );
+    let local = sample_changes(node);
+    store.apply_local(&local, hlc(103, 0, node)).unwrap();
+    let remote = vec![
+        Change::Habit {
+            habit: "bb".into(),
+            field: HabitField::Name("theirs".into()),
+            hlc: hlc(50, 2, 42),
+        },
+        // Loses to the local name: not queued again.
+        Change::Habit {
+            habit: "aa".into(),
+            field: HabitField::Name("older".into()),
+            hlc: hlc(1, 0, 42),
+        },
+    ];
+    store.apply_remote(&remote, 9, hlc(103, 0, node)).unwrap();
+    let first_id = store.outbox(usize::MAX).unwrap().last().unwrap().0;
+    store.ack(first_id).unwrap();
+
+    let state = store.load().unwrap().state;
+    let n = store.enqueue_full_state().unwrap();
+    assert_eq!(n, state.to_changes().len());
+    let queued: Vec<Change> = store
+        .outbox(usize::MAX)
+        .unwrap()
+        .into_iter()
+        .map(|(id, c)| {
+            assert!(id > first_id, "fresh outbox ids");
+            c
+        })
+        .collect();
+    assert_eq!(queued, state.to_changes());
+    let mut rebuilt = ReplicaState::new();
+    rebuilt.apply_all(&queued);
+    assert_eq!(rebuilt, state, "the outbox alone rebuilds the state");
+    let snap = store.load().unwrap();
+    assert_eq!(snap.state, state, "registers untouched");
+    assert_eq!(snap.cursor, 9);
+}
+
+#[test]
+fn apply_response_adopts_the_first_server_id() {
+    let mut store = DeviceStore::open_in_memory().unwrap();
+    let node = store.load().unwrap().node;
+    assert_eq!(store.server_id().unwrap(), "");
+    store
+        .apply_local(&sample_changes(node), hlc(103, 0, node))
+        .unwrap();
+    let outbox = store.load().unwrap().outbox_len;
+    let remote = sample_changes(42);
+    let done = store
+        .apply_response("srv-a", &remote, 17, hlc(103, 1, node))
+        .unwrap();
+    assert!(!done.server_changed);
+    assert_eq!(done.requeued, 0);
+    assert_eq!(store.server_id().unwrap(), "srv-a");
+    let snap = store.load().unwrap();
+    assert_eq!(snap.cursor, 17);
+    assert_eq!(snap.outbox_len, outbox, "nothing re-queued");
+
+    // Same server: like apply_remote.
+    let done = store
+        .apply_response("srv-a", &[], 20, hlc(0, 0, node))
+        .unwrap();
+    assert!(!done.server_changed);
+    assert_eq!(store.load().unwrap().cursor, 20);
+    // A server that sends no id leaves the stored one alone.
+    let done = store.apply_response("", &[], 21, hlc(0, 0, node)).unwrap();
+    assert!(!done.server_changed);
+    assert_eq!(store.server_id().unwrap(), "srv-a");
+    assert_eq!(store.load().unwrap().cursor, 21);
+}
+
+#[test]
+fn a_new_server_id_resets_the_cursor_and_requeues_everything() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("device.db");
+    let mut store = DeviceStore::open(&path).unwrap();
+    let node = store.load().unwrap().node;
+    let local = sample_changes(node);
+    store.apply_local(&local, hlc(103, 0, node)).unwrap();
+    store
+        .apply_response("old", &[], 30, hlc(103, 0, node))
+        .unwrap();
+    // Everything was acknowledged by the old server.
+    let last = store.outbox(usize::MAX).unwrap().last().unwrap().0;
+    store.ack(last).unwrap();
+
+    // The replacement answers with its own id, a cursor of its own log, and
+    // a change this device has not seen.
+    let theirs = Change::EntryValue {
+        habit: "aa".into(),
+        day: LocalDate(9002),
+        value: Entry::NO,
+        hlc: hlc(200, 0, 42),
+    };
+    let done = store
+        .apply_response("new", std::slice::from_ref(&theirs), 3, hlc(200, 0, node))
+        .unwrap();
+    assert!(done.server_changed);
+    drop(store);
+
+    let store = DeviceStore::open(&path).unwrap();
+    let snap = store.load().unwrap();
+    assert_eq!(snap.cursor, 0, "the new server's cursor is not trusted");
+    assert_eq!(store.server_id().unwrap(), "new");
+    let mut expected = ReplicaState::new();
+    expected.apply_all(&local);
+    expected.apply(&theirs);
+    assert_eq!(snap.state, expected, "the response was still merged");
+    let queued: Vec<Change> = store
+        .outbox(usize::MAX)
+        .unwrap()
+        .into_iter()
+        .map(|(_, c)| c)
+        .collect();
+    assert_eq!(done.requeued, queued.len());
+    assert_eq!(queued, expected.to_changes(), "the whole state, once");
+    assert_eq!(snap.last_hlc, hlc(200, 0, node));
+}
+
+#[test]
+fn reset_forgets_the_server_id() {
+    let mut store = DeviceStore::open_in_memory().unwrap();
+    store.apply_response("srv", &[], 5, Hlc::ZERO).unwrap();
+    store.reset().unwrap();
+    assert_eq!(store.server_id().unwrap(), "");
+    // So the next server, whichever it is, is simply adopted.
+    let done = store.apply_response("other", &[], 2, Hlc::ZERO).unwrap();
+    assert!(!done.server_changed);
+    assert_eq!(store.load().unwrap().outbox_len, 0);
+}
+
+#[test]
+fn a_failed_response_changes_nothing() {
+    let mut store = DeviceStore::open_in_memory().unwrap();
+    let node = store.load().unwrap().node;
+    store
+        .apply_local(&sample_changes(node), hlc(103, 0, node))
+        .unwrap();
+    store
+        .apply_response("old", &[], 30, hlc(103, 0, node))
+        .unwrap();
+    let before = store.load().unwrap();
+    let bad = Change::Habit {
+        habit: "aa".into(),
+        field: HabitField::TargetValue(f64::INFINITY),
+        hlc: hlc(300, 0, 42),
+    };
+    assert!(
+        store
+            .apply_response("new", &[bad], 1, hlc(300, 0, node))
+            .is_err()
+    );
+    assert_eq!(store.load().unwrap(), before, "rolled back");
+    assert_eq!(store.server_id().unwrap(), "old");
+}
+
+#[test]
+fn migrating_a_v1_device_database_keeps_its_cursor() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("device.db");
+    let mut store = DeviceStore::open(&path).unwrap();
+    let node = store.load().unwrap().node;
+    store.apply_remote(&[], 12, hlc(5, 0, node)).unwrap();
+    drop(store);
+    Connection::open(&path)
+        .unwrap()
+        .execute_batch("ALTER TABLE meta DROP COLUMN server_id; PRAGMA user_version = 1;")
+        .unwrap();
+    let store = DeviceStore::open(&path).unwrap();
+    assert_eq!(store.server_id().unwrap(), "");
+    let snap = store.load().unwrap();
+    assert_eq!((snap.node, snap.cursor), (node, 12));
+}
+
 #[test]
 fn clock_restored_from_snapshot_never_reissues_a_stamp() {
     let dir = tempfile::tempdir().unwrap();

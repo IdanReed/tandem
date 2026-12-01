@@ -50,6 +50,7 @@ fn target_value_survives_the_wire_bit_for_bit() {
         node: 0,
         cursor: 0,
         changes: changes.clone(),
+        server_id: String::new(),
     };
     let back: SyncRequest = serde_json::from_str(&serde_json::to_string(&req).unwrap()).unwrap();
     assert_eq!(target_bits(&back.changes), want, "SyncRequest");
@@ -57,6 +58,7 @@ fn target_value_survives_the_wire_bit_for_bit() {
     let resp = SyncResponse {
         cursor: 0,
         changes: changes.clone(),
+        server_id: "0123abcd".into(),
     };
     let back: SyncResponse = serde_json::from_slice(&serde_json::to_vec(&resp).unwrap()).unwrap();
     assert_eq!(target_bits(&back.changes), want, "SyncResponse");

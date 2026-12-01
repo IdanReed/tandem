@@ -2,10 +2,15 @@
 //! ADR 0005 "Sync orchestration").
 //!
 //! A round: (refresh the token if it's about to expire) → `Store::Outbox` →
-//! `POST /api/v1/sync` → merge into the replica → `Store::ApplyRemote` →
+//! `POST /api/v1/sync` → merge into the replica → `Store::ApplyResponse` →
 //! `Store::Ack` → loop while the outbox had a full batch. A 401 refreshes the
 //! token once and retries the same batch once. Transport failures and server
 //! errors back off exponentially. Every step is a single-await request.
+//!
+//! A response from another server database than the one the cursor counts in
+//! (the server was restored from a backup or replaced, ADR 0004 amendment)
+//! resets the cursor to 0, queues the whole replica in the outbox, and runs
+//! another round right after this one, which sends and receives everything.
 //!
 //! Every step's reply carries its round's [`RoundTag`] and is dropped unless
 //! that round is still the running one for the same account: sign-out and
@@ -15,7 +20,7 @@
 use std::collections::BTreeSet;
 
 use crux_core::Command;
-use habits_sync::{API_VERSION, Change, SyncRequest, SyncResponse};
+use habits_sync::{API_VERSION, Change, SyncRequest, SyncResponse, server_changed};
 use serde::{Deserialize, Serialize};
 
 use crate::app;
@@ -300,6 +305,7 @@ fn post(model: &mut Model) -> Cmd {
         node: model.replica.clock.node(),
         cursor: model.replica.cursor,
         changes: round.batch.iter().map(|(_, c)| c.clone()).collect(),
+        server_id: model.replica.server_id.clone(),
     };
     match Http::post(&url)
         .header("Authorization", &bearer)
@@ -352,14 +358,25 @@ pub fn on_response(tag: RoundTag, outcome: HttpOutcome<SyncResponse>, model: &mu
 pub const REJECTED: &str = "the server rejected a change (HTTP 400)";
 
 /// ADR 0004: merge into the in-memory replica and observe every HLC, then
-/// persist with `Store::ApplyRemote`. Changes failing `validate_shape` are
+/// persist with `Store::ApplyResponse`. Changes failing `validate_shape` are
 /// dropped (not drift: this device's clock may be the skewed one, and the
 /// server checked drift when it accepted them). Only for the running round's
 /// response (`on_response` checked its tag).
+///
+/// ADR 0004 amendment: if the response comes from another server database
+/// than the stored cursor's, that server may lack what was acknowledged
+/// before. Its changes are still merged (LWW makes that safe), but its cursor
+/// is not trusted: the cursor goes back to 0, the store queues the whole
+/// replica in the outbox (in the same transaction), and another round runs
+/// after this one to send it.
 fn merge_remote(tag: RoundTag, response: SyncResponse, model: &mut Model) -> Cmd {
     let now = now_ms(model);
-    let changes: Vec<Change> = response
-        .changes
+    let SyncResponse {
+        cursor: response_cursor,
+        changes,
+        server_id,
+    } = response;
+    let changes: Vec<Change> = changes
         .into_iter()
         .filter(|c| c.validate_shape().is_ok())
         .collect();
@@ -372,14 +389,27 @@ fn merge_remote(tag: RoundTag, response: SyncResponse, model: &mut Model) -> Cmd
         model.cache.refresh(&model.replica.state, &touched);
         app::close_routes_for_missing(model);
     }
-    if let Some(round) = &mut model.sync.round {
-        round.cursor = response.cursor;
+    let changed = server_changed(&model.replica.server_id, &server_id);
+    let cursor = if changed {
+        // The store queues exactly these (its state equals ours).
+        model.replica.outbox_len += model.replica.state.to_changes().len();
+        model.sync.again = true;
+        0
+    } else {
+        response_cursor
+    };
+    if !server_id.is_empty() {
+        model.replica.server_id = server_id.clone();
     }
-    model.replica.cursor = response.cursor;
+    if let Some(round) = &mut model.sync.round {
+        round.cursor = cursor;
+    }
+    model.replica.cursor = cursor;
     let mut commands = vec![cmd::store(
-        StoreOperation::ApplyRemote {
+        StoreOperation::ApplyResponse {
+            server_id,
             changes,
-            cursor: response.cursor,
+            cursor: response_cursor,
             last_hlc: model.replica.clock.last(),
         },
         move |r| Internal::RemoteApplied(tag, r),

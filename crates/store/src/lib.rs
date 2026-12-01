@@ -55,6 +55,17 @@ pub struct DeviceSnapshot {
     pub outbox_len: usize,
 }
 
+/// What [`DeviceStore::apply_response`] did.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct ResponseApplied {
+    /// The response came from another server database than the stored
+    /// cursor's (the server was restored or replaced): the cursor was reset
+    /// to 0 and the whole state queued to be sent again.
+    pub server_changed: bool,
+    /// Outbox rows that re-send added (0 unless `server_changed`).
+    pub requeued: usize,
+}
+
 /// One app install's database: replica state, outbox, sync cursor, prefs.
 pub struct DeviceStore {
     conn: rusqlite::Connection,
@@ -200,12 +211,81 @@ impl DeviceStore {
         for change in changes {
             registers::merge(&tx, Scope::Device, change)?;
         }
-        let cursor = i64::try_from(cursor)
-            .map_err(|_| Error::Invalid(format!("cursor out of range: {cursor}")))?;
-        tx.execute("UPDATE meta SET cursor = ?1 WHERE id = 1", params![cursor])?;
+        store_cursor(&tx, cursor)?;
         store_last_hlc(&tx, last_hlc)?;
         tx.commit()?;
         Ok(())
+    }
+
+    /// The `SyncResponse::server_id` of the server database the stored
+    /// cursor belongs to: empty before the first response that named one, and
+    /// after [`reset`](DeviceStore::reset).
+    pub fn server_id(&self) -> Result<String> {
+        Ok(self
+            .conn
+            .query_row("SELECT server_id FROM meta WHERE id = 1", [], |r| r.get(0))?)
+    }
+
+    /// Queues every written register of the stored state
+    /// ([`ReplicaState::to_changes`]) in the outbox, in one transaction, and
+    /// returns how many rows it added. Re-sending what the server already has
+    /// is harmless (LWW); this is how a device restores what a server lost.
+    pub fn enqueue_full_state(&mut self) -> Result<usize> {
+        let tx = self
+            .conn
+            .transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let n = enqueue_state(&tx)?;
+        tx.commit()?;
+        Ok(n)
+    }
+
+    /// [`apply_remote`](DeviceStore::apply_remote) for a response from the
+    /// server database `server_id`, with the identity check of the ADR 0004
+    /// amendment, in one transaction:
+    /// - `changes` are merged as usual;
+    /// - if [`habits_sync::server_changed`] says the response comes from
+    ///   another database than the stored cursor's, its `cursor` is not
+    ///   trusted: the stored cursor becomes 0 and the whole state is queued
+    ///   ([`enqueue_full_state`](DeviceStore::enqueue_full_state)), because
+    ///   what was acknowledged before may be missing there. The next round
+    ///   then sends and receives everything;
+    /// - otherwise `cursor` is stored;
+    /// - a non-empty `server_id` is remembered.
+    pub fn apply_response(
+        &mut self,
+        server_id: &str,
+        changes: &[Change],
+        cursor: u64,
+        last_hlc: Hlc,
+    ) -> Result<ResponseApplied> {
+        let tx = self
+            .conn
+            .transaction_with_behavior(TransactionBehavior::Immediate)?;
+        for change in changes {
+            registers::merge(&tx, Scope::Device, change)?;
+        }
+        let stored: String =
+            tx.query_row("SELECT server_id FROM meta WHERE id = 1", [], |r| r.get(0))?;
+        let server_changed = habits_sync::server_changed(&stored, server_id);
+        let requeued = if server_changed {
+            store_cursor(&tx, 0)?;
+            enqueue_state(&tx)?
+        } else {
+            store_cursor(&tx, cursor)?;
+            0
+        };
+        if !server_id.is_empty() {
+            tx.execute(
+                "UPDATE meta SET server_id = ?1 WHERE id = 1",
+                params![server_id],
+            )?;
+        }
+        store_last_hlc(&tx, last_hlc)?;
+        tx.commit()?;
+        Ok(ResponseApplied {
+            server_changed,
+            requeued,
+        })
     }
 
     /// Device-local preference (never synced).
@@ -229,8 +309,8 @@ impl DeviceStore {
         Ok(())
     }
 
-    /// Wipes replica state, outbox and cursor and issues a new node id (sign
-    /// out / switch account). Prefs are kept.
+    /// Wipes replica state, outbox, cursor and server id and issues a new
+    /// node id (sign out / switch account). Prefs are kept.
     ///
     /// The clock's wall time and counter survive, re-stamped with the new node.
     pub fn reset(&mut self) -> Result<()> {
@@ -245,12 +325,30 @@ impl DeviceStore {
              DELETE FROM outbox;",
         )?;
         tx.execute(
-            "UPDATE meta SET node = ?1, cursor = 0 WHERE id = 1",
+            "UPDATE meta SET node = ?1, cursor = 0, server_id = '' WHERE id = 1",
             params![node as i64],
         )?;
         tx.commit()?;
         Ok(())
     }
+}
+
+fn store_cursor(conn: &Connection, cursor: u64) -> Result<()> {
+    let cursor = i64::try_from(cursor)
+        .map_err(|_| Error::Invalid(format!("cursor out of range: {cursor}")))?;
+    conn.execute("UPDATE meta SET cursor = ?1 WHERE id = 1", params![cursor])?;
+    Ok(())
+}
+
+/// Appends the whole stored state to the outbox; returns the row count.
+fn enqueue_state(conn: &Connection) -> Result<usize> {
+    let changes = registers::load_state(conn, Scope::Device)?.to_changes();
+    let mut insert = conn.prepare_cached("INSERT INTO outbox (change) VALUES (?1)")?;
+    for change in &changes {
+        let json = serde_json::to_string(change).map_err(|e| Error::Invalid(e.to_string()))?;
+        insert.execute(params![json])?;
+    }
+    Ok(changes.len())
 }
 
 /// Moves the stored clock forward to `last` (wall, counter); never backwards.
@@ -290,8 +388,43 @@ pub struct User {
 /// everything after its cursor still receives the latest value of every
 /// register that changed since, and a full pull (cursor 0) is exactly the
 /// user's state.
+///
+/// **Identity** (ADR 0004 amendment). The database has a random
+/// [`server_id`](ServerStore::server_id), created with it and sent with every
+/// sync response. It changes whenever devices' cursors and acknowledged
+/// writes may no longer match what the database holds, so devices re-send
+/// their whole state:
+/// - a new database gets a new id;
+/// - [`begin_serving`](ServerStore::begin_serving) rotates it when the file
+///   was still marked as being served: the last server process died, or the
+///   file is a copy of a running database (an online backup) being restored;
+/// - [`sync`](ServerStore::sync) rotates it when a request's cursor is past
+///   the end of the user's log, which only happens when the log went back;
+/// - [`rotate_server_id`](ServerStore::rotate_server_id) on demand (after
+///   restoring any other copy).
 pub struct ServerStore {
     conn: std::sync::Mutex<rusqlite::Connection>,
+}
+
+/// A fresh random server id: 32 hex characters.
+fn new_server_id() -> Result<String> {
+    let mut id = String::with_capacity(32);
+    for _ in 0..2 {
+        let n = getrandom::u64().map_err(|e| Error::Invalid(format!("no OS randomness: {e}")))?;
+        id.push_str(&format!("{n:016x}"));
+    }
+    Ok(id)
+}
+
+fn read_server_id(conn: &Connection) -> Result<String> {
+    Ok(conn.query_row("SELECT server_id FROM meta WHERE id = 1", [], |r| r.get(0))?)
+}
+
+/// Replaces the server id with a fresh one; returns it.
+fn write_new_server_id(conn: &Connection) -> Result<String> {
+    let id = new_server_id()?;
+    conn.execute("UPDATE meta SET server_id = ?1 WHERE id = 1", params![id])?;
+    Ok(id)
 }
 
 impl ServerStore {
@@ -305,9 +438,68 @@ impl ServerStore {
 
     fn init(mut conn: Connection, file: bool) -> Result<Self> {
         schema::prepare(&mut conn, Kind::Server, file)?;
+        conn.execute(
+            "INSERT INTO meta (id, server_id) SELECT 1, ?1 WHERE NOT EXISTS (SELECT 1 FROM meta)",
+            params![new_server_id()?],
+        )?;
         Ok(ServerStore {
             conn: Mutex::new(conn),
         })
+    }
+
+    /// This database's identity, sent as `SyncResponse::server_id`.
+    pub fn server_id(&self) -> Result<String> {
+        read_server_id(&self.conn())
+    }
+
+    /// Gives the database a new identity and returns it. Every device then
+    /// resets its cursor and re-sends its whole state on its next sync. Run
+    /// it after restoring a copy of the database (`habits-server
+    /// rotate-server-id`), so that changes the devices synced after the copy
+    /// was made come back.
+    pub fn rotate_server_id(&self) -> Result<String> {
+        write_new_server_id(&self.conn())
+    }
+
+    /// Marks the database as being served by this process (call once, at
+    /// startup, before serving requests; [`end_serving`] at a clean
+    /// shutdown). If it was still marked, the previous process did not shut
+    /// down cleanly, or the file is a copy of a database that was being
+    /// served, such as an online backup being restored. Either way devices
+    /// may hold acknowledged writes it lacks, so the id is rotated first.
+    /// Returns whether it was.
+    ///
+    /// [`end_serving`]: ServerStore::end_serving
+    pub fn begin_serving(&self) -> Result<bool> {
+        let mut conn = self.conn();
+        let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let serving: bool = tx.query_row("SELECT serving FROM meta WHERE id = 1", [], |r| {
+            r.get::<_, i64>(0).map(|v| v != 0)
+        })?;
+        if serving {
+            write_new_server_id(&tx)?;
+        }
+        tx.execute("UPDATE meta SET serving = 1 WHERE id = 1", [])?;
+        tx.commit()?;
+        Ok(serving)
+    }
+
+    /// Clears the mark set by [`begin_serving`](ServerStore::begin_serving),
+    /// after the last request was answered.
+    pub fn end_serving(&self) -> Result<()> {
+        self.conn()
+            .execute("UPDATE meta SET serving = 0 WHERE id = 1", [])?;
+        Ok(())
+    }
+
+    /// Writes a consistent copy of the database to `path` (`VACUUM INTO`),
+    /// like `sqlite3 .backup`. `path` must not exist yet.
+    pub fn backup_to(&self, path: &Path) -> Result<()> {
+        let path = path
+            .to_str()
+            .ok_or_else(|| Error::Invalid(format!("not a UTF-8 path: {}", path.display())))?;
+        self.conn().execute("VACUUM INTO ?1", params![path])?;
+        Ok(())
     }
 
     /// A panic while the lock was held rolled its transaction back (dropping a
@@ -368,11 +560,21 @@ impl ServerStore {
 
     /// Merges `req.changes` into the user's state, appends the ones that won to
     /// the user's log, and returns every logged change after `req.cursor`
-    /// plus the new cursor — all in one transaction.
+    /// plus the new cursor and the database's [`server_id`] — all in one
+    /// transaction.
     ///
-    /// A `req.cursor` beyond the log's end (the server database was replaced
-    /// or restored) is treated as 0, so the device receives everything.
+    /// `req.cursor` counts from 0 instead, so the device receives everything,
+    /// when it cannot describe this log:
+    /// - it names another `req.server_id` (the device synced with another
+    ///   database; it will re-send its state itself), or
+    /// - it is beyond the end of the log, which a healthy log never is: the
+    ///   log went back (a restored copy). The server id is then rotated in the
+    ///   same transaction, unless the request named another one, so this
+    ///   device and every other one re-send their state (ADR 0004 amendment).
+    ///
     /// `req.api_version` is the HTTP layer's concern and is not checked here.
+    ///
+    /// [`server_id`]: ServerStore::server_id
     pub fn sync(&self, user_id: i64, req: &SyncRequest) -> Result<SyncResponse> {
         let mut conn = self.conn();
         let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
@@ -384,6 +586,18 @@ impl ServerStore {
             )
             .optional()?
             .ok_or_else(|| Error::Invalid(format!("unknown user id {user_id}")))?;
+        let mut server_id = read_server_id(&tx)?;
+        let foreign = !req.server_id.is_empty() && req.server_id != server_id;
+        let from = match i64::try_from(req.cursor) {
+            Ok(c) if c <= seq && !foreign => c,
+            Ok(c) if c <= seq => 0,
+            _ => {
+                if !foreign {
+                    server_id = write_new_server_id(&tx)?;
+                }
+                0
+            }
+        };
         {
             let mut drop_old = tx.prepare_cached(
                 "DELETE FROM changes WHERE user_id = ?1 AND habit = ?2 AND register = ?3",
@@ -407,10 +621,6 @@ impl ServerStore {
             "UPDATE users SET seq = ?1 WHERE id = ?2",
             params![seq, user_id],
         )?;
-        let from = match i64::try_from(req.cursor) {
-            Ok(c) if c <= seq => c,
-            _ => 0,
-        };
         let changes = {
             let mut stmt = tx.prepare_cached(
                 "SELECT seq, change FROM changes WHERE user_id = ?1 AND seq > ?2 ORDER BY seq",
@@ -431,6 +641,7 @@ impl ServerStore {
         Ok(SyncResponse {
             cursor: seq as u64,
             changes,
+            server_id,
         })
     }
 

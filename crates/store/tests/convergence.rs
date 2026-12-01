@@ -1,13 +1,15 @@
 //! PLAN.md §3: any interleaving of local edits and syncs across N replicas
 //! (skewed clocks, lost requests, lost responses, restarts, re-logins)
 //! converges, after a final full sync round, to one state on the server, on
-//! every device in memory and on every device's disk.
+//! every device in memory and on every device's disk. The same holds when
+//! the server database is restored from a backup or replaced by an empty one
+//! in between (ADR 0004 amendment): no write is lost.
 //!
 //! Case count: `PROPTEST_CASES` (default 256; the M2 gate runs 10 000).
 
 mod common;
 
-use common::{World, op, skew};
+use common::{World, op, op_with_restores, skew};
 use proptest::prelude::*;
 
 proptest! {
@@ -27,6 +29,19 @@ proptest! {
             world.run(op);
         }
         world.final_round();
+        world.assert_converged();
+    }
+
+    #[test]
+    fn replicas_converge_across_server_restores(
+        layout in proptest::collection::vec(proptest::collection::vec(skew(), 1..=2), 1..=2),
+        ops in proptest::collection::vec(op_with_restores(), 1..80),
+    ) {
+        let mut world = World::new(&layout);
+        for op in &ops {
+            world.run(op);
+        }
+        world.final_round_after_restores();
         world.assert_converged();
     }
 }
@@ -141,4 +156,65 @@ fn scripted_history_converges() {
     world.final_round();
     world.assert_converged();
     assert!(common::total_writes(&world) > 20);
+}
+
+/// The restore the brief describes, at the store level: two devices sync, a
+/// backup is taken, device 0 keeps editing and syncing (acknowledged), then
+/// the backup is restored. Device 0's later edits exist only on device 0;
+/// they must come back. Then the same with an empty replacement database.
+#[test]
+fn acknowledged_edits_survive_a_restore_and_a_replacement() {
+    use common::{Fate, LocalOp, Op, Pick};
+    use habits_domain::HabitType;
+    use habits_sync::HabitField;
+
+    let mut world = World::new(&[vec![0, 1_000]]);
+    world.run(&Op::Local(
+        Pick(0),
+        LocalOp::Create("a".into(), HabitType::YesNo),
+    ));
+    world.run(&Op::Local(
+        Pick(1),
+        LocalOp::Create("b".into(), HabitType::Numerical),
+    ));
+    world.final_round();
+    world.run(&Op::ServerSnapshot);
+    for day in 0..4 {
+        world.run(&Op::Advance(1_000));
+        world.run(&Op::Local(Pick(0), LocalOp::Toggle(Pick(0), day, 2)));
+        world.sync(0, Fate::Delivered, usize::MAX);
+    }
+    world.run(&Op::Local(
+        Pick(0),
+        LocalOp::Edit(Pick(1), HabitField::Name("renamed on 0".into())),
+    ));
+    world.sync(0, Fate::Delivered, usize::MAX);
+    assert_eq!(
+        world.devices[0].store.load().unwrap().outbox_len,
+        0,
+        "acked"
+    );
+
+    world.run(&Op::ServerRestore(Pick(0)));
+    let user = world.accounts[0].user_id;
+    assert!(
+        world.server.load_state(user).unwrap() != world.devices[0].state,
+        "the restored server lacks device 0's later edits"
+    );
+    // Device 1 syncs first: nothing of its own is missing, but it still
+    // re-sends, and it gets everything once device 0 has re-sent too.
+    world.final_round_after_restores();
+    world.assert_converged();
+    assert_eq!(world.resends, 2, "each device re-sent once");
+
+    world.run(&Op::Local(Pick(1), LocalOp::Toggle(Pick(1), 6, 7)));
+    world.sync(1, Fate::Delivered, usize::MAX);
+    world.run(&Op::ServerReplace);
+    assert_eq!(
+        world.server.load_state(user).unwrap(),
+        habits_sync::ReplicaState::new()
+    );
+    world.final_round_after_restores();
+    world.assert_converged();
+    assert_eq!(world.resends, 4);
 }

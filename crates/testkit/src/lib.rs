@@ -6,7 +6,11 @@
 //!   file, the in-memory [`ReplicaState`] and [`HlcClock`] the core keeps,
 //!   and an HTTP client that syncs over `/api/v1/sync` with a dev-oidc
 //!   token, following the device flow of ADR 0004 exactly (outbox batch →
-//!   POST → `apply_remote` + `ack`, observing every received HLC).
+//!   POST → `apply_response` + `ack`, observing every received HLC; a new
+//!   server id resets the cursor and re-sends the whole state).
+//! - [`TestEnv::snapshot_server`] and [`TestEnv::swap_server`] back up the
+//!   server database and restore it (or replace it with an empty one) under
+//!   the devices' feet.
 //! - [`oidc::NativeClient`] signs in the way the apps do (Authorization Code
 //!   + PKCE against the issuer's discovery document) and refreshes tokens.
 //!
@@ -98,6 +102,10 @@ pub struct TestEnv {
     pub clock: SimClock,
     pub http: reqwest::Client,
     dir: tempfile::TempDir,
+    /// The server's configuration, for [`TestEnv::swap_server`].
+    config: Config,
+    /// Server databases created so far (names the next one).
+    databases: usize,
 }
 
 impl TestEnv {
@@ -124,14 +132,49 @@ impl TestEnv {
         })
         .expect("test config");
         tweak(&mut config);
-        let server = habits_server::start(config).await.expect("server starts");
+        let server = habits_server::start(config.clone())
+            .await
+            .expect("server starts");
         TestEnv {
             oidc,
             server,
             clock: SimClock::starting_now(),
             http: reqwest::Client::new(),
             dir,
+            config,
+            databases: 0,
         }
+    }
+
+    /// A backup of the server database, taken while it serves (as the
+    /// nightly `sqlite3 .backup` is). Returns the copy's path.
+    pub fn snapshot_server(&mut self) -> PathBuf {
+        self.databases += 1;
+        let path = self
+            .dir
+            .path()
+            .join(format!("server-{}.db", self.databases));
+        self.server.store.backup_to(&path).expect("server backup");
+        path
+    }
+
+    /// Stops the server cleanly and starts it again at the same address on
+    /// a copy of `snapshot` (a restore), or on an empty database (`None`, a
+    /// replacement). Devices notice only through the protocol.
+    pub async fn swap_server(&mut self, snapshot: Option<&std::path::Path>) {
+        self.databases += 1;
+        let db = self
+            .dir
+            .path()
+            .join(format!("server-{}.db", self.databases));
+        if let Some(from) = snapshot {
+            std::fs::copy(from, &db).expect("copy the snapshot");
+        }
+        self.server.stop().await.expect("server stops");
+        let mut config = self.config.clone();
+        config.db_path = db;
+        config.listen = self.server.addr;
+        self.server = habits_server::start(config).await.expect("server restarts");
     }
 
     pub fn base_url(&self) -> String {
@@ -184,10 +227,17 @@ impl TestEnv {
     }
 
     /// Every device equals the server — in memory and reloaded from disk —
-    /// with nothing left to push.
+    /// with nothing left to push, and knows the server's id.
     pub fn assert_converged(&self, user: &str, devices: &[&SimDevice]) {
         let server = self.server_state(user);
+        let server_id = self.server.store.server_id().unwrap();
         for d in devices {
+            assert_eq!(
+                d.store.server_id().unwrap(),
+                server_id,
+                "{user}/{}: synced with another server",
+                d.name
+            );
             assert_eq!(
                 d.state, server,
                 "{user}/{}: memory differs from server",
@@ -225,6 +275,10 @@ pub struct SimDevice {
     state: ReplicaState,
     hlc: HlcClock,
     cursor: u64,
+    /// The server id `cursor` belongs to.
+    server_id: String,
+    /// Rounds in which a new server id made this device re-send its state.
+    resends: usize,
     clock: SimClock,
     http: reqwest::Client,
     base_url: String,
@@ -249,6 +303,7 @@ impl SimDevice {
     ) -> SimDevice {
         let store = DeviceStore::open(&path).expect("device database opens");
         let snap = store.load().expect("device database loads");
+        let server_id = store.server_id().expect("device database loads");
         SimDevice {
             name: name.to_owned(),
             path,
@@ -256,6 +311,8 @@ impl SimDevice {
             state: snap.state,
             hlc: HlcClock::restore(snap.last_hlc),
             cursor: snap.cursor,
+            server_id,
+            resends: 0,
             clock,
             http,
             base_url,
@@ -277,6 +334,16 @@ impl SimDevice {
 
     pub fn cursor(&self) -> u64 {
         self.cursor
+    }
+
+    /// The server id the cursor belongs to.
+    pub fn server_id(&self) -> &str {
+        &self.server_id
+    }
+
+    /// How often a new server id made this device re-send its whole state.
+    pub fn resends(&self) -> usize {
+        self.resends
     }
 
     pub fn now_ms(&self) -> i64 {
@@ -417,6 +484,7 @@ impl SimDevice {
             node: self.node(),
             cursor: self.cursor,
             changes: batch.iter().map(|(_, c)| c.clone()).collect(),
+            server_id: self.server_id.clone(),
         };
         let resp = post_sync(&self.http, &self.base_url, &self.token, &req).await?;
         if !deliver {
@@ -427,13 +495,24 @@ impl SimDevice {
             self.hlc.observe(c.hlc(), now);
         }
         self.state.apply_all(&resp.changes);
-        self.store
-            .apply_remote(&resp.changes, resp.cursor, self.hlc.last())
-            .expect("apply_remote");
+        let done = self
+            .store
+            .apply_response(&resp.server_id, &resp.changes, resp.cursor, self.hlc.last())
+            .expect("apply_response");
         if let Some((id, _)) = batch.last() {
             self.store.ack(*id).expect("ack");
         }
-        self.cursor = resp.cursor;
+        // ADR 0004 amendment: another server database. Its cursor means
+        // nothing here, and the store queued the whole state for re-sending.
+        if done.server_changed {
+            self.resends += 1;
+            self.cursor = 0;
+        } else {
+            self.cursor = resp.cursor;
+        }
+        if !resp.server_id.is_empty() {
+            self.server_id = resp.server_id.clone();
+        }
         Ok((batch.len(), resp.changes.len()))
     }
 
@@ -459,12 +538,18 @@ impl SimDevice {
             "{}: cursor lost on restart",
             self.name
         );
-        let (skew, online, batch) = (self.skew_ms, self.online, self.batch);
+        assert_eq!(
+            reopened.server_id, self.server_id,
+            "{}: server id lost on restart",
+            self.name
+        );
+        let (skew, online, batch, resends) = (self.skew_ms, self.online, self.batch, self.resends);
         *self = reopened;
         self.skew_ms = skew;
         self.online = online;
         self.batch = batch;
         self.created = created;
+        self.resends = resends;
     }
 }
 

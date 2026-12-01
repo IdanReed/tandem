@@ -86,13 +86,26 @@ impl Running {
 
     /// Stops accepting connections and waits for in-flight requests.
     pub async fn shutdown(mut self) -> std::io::Result<()> {
+        self.stop().await
+    }
+
+    /// [`shutdown`](Running::shutdown) without giving up the handle: stops
+    /// accepting connections, waits for in-flight requests, then marks the
+    /// database as cleanly closed ([`ServerStore::end_serving`]). Without
+    /// that (a crash, or a drop), the next start rotates the server id.
+    pub async fn stop(&mut self) -> std::io::Result<()> {
         if let Some(tx) = self.shutdown.take() {
             let _ = tx.send(());
         }
-        match self.task.take() {
-            Some(task) => task.await.map_err(std::io::Error::other)?,
-            None => Ok(()),
-        }
+        let Some(task) = self.task.take() else {
+            return Ok(());
+        };
+        task.await.map_err(std::io::Error::other)??;
+        let store = self.store.clone();
+        tokio::task::spawn_blocking(move || store.end_serving())
+            .await
+            .map_err(std::io::Error::other)?
+            .map_err(std::io::Error::other)
     }
 }
 
@@ -111,10 +124,29 @@ pub async fn start(config: Config) -> Result<Running, BoxError> {
 }
 
 /// Like [`start`], over an already open store.
+///
+/// Marks the database as served ([`ServerStore::begin_serving`]); if the
+/// previous process did not stop cleanly, or the file is a restored copy of
+/// a running database, that gives it a new server id, so devices re-send
+/// what it may lack (ADR 0004 amendment).
 pub async fn start_with_store(
     config: Config,
     store: Arc<ServerStore>,
 ) -> Result<Running, BoxError> {
+    let rotated = {
+        let store = store.clone();
+        tokio::task::spawn_blocking(move || store.begin_serving()).await??
+    };
+    let server_id = store.server_id()?;
+    if rotated {
+        tracing::warn!(
+            %server_id,
+            "database was not shut down cleanly or is a restored copy: new server id, \
+             devices will re-send their data"
+        );
+    } else {
+        tracing::info!(%server_id, "database opened");
+    }
     let verifier = Arc::new(Verifier::new(config.oidc.clone()));
     let listener = tokio::net::TcpListener::bind(config.listen).await?;
     let addr = listener.local_addr()?;

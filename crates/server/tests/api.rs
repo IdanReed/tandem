@@ -78,6 +78,7 @@ fn request(cursor: u64, changes: Vec<Change>) -> Value {
         node: 7,
         cursor,
         changes,
+        server_id: String::new(),
     })
     .unwrap()
 }

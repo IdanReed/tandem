@@ -271,6 +271,7 @@ fn cases() -> Vec<(String, String)> {
             &habits_sync::SyncResponse {
                 cursor: 0,
                 changes: Vec::new(),
+                server_id: String::new(),
             },
         )
     });

@@ -41,6 +41,7 @@ pub struct FakeStore {
     pub node: u64,
     pub last_hlc: Hlc,
     pub cursor: u64,
+    pub server_id: String,
     pub state: ReplicaState,
     pub outbox: Vec<(i64, Change)>,
     pub next_id: i64,
@@ -55,6 +56,7 @@ impl Default for FakeStore {
             node: 0x0123_4567_89ab_cdef,
             last_hlc: Hlc::ZERO,
             cursor: 0,
+            server_id: String::new(),
             state: ReplicaState::new(),
             outbox: Vec::new(),
             next_id: 1,
@@ -97,6 +99,29 @@ impl FakeStore {
                 self.last_hlc = *last_hlc;
                 StoreResult::Done
             }
+            // `DeviceStore::apply_response`.
+            StoreOperation::ApplyResponse {
+                server_id,
+                changes,
+                cursor,
+                last_hlc,
+            } => {
+                self.state.apply_all(changes);
+                if habits_sync::server_changed(&self.server_id, server_id) {
+                    self.cursor = 0;
+                    for c in self.state.to_changes() {
+                        self.outbox.push((self.next_id, c));
+                        self.next_id += 1;
+                    }
+                } else {
+                    self.cursor = *cursor;
+                }
+                if !server_id.is_empty() {
+                    self.server_id = server_id.clone();
+                }
+                self.last_hlc = *last_hlc;
+                StoreResult::Done
+            }
             StoreOperation::SetPref { key, value } => {
                 self.prefs.insert(key.clone(), value.clone());
                 StoreResult::Done
@@ -105,6 +130,7 @@ impl FakeStore {
                 self.state = ReplicaState::new();
                 self.outbox.clear();
                 self.cursor = 0;
+                self.server_id.clear();
                 self.last_hlc = Hlc::ZERO;
                 self.node += 1;
                 self.load(pref_keys)
@@ -117,6 +143,7 @@ impl FakeStore {
             node: self.node,
             last_hlc: self.last_hlc,
             cursor: self.cursor,
+            server_id: self.server_id.clone(),
             state: self.state.clone(),
             outbox_len: self.outbox.len(),
             prefs: pref_keys

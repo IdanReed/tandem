@@ -302,3 +302,167 @@ async fn rejected_tokens_keep_the_outbox() {
     env.assert_converged("alice", &[&phone]);
     assert!(phone.habit(&h).is_some());
 }
+
+// ── the server database restored or replaced (ADR 0004 amendment) ──
+
+/// Alice's phone and tablet and Bob's phone, all synced.
+async fn three_synced_devices(env: &TestEnv) -> (SimDevice, SimDevice, SimDevice, String) {
+    let mut phone = env.device("alice", "phone");
+    let mut tablet = env.device("alice", "tablet");
+    let mut bob = env.device("bob", "phone");
+    let walk = phone.create_habit("Walk");
+    phone.toggle(&walk, day(1), Entry::YES_MANUAL);
+    tablet.create_habit("Read");
+    let swim = bob.create_habit("Swim");
+    bob.toggle(&swim, day(1), Entry::SKIP);
+    sync_all(&mut [&mut phone, &mut tablet, &mut bob]).await;
+    (phone, tablet, bob, walk)
+}
+
+/// The phone edits after the backup, and the server acknowledges it.
+async fn edit_after_backup(env: &TestEnv, phone: &mut SimDevice, walk: &str) -> String {
+    for d in 2..=6 {
+        env.clock.advance_ms(60_000);
+        phone.toggle(walk, day(d), Entry::YES_MANUAL);
+    }
+    phone.set_notes(walk, day(3), "in the rain");
+    phone.rename(walk, "Walk 10k");
+    let stretch = phone.create_habit("Stretch");
+    phone.sync().await.unwrap();
+    assert_eq!(phone.outbox_len(), 0, "acknowledged");
+    stretch
+}
+
+#[tokio::test]
+async fn a_restored_backup_gets_acknowledged_edits_back() {
+    let mut env = TestEnv::start().await;
+    let (mut phone, mut tablet, mut bob, walk) = three_synced_devices(&env).await;
+    // The nightly backup runs while the server is up.
+    let backup = env.snapshot_server();
+    let stretch = edit_after_backup(&env, &mut phone, &walk).await;
+    let alice_before = env.server_state("alice");
+    let bob_before = env.server_state("bob");
+    let old_id = phone.server_id().to_owned();
+
+    env.swap_server(Some(&backup)).await;
+    assert_ne!(
+        env.server_state("alice"),
+        alice_before,
+        "the backup lacks the phone's later edits"
+    );
+    assert_ne!(
+        env.server.store.server_id().unwrap(),
+        old_id,
+        "an online backup comes back under a new id"
+    );
+
+    // The tablet happens to sync first, so its pull cannot have the phone's
+    // edits yet; the second pass brings them.
+    sync_all(&mut [&mut tablet, &mut phone, &mut bob]).await;
+    env.assert_converged("alice", &[&phone, &tablet]);
+    env.assert_converged("bob", &[&bob]);
+    assert_eq!(env.server_state("alice"), alice_before, "nothing was lost");
+    assert_eq!(env.server_state("bob"), bob_before);
+    assert_eq!(tablet.habit(&walk).unwrap().name, "Walk 10k");
+    assert!(tablet.habit(&stretch).is_some());
+    assert_eq!(tablet.state().entries(&walk).get_known().len(), 6);
+    for d in [&phone, &tablet, &bob] {
+        assert_eq!(d.resends(), 1, "{} re-sent its state once", d.name);
+    }
+}
+
+#[tokio::test]
+async fn an_empty_replacement_server_gets_everything_again() {
+    let mut env = TestEnv::start().await;
+    let (mut phone, mut tablet, mut bob, walk) = three_synced_devices(&env).await;
+    let stretch = edit_after_backup(&env, &mut phone, &walk).await;
+    let alice_before = env.server_state("alice");
+    let bob_before = env.server_state("bob");
+
+    env.swap_server(None).await;
+    assert_eq!(env.server_state("alice"), habits_sync::ReplicaState::new());
+
+    sync_all(&mut [&mut phone, &mut tablet, &mut bob]).await;
+    env.assert_converged("alice", &[&phone, &tablet]);
+    env.assert_converged("bob", &[&bob]);
+    assert_eq!(env.server_state("alice"), alice_before);
+    assert_eq!(env.server_state("bob"), bob_before);
+    assert!(tablet.habit(&stretch).is_some());
+}
+
+/// A copy taken while the server was stopped carries the live id and a clean
+/// mark, so the restored server starts under the devices' id. The phone's
+/// next request shows the log went back (its cursor is past the end), and
+/// the server rotates its id then.
+#[tokio::test]
+async fn a_restored_offline_copy_is_noticed_by_the_cursor() {
+    let mut env = TestEnv::start().await;
+    let (mut phone, mut tablet, mut bob, walk) = three_synced_devices(&env).await;
+    let backup = env.snapshot_server();
+    // As if copied with the server stopped.
+    habits_store::ServerStore::open(&backup)
+        .unwrap()
+        .end_serving()
+        .unwrap();
+    let stretch = edit_after_backup(&env, &mut phone, &walk).await;
+    let alice_before = env.server_state("alice");
+    let old_id = phone.server_id().to_owned();
+
+    env.swap_server(Some(&backup)).await;
+    assert_eq!(env.server.store.server_id().unwrap(), old_id);
+    phone.sync().await.unwrap();
+    assert_ne!(phone.server_id(), old_id);
+    assert_eq!(phone.resends(), 1);
+
+    sync_all(&mut [&mut tablet, &mut phone, &mut bob]).await;
+    env.assert_converged("alice", &[&phone, &tablet]);
+    env.assert_converged("bob", &[&bob]);
+    assert_eq!(env.server_state("alice"), alice_before);
+    assert!(tablet.habit(&stretch).is_some());
+}
+
+/// The case the cursor cannot catch, and why the restore runbook rotates
+/// the id by hand (`habits-server rotate-server-id`): after restoring an
+/// offline copy, the tablet pushes enough to carry the log past the phone's
+/// cursor before the phone syncs again.
+#[tokio::test]
+async fn rotating_the_id_after_a_restore_covers_what_the_cursor_cannot() {
+    let mut env = TestEnv::start().await;
+    let (mut phone, mut tablet, mut bob, walk) = three_synced_devices(&env).await;
+    let backup = env.snapshot_server();
+    habits_store::ServerStore::open(&backup)
+        .unwrap()
+        .end_serving()
+        .unwrap();
+    let stretch = edit_after_backup(&env, &mut phone, &walk).await;
+    let mut alice_before = env.server_state("alice");
+
+    env.swap_server(Some(&backup)).await;
+    // The runbook's step.
+    env.server.store.rotate_server_id().unwrap();
+    let read = tablet
+        .habits()
+        .into_iter()
+        .find(|h| h.name == "Read")
+        .unwrap()
+        .uuid;
+    for d in 1..=20 {
+        tablet.toggle(&read, day(d), Entry::YES_MANUAL);
+    }
+    tablet.sync().await.unwrap();
+    assert!(
+        tablet.cursor() >= phone.cursor(),
+        "the log is past the phone's cursor again: only the id tells"
+    );
+
+    sync_all(&mut [&mut phone, &mut tablet, &mut bob]).await;
+    env.assert_converged("alice", &[&phone, &tablet]);
+    env.assert_converged("bob", &[&bob]);
+    assert!(tablet.habit(&stretch).is_some());
+    assert_eq!(tablet.habit(&walk).unwrap().name, "Walk 10k");
+    // Everything from before, plus the tablet's new entries.
+    for change in env.server_state("alice").to_changes() {
+        alice_before.apply(&change);
+    }
+    assert_eq!(env.server_state("alice"), alice_before);
+}

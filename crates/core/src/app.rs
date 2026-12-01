@@ -140,6 +140,7 @@ fn apply_snapshot(result: StoreResult, model: &mut Model) -> Cmd {
                 state: snapshot.state,
                 clock,
                 cursor: snapshot.cursor,
+                server_id: snapshot.server_id,
                 outbox_len: snapshot.outbox_len,
             };
             let mut prefs = Prefs::from_values(snapshot.prefs);
