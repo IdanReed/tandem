@@ -60,6 +60,12 @@ impl ComputedHabit {
         score::score_at(&self.scores, date)
     }
 
+    /// Upstream `habit.scores[date].value`: 0.0 for days without a score.
+    /// O(1) for days in the computed range.
+    pub fn score_on(&self, date: LocalDate) -> f64 {
+        self.score(date).value
+    }
+
     /// Upstream `habit.scores.getByInterval(from, to)`, newest first.
     pub fn scores_by_interval(&self, from: LocalDate, to: LocalDate) -> Vec<Score> {
         score::scores_by_interval(&self.scores, from, to)

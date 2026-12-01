@@ -272,6 +272,36 @@ pub fn sort<T: ListHabit>(items: &mut [T], primary: Order, secondary: Order, tod
     items.sort_by(|a, b| compare(a, b, primary, secondary, today));
 }
 
+/// Upstream's display order: the order a `HabitList` with these sort orders
+/// iterates in (category first, then `primary`, then `secondary`; ties keep
+/// the input order). Returns indices into `items`.
+///
+/// This is also the order of upstream's CSV export (`HabitList.writeCSV`
+/// and the `NNN` folder prefixes).
+pub fn display_order<T: ListHabit>(
+    items: &[T],
+    primary: Order,
+    secondary: Order,
+    today: LocalDate,
+) -> Vec<usize> {
+    let mut indices: Vec<usize> = (0..items.len()).collect();
+    indices.sort_by(|&a, &b| compare(&items[a], &items[b], primary, secondary, today));
+    indices
+}
+
+/// [`display_order`], as references to the items.
+pub fn sorted<T: ListHabit>(
+    items: &[T],
+    primary: Order,
+    secondary: Order,
+    today: LocalDate,
+) -> Vec<&T> {
+    display_order(items, primary, secondary, today)
+        .into_iter()
+        .map(|i| &items[i])
+        .collect()
+}
+
 /// The list screen's sort menu state (`ListHabitsMenuBehavior` +
 /// `MemoryHabitList`'s defaults: manual order, then by name).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -448,9 +478,16 @@ pub struct ListHabitsState {
     pub checkmark_count: i32,
 }
 
-/// Upstream `ListHabitsPresenter.buildState`: filters `all_habits` (given in
-/// list order), sorts them, and takes the last `checkmark_count` days of
-/// each. `None` matches every habit, like upstream's `null` filter.
+/// Upstream `ListHabitsPresenter.buildState`: filters `all_habits`, sorts
+/// them, and takes the last `checkmark_count` days of each. `None` matches
+/// every habit, like upstream's `null` filter.
+///
+/// Upstream sorts in three stable steps, and ties under the final order keep
+/// the earlier steps' order: `getFiltered` sorts by the app list's own orders
+/// (never changed from manual, then by name), then setting the primary order
+/// resorts with the list's secondary order (by name), then setting the
+/// secondary order resorts again. This replicates all three, so the input
+/// order only matters between habits with equal category, position and name.
 pub fn build_list_state<T: ListHabit>(
     all_habits: &[T],
     filter_by: Option<&HabitMatcher>,
@@ -461,7 +498,10 @@ pub fn build_list_state<T: ListHabit>(
 ) -> ListHabitsState {
     let all = HabitMatcher::all();
     let matcher = filter_by.unwrap_or(&all);
+    let parent = SortOrder::default();
     let mut view = filter(all_habits, matcher, today);
+    sort(&mut view, parent.primary, parent.secondary, today);
+    sort(&mut view, primary_order, parent.secondary, today);
     sort(&mut view, primary_order, secondary_order, today);
 
     let date_from = today.minus(checkmark_count - 1);
