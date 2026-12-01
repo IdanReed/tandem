@@ -201,20 +201,46 @@ pub fn clock_changed(model: &mut Model) {
 }
 
 fn on_now(time: TimeResult, pending: Pending, model: &mut Model) -> Cmd {
+    let before = (model.now.map(|n| n.utc_offset_ms), model.today);
     set_now(time, model);
+    let moved = (model.now.map(|n| n.utc_offset_ms), model.today) != before;
     match pending {
         Pending::Startup => ready(model),
         Pending::Refresh => resumed(model),
-        // MidnightTimer listeners: the list refreshes (render); widgets and
-        // the reminder plan move to the new day.
-        Pending::Midnight => {
-            reminders::prune_snoozes(model);
-            Command::all([
-                midnight_timer(model),
-                widgets::push(model),
-                reminders::schedule_all(model),
-            ])
+        Pending::Midnight => new_day(model),
+        pending => {
+            let command = continue_after_now(pending, model);
+            // A reading on another day or in another time zone (travel, a
+            // DST change) than the last one: the midnight timer was armed
+            // for a boundary that has passed or moved, so act as if it had
+            // just fired (and re-arm it from this reading).
+            if moved {
+                command.and(new_day(model))
+            } else {
+                command
+            }
         }
+    }
+}
+
+/// MidnightTimer listeners: the list refreshes (render); widgets and the
+/// reminder plan move to the new day; the timer waits for the next one.
+fn new_day(model: &mut Model) -> Cmd {
+    reminders::prune_snoozes(model);
+    Command::all([
+        midnight_timer(model),
+        widgets::push(model),
+        reminders::schedule_all(model),
+    ])
+}
+
+/// What a clock reading was asked for, other than start, refresh and the
+/// midnight timer.
+fn continue_after_now(pending: Pending, model: &mut Model) -> Cmd {
+    match pending {
+        Pending::Startup => ready(model),
+        Pending::Refresh => resumed(model),
+        Pending::Midnight => new_day(model),
         Pending::Edit(edit) => edits::apply(*edit, model),
         Pending::ExportDb => io_flows::export_db(model),
         Pending::ExportCsv { selected } => io_flows::export_csv(selected, model),
@@ -272,12 +298,28 @@ fn resumed(model: &mut Model) -> Cmd {
     ])
 }
 
+/// The largest UTC offset change of a DST transition (an hour, in every zone
+/// that still has DST; Lord Howe's is half that).
+const DST_SHIFT_MS: u64 = 3_600_000;
+
 /// Upstream `MidnightTimer`: refresh when the next day starts.
+///
+/// The wait is counted in the current UTC offset: the core doesn't know the
+/// zone's rules. Without the midnight delay the day starts at midnight,
+/// before or at every DST change, so that is exact. With it the day starts
+/// at 03:00, after the usual 01:00–02:00 changes, and a spring-forward night
+/// would make the wait an hour too long. So with the delay the timer wakes
+/// an hour early; that reading has the new offset, and the timer is armed
+/// again from it (an early wake changes nothing else).
 fn midnight_timer(model: &mut Model) -> Cmd {
     let Some(now) = model.now else {
         return Command::done();
     };
-    let millis = now.millis_until_tomorrow(model.prefs.midnight_delay_hours());
+    let delay = model.prefs.midnight_delay_hours();
+    let mut millis = now.millis_until_tomorrow(delay);
+    if delay > 0 && millis > DST_SHIFT_MS {
+        millis -= DST_SHIFT_MS;
+    }
     cmd::timer(model, TimerKind::Midnight, millis)
 }
 

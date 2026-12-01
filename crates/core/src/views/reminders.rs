@@ -438,8 +438,8 @@ fn shows_at(h: &ReminderHabit<'_>, t: LocalDateTime, clock: Clock, prefs: &ViewP
     reminder_decision_with(h.habit, completed, date) == ReminderDecision::Show
 }
 
-/// The fires of one habit in `[now, horizon_end)`: the pending snooze, then
-/// every daily `hour:minute` after it (or from `now` without one), less the
+/// The fires of one habit after `now`, before `horizon_end`: the pending
+/// snooze, then every daily `hour:minute` after it (or after `now`), less the
 /// ones that wouldn't show. Snoozed fires are flagged.
 fn habit_fires(
     h: &ReminderHabit<'_>,
@@ -465,10 +465,14 @@ fn habit_fires(
     let mut date = now.date();
     while date < horizon_end {
         let t = LocalDateTime::new(date, reminder.hour, reminder.minute);
-        // A snooze replaces the regular reminders up to it.
+        // A snooze replaces the regular reminders up to it. A reminder at
+        // the current minute has passed: upstream's `getUpcomingTimeInMillis`
+        // moves a time already past by a millisecond to the next day, and
+        // the replan after a reminder fires runs within its minute (listing
+        // it again would make an `AlarmManager` fire it again at once).
         let upcoming = match snooze {
             Some(s) => t > s,
-            None => t >= now,
+            None => t > now,
         };
         if upcoming {
             fires.push((t, false));
@@ -579,7 +583,7 @@ fn ios_plan(
             .map(|offset| {
                 LocalDateTime::new(now.date().plus(offset), reminder.hour, reminder.minute)
             })
-            .filter(|&t| t >= now)
+            .filter(|&t| t > now)
             .take(7);
         let mut weekly = Vec::new();
         let mut all_regular = true;
