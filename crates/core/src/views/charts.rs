@@ -311,6 +311,10 @@ pub struct ScoreChartViewModel {
     /// One point per bucket, oldest first. Consecutive points are joined by
     /// a line, and each has a round marker.
     pub points: Vec<ScorePoint>,
+    /// The twelve short month names, January first. Not drawn: the widest
+    /// sizes the columns (upstream's `maxMonthWidth`), so shells measure
+    /// these rather than names of their own.
+    pub month_names: Vec<String>,
 }
 
 /// One bucket of the score chart.
@@ -386,6 +390,7 @@ pub fn score_chart_from_scores(scores: &[Score], bucket_size: i32) -> ScoreChart
     ScoreChartViewModel {
         grid_labels,
         points,
+        month_names: format::short_month_names(),
     }
 }
 
@@ -592,6 +597,9 @@ pub struct FrequencyChartViewModel {
     pub weekday_labels: Vec<String>,
     /// Oldest month first; the last is the current month.
     pub columns: Vec<FrequencyColumn>,
+    /// The twelve short month names, January first. Not drawn: the widest
+    /// sizes the columns (upstream measures every month's name).
+    pub month_names: Vec<String>,
 }
 
 /// One month of the punchcard.
@@ -700,6 +708,7 @@ pub fn frequency_chart(
     FrequencyChartViewModel {
         weekday_labels: format::short_weekday_names(card.first_weekday),
         columns,
+        month_names: format::short_month_names(),
     }
 }
 

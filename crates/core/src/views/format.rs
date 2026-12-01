@@ -103,6 +103,11 @@ pub fn short_month_name(date: LocalDate) -> &'static str {
     SHORT_MONTHS[(date.month() - 1) as usize]
 }
 
+/// The twelve short month names, January first.
+pub fn short_month_names() -> Vec<String> {
+    SHORT_MONTHS.iter().map(|m| (*m).to_owned()).collect()
+}
+
 /// `JavaLocalDateFormatter.longMonthName`: "January" … "December".
 pub fn long_month_name(date: LocalDate) -> &'static str {
     LONG_MONTHS[(date.month() - 1) as usize]

@@ -14,8 +14,6 @@ import kotlin.math.min
  * The score line chart: upstream's `ScoreChart` (`onSizeChanged` + `onDraw`)
  * in pixels, over a [ScoreChartViewModel] (points oldest first).
  *
- * @param monthNames the twelve short month names, which only size the
- *   columns (`maxMonthWidth`); the labels drawn come from the view model.
  * @param transparent the widget mode (`setIsTransparencyEnabled`): markers
  *   punch through to the background instead of painting the card colour.
  */
@@ -25,7 +23,6 @@ class ScoreChartDrawer(
     private val color: Int,
     private val units: Units,
     private val transparent: Boolean = false,
-    private val monthNames: List<String> = MONTHS,
 ) {
     private val pText = Paint().apply { isAntiAlias = true }
     private val pGraph =
@@ -53,7 +50,8 @@ class ScoreChartDrawer(
         val footerHeight = (3 * em).toInt()
         paddingTop = em.toInt()
         baseSize = (height - footerHeight - paddingTop) / 8
-        val maxMonthWidth = monthNames.maxOf { pText.measureText(it) }
+        // The view model's month names only size the columns.
+        val maxMonthWidth = chart.monthNames.maxOfOrNull { pText.measureText(it) } ?: 0f
         columnWidth = baseSize.toFloat()
         // Upstream's maxDayWidth measures the month names too.
         columnWidth = max(columnWidth, maxMonthWidth * 1.5f)
@@ -145,9 +143,5 @@ class ScoreChartDrawer(
     companion object {
         private val CLEAR = PorterDuffXfermode(PorterDuff.Mode.CLEAR)
         private val SRC = PorterDuffXfermode(PorterDuff.Mode.SRC)
-
-        /** `JavaLocalDateFormatter(Locale.US).shortMonthName`. */
-        val MONTHS =
-            listOf("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
     }
 }

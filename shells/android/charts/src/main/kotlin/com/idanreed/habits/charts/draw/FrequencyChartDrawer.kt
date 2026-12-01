@@ -16,7 +16,6 @@ class FrequencyChartDrawer(
     private val chart: FrequencyChartViewModel,
     private val colors: ChartColors,
     color: Int,
-    private val monthNames: List<String> = ScoreChartDrawer.MONTHS,
 ) {
     private val pText = Paint().apply { isAntiAlias = true }
     private val pGraph =
@@ -53,7 +52,8 @@ class FrequencyChartDrawer(
         pGraph.strokeWidth = baseSize * 0.1f
         pGrid.strokeWidth = baseSize * 0.05f
         em = pText.fontSpacing
-        columnWidth = max(baseSize.toFloat(), monthNames.maxOf { pText.measureText(it) } * 1.2f)
+        // The view model's month names only size the columns.
+        columnWidth = max(baseSize.toFloat(), (chart.monthNames.maxOfOrNull { pText.measureText(it) } ?: 0f) * 1.2f)
         columnHeight = 8 * baseSize
         nColumns = if (columnWidth > 0) (width / columnWidth).toInt() else 0
     }
