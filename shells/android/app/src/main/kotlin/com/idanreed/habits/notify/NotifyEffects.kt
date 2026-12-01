@@ -24,6 +24,8 @@ import com.idanreed.habits.shared.ReminderFire
 import com.idanreed.habits.shared.ReminderNotification
 import com.idanreed.habits.ui.theme.Palette
 import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
 import java.time.ZoneId
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -78,15 +80,10 @@ class NotifyEffects(private val context: Context, private val ui: UiRequests) {
         val now = System.currentTimeMillis()
         val set = mutableListOf<Alarm>()
         val uris = mutableSetOf<String>()
+        val zone = ZoneId.systemDefault()
         for (fire in fires) {
-            val at =
-                LocalDate.parse(fire.at.date)
-                    .atTime(fire.at.hour, fire.at.minute)
-                    .atZone(ZoneId.systemDefault())
-                    .toInstant()
-                    .toEpochMilli()
-            // Upstream IntentScheduler: "Ignoring attempt to schedule intent in the past".
-            if (at < now) continue
+            // Past fires are dropped, never fired late (docs/core.md, DST).
+            val at = fireInstant(fire.at.date, fire.at.hour, fire.at.minute, zone, now) ?: continue
             val uri = alarmUri(fire)
             val pending =
                 PendingIntent.getBroadcast(
@@ -199,6 +196,25 @@ class NotifyEffects(private val context: Context, private val ui: UiRequests) {
         )
 
     companion object {
+        /**
+         * A fire's local wall-clock time as an instant in [zone]
+         * (docs/core.md, "Time zones and DST"): in a spring-forward gap, the
+         * end of the gap (not `atZone`'s gap-length shift); in a fall-back
+         * overlap, the first occurrence; `null` when that instant is before
+         * [now] (dropped, never fired late).
+         */
+        fun fireInstant(date: String, hour: Int, minute: Int, zone: ZoneId, now: Long): Long? {
+            val local = LocalDateTime.of(LocalDate.parse(date), LocalTime.of(hour, minute))
+            val transition = zone.rules.getTransition(local)
+            val at =
+                if (transition != null && transition.isGap) {
+                    transition.instant.toEpochMilli()
+                } else {
+                    local.atZone(zone).toInstant().toEpochMilli()
+                }
+            return at.takeIf { it >= now }
+        }
+
         /** Upstream `AndroidNotificationTray.REMINDERS_CHANNEL_ID`. */
         const val CHANNEL_ID = "REMINDERS"
         const val EXTRA_HABIT = "habit"
