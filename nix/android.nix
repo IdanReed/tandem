@@ -1,10 +1,12 @@
-# Track: android (spike S2). The Android SDK (nixpkgs androidenv), the
+# Track: android (spike S2, M3 C1). The Android SDK (nixpkgs androidenv), the
 # `android` devshell, and the scripts behind
-#   nix run .#android-build      Rust .so + Kotlin bindings/types + assembleDebug
-#   nix run .#android-emulator   headless AVD boot (`-- stop` to stop it)
-#   nix run .#android-test-e2e   build, boot if needed, connectedDebugAndroidTest
-# plus verify.t2 (JVM unit tests + assembleDebug) and verify.t3 (e2e).
-# Pins and their reasons: docs/adr/0002-crux-boltffi-pins.md.
+#   nix run .#android-build        Rust .so + Kotlin bindings/types + assembleDebug
+#   nix run .#android-emulator     headless AVD boot (`-- stop` to stop it)
+#   nix run .#android-test-e2e     build, boot if needed, start dev-oidc + server,
+#                                  connectedDebugAndroidTest, check the server
+#   nix run .#android-screenshots  Roborazzi goldens: verify | record | compare
+# plus verify.t2 (JVM unit + screenshot tests + assembleDebug) and verify.t3
+# (e2e). Pins: docs/adr/0002-crux-boltffi-pins.md; the shell: docs/android.md.
 {
   pkgs,
   lib,
@@ -14,6 +16,8 @@
 }@ctx:
 let
   boltffi = import ./boltffi.nix ctx;
+  # dev-oidc and habits-server for the sign-in + sync e2e (docs/dev-oidc.md).
+  server = (import ./server.nix ctx).packages;
 
   pins = {
     # compileSdk. AGP 9.5.3 supports API 37; Compose 1.13 (BOM 2026.11.01)
@@ -221,7 +225,9 @@ let
       echo "::: $avd is already starting as $serial"
     else
       echo "::: booting $avd as $serial (log: $emulator_log)"
-      nohup emulator -avd "$avd" -port "$port" \
+      # -read-only: tracks share the AVD; each instance gets a scratch copy
+      # (several may run at once on different ports).
+      nohup emulator -avd "$avd" -port "$port" -read-only \
         -no-window -gpu swiftshader_indirect -no-snapshot-save \
         -no-boot-anim -no-audio -no-metrics \
         >"$emulator_log" 2>&1 &
@@ -250,33 +256,121 @@ let
     echo "$serial booted in ''${SECONDS}s"
   '';
 
-  androidTestE2e = mkScript "android-test-e2e" (buildInputs ++ [ sdk ]) ''
-    ${emulatorPrelude}
-    ${generate}
-    ${gradleRun}
+  # T3: the instrumented suite on the emulator against the real Rust core,
+  # with a local dev-oidc + habits-server for the sign-in and sync e2e
+  # (docs/dev-oidc.md, setup A: `adb reverse`, the app uses 127.0.0.1).
+  androidTestE2e =
+    mkScript "android-test-e2e"
+      (
+        buildInputs
+        ++ [
+          sdk
+          server.habits-server
+          server.dev-oidc
+          pkgs.curl
+          pkgs.gnugrep
+        ]
+      )
+      ''
+        ${emulatorPrelude}
+        ${generate}
+        ${gradleRun}
 
-    started=0
-    if ! emulator_up; then
-      ${lib.getExe androidEmulator} start
-      started=1
-    fi
-    stop_emulator() {
-      if [ "$started" = 1 ]; then ${lib.getExe androidEmulator} stop; fi
-    }
-    trap stop_emulator EXIT
+        oidc_port="''${HABITS_E2E_OIDC_PORT:-10411}"
+        server_port="''${HABITS_E2E_SERVER_PORT:-10410}"
+        issuer="http://127.0.0.1:$oidc_port/application/o/habits/"
+        backend="$(mktemp -d -t habits-e2e.XXXXXX)"
+        started=0
+        pids=()
+        cleanup() {
+          for pid in "''${pids[@]}"; do kill "$pid" 2>/dev/null || true; done
+          wait 2>/dev/null || true
+          if emulator_up; then
+            adb -s "$serial" reverse --remove "tcp:$oidc_port" >/dev/null 2>&1 || true
+            adb -s "$serial" reverse --remove "tcp:$server_port" >/dev/null 2>&1 || true
+          fi
+          rm -rf "$backend"
+          if [ "$started" = 1 ]; then ${lib.getExe androidEmulator} stop; fi
+        }
+        trap cleanup EXIT
 
-    # ANDROID_SERIAL keeps AGP off any other attached device.
-    export ANDROID_SERIAL="$serial"
-    echo "::: gradle connectedDebugAndroidTest on $serial"
-    gradle_run connectedDebugAndroidTest "$@"
-    echo "::: reports: $repo/shells/android/app/build/reports/androidTests/connected/"
-  '';
+        echo "::: dev-oidc ($issuer) and habits-server (127.0.0.1:$server_port)"
+        dev-oidc serve --listen "127.0.0.1:$oidc_port" --key "$backend/oidc-key.json" \
+          2>"$cache/e2e-dev-oidc.log" &
+        pids+=("$!")
+        for _ in $(seq 100); do
+          curl -fsS "''${issuer}.well-known/openid-configuration" >/dev/null 2>&1 && break
+          sleep 0.1
+        done
+        HABITS_DB="$backend/habits.db" HABITS_LISTEN="127.0.0.1:$server_port" \
+          HABITS_OIDC_ISSUER="$issuer" HABITS_OIDC_AUDIENCE=habits \
+          habits-server 2>"$cache/e2e-server.log" &
+        pids+=("$!")
+        for _ in $(seq 100); do
+          habits-server healthcheck "127.0.0.1:$server_port" 2>/dev/null && break
+          sleep 0.1
+        done
+        habits-server healthcheck "127.0.0.1:$server_port"
 
+        if ! emulator_up; then
+          ${lib.getExe androidEmulator} start
+          started=1
+        fi
+        adb -s "$serial" reverse "tcp:$oidc_port" "tcp:$oidc_port" >/dev/null
+        adb -s "$serial" reverse "tcp:$server_port" "tcp:$server_port" >/dev/null
+
+        # ANDROID_SERIAL keeps AGP off any other attached device.
+        export ANDROID_SERIAL="$serial"
+        echo "::: gradle connectedDebugAndroidTest on $serial"
+        gradle_run connectedDebugAndroidTest \
+          "-Pandroid.testInstrumentationRunnerArguments.devOidcIssuer=$issuer" \
+          "-Pandroid.testInstrumentationRunnerArguments.syncServer=http://127.0.0.1:$server_port" \
+          "$@"
+        echo "::: reports: $repo/shells/android/app/build/reports/androidTests/connected/"
+
+        if [ "$#" -gt 0 ]; then
+          echo "::: filtered run: skipping the server-side sync check"
+          exit 0
+        fi
+        # SignInSyncTest signed in as alice, created a habit and synced it.
+        echo "::: the server has the habit the app synced"
+        token="$(dev-oidc mint --key "$backend/oidc-key.json" --issuer "$issuer" --sub alice --email alice@example.com)"
+        curl -fsS "http://127.0.0.1:$server_port/api/v1/sync" \
+          -H "Authorization: Bearer $token" -H 'Content-Type: application/json' \
+          -d '{"api_version":1,"node":1,"cursor":0,"changes":[]}' >"$backend/pull.json"
+        if ! grep -q '"Synced from Android"' "$backend/pull.json"; then
+          echo "android-test-e2e: the server has no 'Synced from Android' habit for alice" >&2
+          head -c 2000 "$backend/pull.json" >&2
+          exit 1
+        fi
+        echo "::: server check passed"
+      '';
+
+  # T2: JVM unit tests and the Roborazzi screenshot goldens, then the APK.
   verifyT2 = mkScript "android-verify-t2" buildInputs ''
     ${generate}
     ${gradleRun}
-    echo "::: gradle testDebugUnitTest assembleDebug"
-    gradle_run testDebugUnitTest assembleDebug
+    echo "::: gradle verifyRoborazziDebug (unit + screenshot tests) assembleDebug"
+    gradle_run verifyRoborazziDebug assembleDebug
+  '';
+
+  # Screenshot goldens (shells/android/app/src/test/screenshots). `record`
+  # rewrites them: review every changed image before committing (CLAUDE.md).
+  androidScreenshots = mkScript "android-screenshots" buildInputs ''
+    ${generate}
+    ${gradleRun}
+    case "''${1:-verify}" in
+      verify) gradle_run verifyRoborazziDebug ;;
+      record) gradle_run recordRoborazziDebug ;;
+      compare)
+        gradle_run compareRoborazziDebug
+        echo "::: diffs: $repo/shells/android/app/build/outputs/roborazzi/"
+        ;;
+      *)
+        echo "usage: android-screenshots [verify|record|compare]" >&2
+        exit 2
+        ;;
+    esac
   '';
 
   app = drv: {
@@ -314,6 +408,7 @@ in
     android-build = app androidBuild;
     android-emulator = app androidEmulator;
     android-test-e2e = app androidTestE2e;
+    android-screenshots = app androidScreenshots;
   };
 
   devShells.android = pkgs.mkShell (
