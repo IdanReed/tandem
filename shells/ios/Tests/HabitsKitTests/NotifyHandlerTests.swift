@@ -116,25 +116,22 @@ final class NotifyHandlerTests: XCTestCase {
         XCTAssertEqual(events(NotificationResponse.defaultAction, once)?.events, [.notification(.opened(habit: "h"))])
         XCTAssertEqual(events(NotificationResponse.dismissAction, once)?.events, [.notification(.dismissed(habit: "h"))])
         let entered = events("Enter", once, text: " 12.5 ")
-        XCTAssertEqual(entered?.events, [.notification(.enter(habit: "h", date: 5503))])
-        XCTAssertEqual(entered?.enteredText, "12.5")
+        XCTAssertEqual(entered?.events, [.notification(.enterValue(habit: "h", date: 5503, text: " 12.5 "))])
         XCTAssertEqual(entered?.needsForeground, false)
-        XCTAssertEqual(events("Enter", once, text: "")?.needsForeground, true, "nothing typed: open the popup")
+        let blank = events("Enter", once, text: " ")
+        XCTAssertEqual(blank?.events, [.notification(.enter(habit: "h", date: 5503))], "nothing typed: open the popup")
+        XCTAssertEqual(blank?.needsForeground, true)
         XCTAssertNil(events("Yes", [:]), "not ours")
     }
 
-    func testEnteredTextAnswersTheNumberPopup() {
+    func testEnteredTextGoesToTheCoreInOneEvent() {
         var view = ViewModel.placeholder
         view.loading = false
-        view.dialog = .number(
-            color: 3, value: "", notes: "felt good", notesHint: "Notes", showSkip: false, showUnknown: false, saveLabel: "Save")
         let (shell, bridge) = fakeBridgeShell(view: view)
         defer { shell.close() }
         let response = NotificationResponse(
-            events: [.notification(.enter(habit: "h", date: 5503))], enteredText: "12.5", needsForeground: false)
+            events: [.notification(.enterValue(habit: "h", date: 5503, text: "12.5"))], needsForeground: false)
         shell.executor.sync { shell.core.handle(response) }
-        XCTAssertEqual(
-            bridge.events,
-            [.notification(.enter(habit: "h", date: 5503)), .dialog(.numberSaved(text: "12.5", notes: "felt good"))])
+        XCTAssertEqual(bridge.events, [.notification(.enterValue(habit: "h", date: 5503, text: "12.5"))])
     }
 }

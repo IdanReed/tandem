@@ -122,7 +122,7 @@ final class EndToEndTests: XCTestCase {
         // "Yes" on the notification checks the day it was for.
         let today = shell.view.list.days[0].date
         let response = NotificationResponse(
-            events: [.notification(.yes(habit: row.uuid, date: today))], enteredText: nil, needsForeground: false)
+            events: [.notification(.yes(habit: row.uuid, date: today))], needsForeground: false)
         shell.executor.sync { shell.core.handle(response) }
         XCTAssertTrue(shell.wait { $0.row(named: "Stretch")?.cells[0].content == .glyph(glyph: .check, stroked: false) })
         // Done today: tonight's reminder is skipped, so the daily trigger
@@ -133,8 +133,8 @@ final class EndToEndTests: XCTestCase {
         })
     }
 
-    /// Enter's text field on a numerical reminder: Enter opens the number
-    /// popup, the typed value answers it.
+    /// Enter's text field on a numerical reminder: the typed value is saved
+    /// without opening the app (`NotificationEvent.enterValue`).
     func testValueTypedIntoANotificationIsSaved() throws {
         let shell = launch(clock: noon)
         defer { shell.close() }

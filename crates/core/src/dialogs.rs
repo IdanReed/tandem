@@ -277,7 +277,7 @@ fn trimmed(s: &str) -> String {
 
 /// `NumberDialog.save`: an empty field is UNKNOWN; unparseable text keeps the
 /// original value (the `ParseException` is swallowed).
-fn parse_number(text: &str, original: f64) -> f64 {
+pub(crate) fn parse_number(text: &str, original: f64) -> f64 {
     if text.is_empty() {
         f64::from(Entry::UNKNOWN) / 1000.0
     } else {

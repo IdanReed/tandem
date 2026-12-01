@@ -200,16 +200,12 @@ public final class NotifyHandler {
 /// A user's response to a notification, as the core's events.
 public struct NotificationResponse: Equatable {
     public var events: [Event]
-    /// Text typed into the Enter action's field: once `Enter` opened the
-    /// number popup, the shell submits it as the popup's value.
-    public var enteredText: String?
     /// The app must come to the foreground (Snooze opens a picker, a tap
-    /// opens the habit).
+    /// opens the habit, Enter with nothing typed opens the number popup).
     public var needsForeground: Bool
 
-    public init(events: [Event], enteredText: String?, needsForeground: Bool) {
+    public init(events: [Event], needsForeground: Bool) {
         self.events = events
-        self.enteredText = enteredText
         self.needsForeground = needsForeground
     }
 
@@ -229,35 +225,30 @@ public struct NotificationResponse: Equatable {
         let day = repeats || storedDay == nil ? LocalDay.of(deliveredAt, in: calendar) : storedDay!
         switch actionIdentifier {
         case "Yes":
-            return NotificationResponse(events: [.notification(.yes(habit: habit, date: day))], enteredText: nil, needsForeground: false)
+            return NotificationResponse(events: [.notification(.yes(habit: habit, date: day))], needsForeground: false)
         case "No":
-            return NotificationResponse(events: [.notification(.no(habit: habit, date: day))], enteredText: nil, needsForeground: false)
+            return NotificationResponse(events: [.notification(.no(habit: habit, date: day))], needsForeground: false)
         case "Enter":
-            let trimmed = text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-            return NotificationResponse(
-                events: [.notification(.enter(habit: habit, date: day))],
-                enteredText: trimmed.isEmpty ? nil : trimmed,
-                needsForeground: trimmed.isEmpty)
+            // Typed into the notification: the core saves it as the number
+            // popup would. Nothing typed: open the popup in the app.
+            if let text, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                return NotificationResponse(
+                    events: [.notification(.enterValue(habit: habit, date: day, text: text))], needsForeground: false)
+            }
+            return NotificationResponse(events: [.notification(.enter(habit: habit, date: day))], needsForeground: true)
         case "Snooze":
-            return NotificationResponse(events: [.notification(.snooze(habit: habit))], enteredText: nil, needsForeground: true)
+            return NotificationResponse(events: [.notification(.snooze(habit: habit))], needsForeground: true)
         case dismissAction:
-            return NotificationResponse(events: [.notification(.dismissed(habit: habit))], enteredText: nil, needsForeground: false)
+            return NotificationResponse(events: [.notification(.dismissed(habit: habit))], needsForeground: false)
         default:
-            return NotificationResponse(events: [.notification(.opened(habit: habit))], enteredText: nil, needsForeground: true)
+            return NotificationResponse(events: [.notification(.opened(habit: habit))], needsForeground: true)
         }
     }
 }
 
 extension Core {
-    /// Sends a notification response's events; for Enter with typed text,
-    /// answers the number popup Enter opened with that text and the day's
-    /// notes, as typing it there would.
+    /// Sends a notification response's events.
     public func handle(_ response: NotificationResponse) {
         for event in response.events { update(event) }
-        if let text = response.enteredText,
-            case .number(_, _, let notes, _, _, _, _)? = currentView().dialog
-        {
-            update(.dialog(.numberSaved(text: text, notes: notes)))
-        }
     }
 }

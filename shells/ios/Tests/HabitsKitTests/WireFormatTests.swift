@@ -71,6 +71,7 @@ final class WireFormatTests: XCTestCase {
             (.settings(.tapped(key: .syncNow)), #"{"Settings":{"Tapped":{"key":"SyncNow"}}}"#),
             (.importData(.filePicked(path: nil)), #"{"ImportData":{"FilePicked":{"path":null}}}"#),
             (.notification(.enter(habit: "h", date: 7)), #"{"Notification":{"Enter":{"habit":"h","date":7}}}"#),
+            (.notification(.enterValue(habit: "h", date: 7, text: "1.5")), #"{"Notification":{"EnterValue":{"habit":"h","date":7,"text":"1.5"}}}"#),
             (.notification(.dismissed(habit: "h")), #"{"Notification":{"Dismissed":{"habit":"h"}}}"#),
             (.widget(.configure(widgetId: 1011, kind: .target)), #"{"Widget":{"Configure":{"widget_id":1011,"kind":"Target"}}}"#),
             (.widget(.picked(widgetId: 1001, habits: ["a", "b"])), #"{"Widget":{"Picked":{"widget_id":1001,"habits":["a","b"]}}}"#),

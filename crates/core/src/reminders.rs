@@ -64,6 +64,9 @@ pub fn update(event: NotificationEvent, model: &mut Model) -> Cmd {
             list::on_edit(&habit, LocalDate(date), 0.0, 0.0, model);
             Command::done()
         }
+        NotificationEvent::EnterValue { habit, date, text } => {
+            enter_value(&habit, LocalDate(date), &text, model)
+        }
         NotificationEvent::Snooze { habit } => {
             if model.cache.habit(&habit).is_some() {
                 model.dialog = Some(Dialog::SnoozePicker { habit });
@@ -87,6 +90,27 @@ pub fn update(event: NotificationEvent, model: &mut Model) -> Cmd {
             }
         }
     }
+}
+
+/// A value typed into a numerical reminder: what Enter's number popup would
+/// save with that text (trimmed: a notification's field has a full
+/// keyboard) and the day's notes, then the notification goes.
+fn enter_value(uuid: &str, date: LocalDate, text: &str, model: &Model) -> Cmd {
+    let (Some(habit), Some(data)) = (model.cache.habit(uuid), model.cache.data(uuid)) else {
+        return Command::done();
+    };
+    if !habit.is_numerical() {
+        return Command::done();
+    }
+    let entry = data.computed.computed_entries.get(date);
+    let original = f64::from(entry.value) / 1000.0;
+    let value = crate::dialogs::parse_number(habits_domain::jvm::trim(text), original);
+    Command::all([
+        cmd::notify(NotifyOperation::Cancel {
+            habit: uuid.to_owned(),
+        }),
+        list::on_number_picked(uuid, date, original, value, entry.notes, (0.0, 0.0), model),
+    ])
 }
 
 /// `NotificationTray.show` → `ShowNotificationTask`: skipped when the habit

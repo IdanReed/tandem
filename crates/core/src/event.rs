@@ -341,6 +341,15 @@ pub enum NotificationEvent {
         habit: String,
         date: i32,
     },
+    /// A value typed into the notification itself (iOS's text-input
+    /// action): saved for the day as the number popup's Save would save it
+    /// (the same parsing, after trimming; the day's notes are kept), without
+    /// opening the app.
+    EnterValue {
+        habit: String,
+        date: i32,
+        text: String,
+    },
     /// "Later": opens the snooze picker.
     Snooze {
         habit: String,

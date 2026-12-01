@@ -266,3 +266,61 @@ fn enter_and_open_from_the_notification() {
     }));
     assert_eq!(shell.view().stack, vec![RouteVm::List, RouteVm::Detail]);
 }
+
+#[test]
+fn a_value_typed_into_the_notification_is_saved_like_the_number_popup() {
+    let mut fixtures = HabitFixtures::default();
+    let run = fixtures.create_numerical_habit();
+    let read = fixtures.create_empty_habit();
+    let (uuid, yes_no) = (run.habit.uuid.clone(), read.habit.uuid.clone());
+    let mut shell = Shell::new()
+        .with_fixtures(&[&run, &read])
+        .not_first_run()
+        .start();
+    let today = shell.today();
+    // Notes from the popup earlier today stay with the typed value.
+    shell.send(Event::Notification(NotificationEvent::Enter {
+        habit: uuid.clone(),
+        date: today.0,
+    }));
+    shell.send(Event::Dialog(DialogEvent::NumberSaved {
+        text: "1".to_owned(),
+        notes: "felt good".to_owned(),
+    }));
+    shell.notify_log.clear();
+
+    let enter = |shell: &mut Shell, text: &str| {
+        shell.send(Event::Notification(NotificationEvent::EnterValue {
+            habit: uuid.clone(),
+            date: today.0,
+            text: text.to_owned(),
+        }));
+    };
+    enter(&mut shell, " 3.5 ");
+    let entry = shell.original(&uuid, today);
+    assert_eq!((entry.value, entry.notes.as_str()), (3_500, "felt good"));
+    // Answered in the notification: no screen or popup opens, and the
+    // notification goes.
+    assert_eq!(shell.view().stack, vec![RouteVm::List]);
+    assert_eq!(shell.view().dialog, None);
+    assert!(
+        shell.notify_log.contains(&NotifyOperation::Cancel {
+            habit: uuid.clone()
+        }),
+        "{:?}",
+        shell.notify_log
+    );
+    // NumberDialog.save: unparseable text keeps the value, an empty field
+    // is "unknown".
+    enter(&mut shell, "lots");
+    assert_eq!(shell.original(&uuid, today).value, 3_500);
+    enter(&mut shell, "");
+    assert_eq!(shell.original(&uuid, today).value, Entry::UNKNOWN);
+    // Yes/no habits have no Enter action.
+    shell.send(Event::Notification(NotificationEvent::EnterValue {
+        habit: yes_no.clone(),
+        date: today.0,
+        text: "1".to_owned(),
+    }));
+    assert_eq!(shell.original(&yes_no, today).value, Entry::UNKNOWN);
+}

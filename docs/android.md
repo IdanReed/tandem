@@ -52,7 +52,7 @@ Effects that need an activity go through `UiRequests` (a buffered channel the ac
 ### Reminders and notification actions
 
 - An alarm fires `ReminderReceiver` (`REMINDER_DUE`), which sends `NotificationEvent::ReminderDue`; the core decides and sends `Notify::Show`. Receivers use `goAsync()` and keep the process alive until the core has loaded.
-- Notification buttons: Yes / No / dismiss go to `ReminderReceiver` → `NotificationEvent::{Yes, No, Dismissed}`. Enter, Later (snooze) and a tap open `MainActivity` directly (no trampoline) → `Enter`, `Snooze`, `Opened`.
+- Notification buttons: Yes / No / dismiss go to `ReminderReceiver` → `NotificationEvent::{Yes, No, Dismissed}`. Enter, Later (snooze) and a tap open `MainActivity` directly (no trampoline) → `Enter`, `Snooze`, `Opened`. Enter opens the number popup, as upstream does, rather than an inline `RemoteInput` (`EnterValue` is for iOS's text-input action).
 - `BootReceiver`: `BOOT_COMPLETED` and `MY_PACKAGE_REPLACED` only keep the process alive until the core's startup schedule is applied. Time, time-zone and exact-alarm permission changes send `Foreground`, which replans.
 
 ### Sync
