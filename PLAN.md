@@ -199,8 +199,8 @@ Every tier has a single entry point. An agent may only report "done" with the ti
 
 **Build path, spike S3 in M0:**
 
-1. **xtool** (nixpkgs; 2.0 is in beta) builds SwiftPM iOS apps on Linux. It uses a Darwin SDK extracted from `Xcode.xip`, which needs a **free** Apple ID download, run once as `! xtool setup` by you.
-2. The Rust core cross-compiles to `aarch64-apple-ios` as a **staticlib**, which needs no Apple linker. Bundled SQLite's C code is compiled with nixpkgs clang `-target arm64-apple-ios -isysroot <xtool SDK>`. If `boltffi pack apple` needs macOS, we assemble the xcframework by hand (it's a directory plus Info.plist).
+1. **xtool** (nixpkgs; 2.0 is in beta) builds SwiftPM iOS apps on Linux. It uses a Darwin SDK extracted from `Xcode.xip`. You download **Xcode 27.1** once with a free Apple ID; it has to match nixpkgs Swift 6.4.2. Then `nix run .#ios-sdk-setup -- ~/Downloads/Xcode_27.1.xip` runs unattended (S3, ADR 0003).
+2. The Rust core cross-compiles to `aarch64-apple-ios` as a **staticlib**, which needs no Apple linker. Bundled SQLite's C code is compiled with nixpkgs clang `-target arm64-apple-ios -isysroot <xtool SDK>`. `boltffi pack apple` needs macOS (it calls `xcodebuild` and `lipo`), so on Linux we use `boltffi generate swift`/`header` and assemble the xcframework by hand (it's a directory plus Info.plist).
 3. xtool links the app and produces an **unsigned .ipa**.
 
 **Install path:**
@@ -208,11 +208,13 @@ Every tier has a single entry point. An agent may only report "done" with the ti
 - **SideStore** on the partner's iPhone signs the .ipa with a free Apple ID and refreshes it on the device every 7 days.
 - One-time setup:
   - Turn on Developer Mode.
-  - Make the pairing file with `jitterbugpair`, which runs on Linux.
+  - Install SideStore and make the pairing file with **iloader**, which is in nixpkgs. jitterbugpair is archived.
 - Free-account limits:
   - 3 active sideloaded apps, SideStore included.
   - 10 app IDs per 7 days; the app plus its widget extension use 2.
-- **Likely friction:** iOS allows one active VPN, and SideStore's refresh uses a local VPN, so Tailscale has to be switched off for a moment each week. The fallback is weekly reinstall from Linux over USB with xtool.
+- **Confirmed friction:** iOS runs one VPN at a time, and SideStore's LocalDevVPN has to be on while it installs or refreshes, so Tailscale goes off for a moment each week. A Shortcut that swaps the two is untested; the fallback is a weekly reinstall over USB.
+- **Apple's sign-in changes on 2026-11-20 broke some tools,** and SideStore 0.6.4 is marked do-not-use. Check the latest release first (`docs/install-ios.md`).
+- **App Groups and widget extensions work under SideStore,** which rewrites the IDs. xtool 1.24's own free-ID install drops App Groups, so that fallback loses widgets until xtool 2.0.
 
 **Limits:**
 
@@ -389,8 +391,8 @@ Prepared autonomously; **each outward step needs your approval.**
 
 ## 11. Steps only you can do
 
-1. **When S3 asks:** run `! xtool setup`, which needs an Apple ID login and the Xcode.xip download.
-2. **Partner's iPhone:** turn on Developer Mode, install SideStore (pairing file made with `jitterbugpair` on Linux), and install Tailscale on Headscale.
+1. **iOS SDK:** download Xcode 27.1 (`Xcode_27.1.xip`, about 5 GB) from developer.apple.com with any Apple ID, then run `nix run .#ios-sdk-setup -- ~/Downloads/Xcode_27.1.xip`. It needs about 25 GB free while it runs and keeps about 7 GB. For USB installs, add `services.usbmuxd.enable = true` to your NixOS config.
+2. **Partner's iPhone:** turn on Developer Mode, install SideStore with iloader from Linux, and install Tailscale on Headscale.
 3. **Your Android phone:** allow installs from unknown sources, and have Tailscale connected.
 4. **Approve the M5 outward steps:**
    - Create the Forgejo repo and GitHub mirror.
