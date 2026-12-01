@@ -1,0 +1,65 @@
+# Builds the sync server's OCI image with Nix and publishes it to GHCR as
+# ghcr.io/idanreed/habits-server:<version>, the shape of ratio-manager's image
+# workflow (BBS builds its own images the same way: ratio-manager,
+# caddy-cloudflare).
+#
+# Runs on a v<version> tag, or by hand. The version is the image's own tag
+# (nix/server.nix); a git tag that disagrees fails before anything is built or
+# pushed, and an existing tag is never overwritten, because BBS pins the digest
+# behind it (stacks/habits/compose.yaml + tests/lib/images.nix). The runbook
+# is docs/deploy.md.
+#
+# No untrusted input reaches a shell: the token and actor arrive through env,
+# and the ref name is the runner's own GITHUB_REF_NAME, only ever quoted.
+name: server-image
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: cachix/install-nix-action@v31
+        with:
+          extra_nix_config: |
+            experimental-features = nix-command flakes
+      - name: Version
+        id: version
+        run: |
+          version=$(nix eval --raw .#server-image.imageTag)
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::tag $GITHUB_REF_NAME does not match the image version $version (nix/server.nix)"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      # The release binaries end to end in the build sandbox: dev-oidc issues a
+      # token, the server verifies it and accepts a sync, the dashboard and the
+      # API refuse anonymous requests, the healthcheck subcommand answers. The
+      # full suite (T1) gates the commit before it is tagged.
+      - name: Smoke test
+        run: nix build .#checks.x86_64-linux.server-smoke -L
+      - name: Build
+        run: nix build .#server-image -L
+      - name: Push
+        env:
+          GH_ACTOR: ${{ github.actor }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          ref="docker://ghcr.io/idanreed/habits-server:$VERSION"
+          skopeo() { nix run nixpkgs#skopeo -- "$@"; }
+          if skopeo inspect --creds "$GH_ACTOR:$GH_TOKEN" "$ref" >/dev/null 2>&1; then
+            echo "::error::$ref already exists; bump the version rather than move a pinned tag"
+            exit 1
+          fi
+          skopeo copy --dest-creds "$GH_ACTOR:$GH_TOKEN" docker-archive:result "$ref"
+          digest=$(skopeo inspect --creds "$GH_ACTOR:$GH_TOKEN" --format '{{.Digest}}' "$ref")
+          echo "pushed ghcr.io/idanreed/habits-server:$VERSION@$digest" | tee -a "$GITHUB_STEP_SUMMARY"
