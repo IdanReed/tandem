@@ -82,6 +82,17 @@ class Device:
     def sh(self, cmd: str, check: bool = True) -> str:
         return self.run("shell", cmd, check=check).decode(errors="replace").strip()
 
+    def root(self, attempts: int = 10) -> None:
+        """`adb root`, retried: right after boot adbd sometimes drops the
+        request ("unable to connect for root: closed")."""
+        for _ in range(attempts):
+            self.run("root", check=False, timeout=60)
+            time.sleep(2)
+            self.run("wait-for-device", check=False, timeout=60)
+            if self.sh("id -u", check=False) == "0":
+                return
+        raise AdbError("adb root failed (google_apis images allow it; is this a playstore image?)")
+
     def wait_boot(self, timeout: float = 300) -> None:
         self.run("wait-for-device", timeout=timeout)
         deadline = time.time() + timeout
@@ -258,7 +269,7 @@ def prepare(dev: Device, dataset: dict, spec: dict) -> dict:
     want = spec["device"]
     if dataset["timezone"] != "UTC" or want["timezone"] != "UTC":
         raise SystemExit("parity: only a UTC dataset is supported (epoch maths)")
-    dev.run("root")
+    dev.root()
     dev.wait_boot()
     s = dev.sh
     # Locale: change only if needed (needs a framework restart).

@@ -147,14 +147,19 @@ let
     }
     trap stop_emulator EXIT
 
+    # Captured into a staging dir; the sets rotate only on success, so a
+    # failed run never costs the last good set.
     out="$parity/upstream"
+    python3 ${tools}/parity.py capture --app upstream --apk "$apk" --source ${upstream} \
+      --serial "$serial" --screens ${tools}/screens.json --fixtures ${fixtures} \
+      --out "$out.new" "$@"
     if [ -f "$out/manifest.json" ]; then
       rm -rf "$out.prev"
       mv "$out" "$out.prev"
     fi
-    python3 ${tools}/parity.py capture --app upstream --apk "$apk" --source ${upstream} \
-      --serial "$serial" --screens ${tools}/screens.json --fixtures ${fixtures} --out "$out" "$@"
-    if [ -d "$out.prev" ]; then
+    rm -rf "$out"
+    mv "$out.new" "$out"
+    if [ -f "$out.prev/manifest.json" ]; then
       python3 ${tools}/report.py diff "$out.prev" "$out" --json "$out/determinism.json"
     fi
   '';
