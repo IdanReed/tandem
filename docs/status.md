@@ -2,14 +2,14 @@
 
 The orchestrator keeps this file up to date. It's the resume point after compaction or a crash.
 
-## Current milestone: M0 closing (S4) · M1 closing (oracle wiring) · M2 in progress
+## Current milestone: M0 done (tag m0) · M1 gate met, code review pending · M2 in progress
 
 | Track | Owner | Branch/worktree | State | Notes |
 |---|---|---|---|---|
 | S1 flake + workspace | orchestrator | main | done | T1 green: rust-clippy, rust-fmt, rust-tests, nix-fmt, nix-statix, nix-deadnix |
 | S2 Crux+BoltFFI → Android | agent | worktree | in progress | |
 | S3 iOS on Linux | agent | merged | done (partial: SDK-gated) | Swift↔Rust on Linux 7/7; ios-build wired, SKIPs until SDK; boltffi pack apple needs macOS → generate swift + hand-built xcframework |
-| S4 oracle harness | agent | worktree | in progress | extended: wire habits-domain + 10k diff |
+| S4 oracle harness | agent | merged | done | hermetic Gradle (fetchDeps); T4 10k cases seed 1 and seed 7: 0 mismatches, --score-tol 0 (bit-exact); corpus replay in T1 |
 | M2 contract | orchestrator | main | done | fa62cd2 habits-sync implemented (13 tests); store/dashboard signatures; ADR 0004 |
 | M2 B1 core app + ffi | agent | worktree | in progress | integrates B4 + B2 when they merge (orchestrator notifies) |
 | M2 B2 store/server/auth/testkit | agent | worktree | in progress | also property-tests habits-sync |
@@ -24,6 +24,7 @@ The orchestrator keeps this file up to date. It's the resume point after compact
 - Arm the deadman watchdog (the auto-mode classifier blocked the assistant from doing it).
 
 ## Log
+- 2026-12-01: S4 merged. M0 gate met → tag m0. M1 gate (ported tests, T4 0/10k, CSV golden, .db round-trips) met; /code-review pass on domain+io+sync before tag m1. T1 264/264.
 - 2026-11-30: S3 merged; T2 (`nix run .#verify`) green on main. PLAN §7/§11 updated (Xcode 27.1 + ios-sdk-setup; iloader; VPN conflict confirmed).
 - 2026-11-30: A-io merged (T1: 100/100 tests). Contract gaps relayed to A-algo: score lookup defaulting to 0.0, list-order helper.
 - 2026-11-30: M1 started in parallel with M0 spikes (domain has no dependency on Crux/iOS). Store schema moved to M2-B2.

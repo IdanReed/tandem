@@ -131,7 +131,7 @@ Rules for the core:
 - Incrementing from UNKNOWN gives 999.
 - An AT_MOST habit with an empty period counts as completed.
 - Numerical values are stored ×1000.
-- `num ≥ den` normalises to 1/1.
+- The `Frequency` model only normalises `num == den` to 1/1. The edit UI separately resets `num ≥ den` to 1/1, and the numerical picker can keep an old numerator (e.g. 3/7 numerical). `docs/oracle.md` lists all 21 upstream quirks.
 - No undo, since upstream has none.
 
 **Upstream tests to port first:** `ScoreListTest` (23), `EntryListTest` (14), `StreakListTest`, `ScoreTest`, `EntryTest`, `WeekdayListTest`, `DatesTest`, `ImportTest`, `HabitsCSVExporterTest`, `Version22/23/26Test`. That's about 274 core tests in all, plus the `csv_export/` golden output.
