@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Debug builds only: the T5 parity harness's hook (docs/android.md). -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <receiver
+            android:name=".debug.ParityReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.idanreed.habits.debug.IMPORT" />
+                <action android:name="com.idanreed.habits.debug.PREFS" />
+                <action android:name="com.idanreed.habits.debug.OPEN" />
+            </intent-filter>
+        </receiver>
+    </application>
+</manifest>

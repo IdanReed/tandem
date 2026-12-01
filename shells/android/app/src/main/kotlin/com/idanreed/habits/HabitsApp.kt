@@ -99,9 +99,11 @@ class HabitsApp : Application() {
      * one on the same database, as a relaunched process would. With
      * [deleteDatabase], the new core starts from an empty database.
      */
-    fun restartCore(deleteDatabase: Boolean = false) {
+    fun restartCore(deleteDatabase: Boolean = false, whileClosed: () -> Unit = {}) {
         core.close()
         if (deleteDatabase) deleteDatabase(Core.DB_NAME)
+        // Debug hooks may edit the closed store here (the parity harness's prefs).
+        whileClosed()
         core = newCore()
     }
 }

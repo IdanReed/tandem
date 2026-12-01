@@ -30,12 +30,19 @@ class PlatformEffects(private val context: Context, private val ui: UiRequests) 
     private val _lastShared = MutableStateFlow<String?>(null)
     val lastShared: StateFlow<String?> = _lastShared.asStateFlow()
 
+    /** Every message shown so far, newest last (a test hook: import and export results). */
+    private val _messages = MutableStateFlow<List<String>>(emptyList())
+    val messages: StateFlow<List<String>> = _messages.asStateFlow()
+
     fun handle(op: PlatformOperation) {
         when (op) {
             is PlatformOperation.PickFile -> ui.send(UiRequest.PickFile(op.mimeTypes))
             is PlatformOperation.ShareFile -> share(op.path, op.mimeType)
             is PlatformOperation.OpenUrl -> ui.send(UiRequest.Start(Intent(Intent.ACTION_VIEW, Uri.parse(op.url))))
-            is PlatformOperation.ShowMessage -> ui.send(UiRequest.Message(op.text))
+            is PlatformOperation.ShowMessage -> {
+                _messages.value = _messages.value + op.text
+                ui.send(UiRequest.Message(op.text))
+            }
             is PlatformOperation.Confetti ->
                 // Upstream showConfetti: nothing when the system animator scale is 0.
                 if (animatorScale() != 0f) ui.send(UiRequest.Confetti(op.color, op.x, op.y))

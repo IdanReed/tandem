@@ -5,6 +5,7 @@
 #   nix run .#android-test-e2e     build, boot if needed, start dev-oidc + server,
 #                                  connectedDebugAndroidTest, check the server
 #   nix run .#android-screenshots  Roborazzi goldens: verify | record | compare
+#   nix run .#parity-shots-ours    T5: our app on the parity emulator (docs/parity.md)
 # plus verify.t2 (JVM unit + screenshot tests + assembleDebug) and verify.t3
 # (e2e). Pins: docs/adr/0002-crux-boltffi-pins.md; the shell: docs/android.md.
 {
@@ -18,6 +19,9 @@ let
   boltffi = import ./boltffi.nix ctx;
   # dev-oidc and habits-server for the sign-in + sync e2e (docs/dev-oidc.md).
   server = (import ./server.nix ctx).packages;
+  # The T5 harness (P1): its emulator app; tools and fixtures come from the repo.
+  parityEmulator = (import ./parity.nix ctx).apps.parity-emulator.program;
+  parityPython = pkgs.python3.withPackages (ps: [ ps.pillow ]);
 
   pins = {
     # compileSdk. AGP 9.5.3 supports API 37; Compose 1.13 (BOM 2026.11.01)
@@ -373,6 +377,56 @@ let
     esac
   '';
 
+  # T5, our side: the debug APK on the parity emulator, captured through
+  # tools/parity/parity.py's `ours` adapter into $cache/parity/ours (the same
+  # screen ids and manifest format as parity-shots-upstream).
+  parityShotsOurs =
+    mkScript "parity-shots-ours"
+      (
+        buildInputs
+        ++ [
+          sdk
+          parityPython
+        ]
+      )
+      ''
+        ${generate}
+        ${gradleRun}
+        echo "::: gradle assembleDebug"
+        gradle_run assembleDebug
+        apk="$repo/shells/android/app/build/outputs/apk/debug/app-debug.apk"
+        parity="$cache/parity"
+
+        serial="emulator-''${PARITY_PORT:-5590}"
+        started=0
+        if [ "$(${parityEmulator} status)" != "$serial up" ]; then
+          ${parityEmulator} start
+          started=1
+        fi
+        stop_emulator() {
+          if [ "$started" = 1 ] && [ "''${PARITY_KEEP_EMULATOR:-0}" != 1 ]; then
+            ${parityEmulator} stop
+          fi
+        }
+        trap stop_emulator EXIT
+
+        # Staged, then rotated only on success (as parity-shots-upstream).
+        out="$parity/ours"
+        python3 "$repo/tools/parity/parity.py" capture --app ours --apk "$apk" \
+          --source "$(git -C "$repo" rev-parse HEAD)" \
+          --serial "$serial" --screens "$repo/tools/parity/screens.json" \
+          --fixtures "$repo/fixtures/parity" --out "$out.new" "$@"
+        if [ -f "$out/manifest.json" ]; then
+          rm -rf "$out.prev"
+          mv "$out" "$out.prev"
+        fi
+        rm -rf "$out"
+        mv "$out.new" "$out"
+        if [ -f "$out.prev/manifest.json" ]; then
+          python3 "$repo/tools/parity/report.py" diff "$out.prev" "$out" --json "$out/determinism.json" || true
+        fi
+      '';
+
   app = drv: {
     type = "app";
     program = lib.getExe drv;
@@ -409,6 +463,7 @@ in
     android-emulator = app androidEmulator;
     android-test-e2e = app androidTestE2e;
     android-screenshots = app androidScreenshots;
+    parity-shots-ours = app parityShotsOurs;
   };
 
   devShells.android = pkgs.mkShell (

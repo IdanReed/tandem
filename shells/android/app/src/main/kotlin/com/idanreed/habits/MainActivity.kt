@@ -39,6 +39,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
@@ -200,7 +202,8 @@ class MainActivity : ComponentActivity() {
             }
         }
 
-        Box(Modifier.fillMaxSize()) {
+        // Test tags double as resource ids for UI Automator (the T5 parity harness).
+        Box(Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }) {
             AppContent(vm, core::update, openUrl = { url ->
                 app.ui.send(UiRequest.Start(Intent(Intent.ACTION_VIEW, Uri.parse(url))))
             })

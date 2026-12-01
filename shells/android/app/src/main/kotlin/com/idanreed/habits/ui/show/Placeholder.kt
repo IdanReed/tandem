@@ -3,7 +3,10 @@ package com.idanreed.habits.ui.show
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -24,7 +27,8 @@ import com.idanreed.habits.ui.theme.LocalHabitsColors
  * Stand-in for the habit screen until C2's `:charts` module lands with the
  * real `ShowHabitScreen(vm, onEvent)` (cards, charts, history editor). It
  * keeps the same signature so the swap is one import: the toolbar in the
- * habit's colour, the edit action and the subtitle.
+ * habit's colour, the edit action and the subtitle. The `detail.scroll` and
+ * `card.*` tags are the T5 parity contract (tools/parity/screens.json).
  */
 @Composable
 fun ShowHabitScreen(vm: ShowHabitViewModel, onEvent: (Event) -> Unit, modifier: Modifier = Modifier) {
@@ -42,14 +46,16 @@ fun ShowHabitScreen(vm: ShowHabitViewModel, onEvent: (Event) -> Unit, modifier: 
                 })
             }
         }
-        vm.subtitle.question?.let {
-            Text(it, color = colors.palette(vm.color), fontSize = 16.sp, modifier = Modifier.padding(16.dp))
+        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).testTag("detail.scroll")) {
+            Column(Modifier.fillMaxWidth().background(colors.headerBg).padding(16.dp).testTag("card.subtitle")) {
+                vm.subtitle.question?.let { Text(it, color = colors.palette(vm.color), fontSize = 16.sp) }
+                Text(
+                    listOfNotNull(vm.subtitle.frequencyLabel, vm.subtitle.reminderLabel).joinToString("   "),
+                    color = colors.contrast60,
+                    fontSize = 14.sp,
+                    modifier = Modifier.padding(top = 8.dp),
+                )
+            }
         }
-        Text(
-            listOfNotNull(vm.subtitle.frequencyLabel, vm.subtitle.reminderLabel).joinToString("   "),
-            color = colors.contrast60,
-            fontSize = 14.sp,
-            modifier = Modifier.padding(horizontal = 16.dp),
-        )
     }
 }

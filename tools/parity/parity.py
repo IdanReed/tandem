@@ -421,15 +421,120 @@ class Upstream:
 
 
 class Ours:
-    """Our Compose app (M3). To implement: install(), load_dataset() through
-    the app's own Loop .db import, apply_state() for every screens.json state
-    key, launch() for every screen kind, and element() returning the
-    testTag-as-resource-id names from screens.json `elements.*.ours`."""
+    """com.idanreed.habits debug build (shells/android, docs/android.md).
+
+    The app keeps its data and preferences in the Rust core's store, so
+    everything goes through a debug-only hook, `.debug.ParityReceiver`
+    (not exported; adbd is root):
+
+    - load_dataset: the .db is copied into the app with run-as, then
+      imported through the app's own Loop .db import (`ImportEvent::FilePicked`,
+      as the file picker does). The first launch's intro is ended by the
+      `first_run_done` state below.
+    - apply_state: the app is force-stopped, then the hook writes every state
+      key into the store's `prefs` table (upstream's key names) and starts a
+      fresh core on them.
+    - launch: navigation is the core's, so the hook sends the events a user
+      would (open a habit, select and edit it, create one, open settings or
+      about), then MainActivity is started and draws that route. The intro is
+      what a first run shows, so it is reached by setting `pref_first_run`.
+
+    Elements are Compose test tags exposed as resource ids
+    (testTagsAsResourceId), so element() is the bare tag.
+    """
 
     name = "ours"
+    package = "com.idanreed.habits"
+    receiver = "com.idanreed.habits/.debug.ParityReceiver"
+    THEMES = Upstream.THEMES
 
-    def __init__(self, *_):
-        raise SystemExit("parity: the 'ours' adapter lands with the M3 Android shell")
+    def __init__(self, dev: Device, dataset: dict, spec: dict):
+        self.dev, self.dataset, self.spec = dev, dataset, spec
+        self.uuids = {h["slug"]: h["uuid"] for h in dataset["habits"]}
+        self.files = f"/data/user/0/{self.package}/files"
+
+    def element(self, name: str) -> str:
+        return self.spec["elements"][name]["ours"]
+
+    def install(self, apk: Path) -> None:
+        self.dev.run("uninstall", self.package, check=False)
+        self.dev.run("install", "-r", "-t", str(apk), timeout=300)
+        self.dev.sh(f"pm grant {self.package} android.permission.POST_NOTIFICATIONS", check=False)
+
+    def _write(self, rel: str, data: bytes) -> None:
+        """As Upstream._write: run-as, then the sha256 read back."""
+        p = self.package
+        self.dev.sh(f"run-as {p} mkdir -p {Path(rel).parent}")
+        want = hashlib.sha256(data).hexdigest()
+        for _ in range(3):
+            self.dev.run("exec-in", "run-as", p, "sh", "-c", f"cat > {rel}", data=data)
+            for _ in range(20):
+                got = self.dev.sh(f"run-as {p} sha256sum {rel}", check=False).split(" ")[0]
+                if got == want:
+                    return
+                time.sleep(0.25)
+        raise AdbError(f"could not write {rel} into {p}")
+
+    def _hook(self, action: str, extras: str) -> str:
+        """One broadcast to the hook; `am broadcast` waits for its answer."""
+        out = self.dev.sh(f"am broadcast --include-stopped-packages -n {self.receiver} "
+                          f"-a com.idanreed.habits.debug.{action} {extras}")
+        m = re.search(r'result=(-?\d+), data="(.*)"', out)
+        if not m or m.group(1) != "-1":
+            raise AdbError(f"hook {action} failed: {out}")
+        return m.group(2)
+
+    def load_dataset(self, db: Path) -> None:
+        self.dev.sh(f"am force-stop {self.package}")
+        self._write("files/parity/parity.db", db.read_bytes())
+        result = self._hook("IMPORT", f"--es path {self.files}/parity/parity.db")
+        log(f"    import: {result}")
+        if "imported" not in result.lower():
+            raise AdbError(f"the import didn't succeed: {result}")
+
+    def _prefs(self, prefs: dict[str, object]) -> None:
+        spec = ";".join(f"{k}={str(v).lower() if isinstance(v, bool) else v}" for k, v in prefs.items())
+        # Killed first, so a running core can't write its prefs back.
+        self.dev.sh(f"am force-stop {self.package}")
+        self._hook("PREFS", f"--es prefs '{spec}'")
+
+    def apply_state(self, state: dict) -> None:
+        today = date.fromisoformat(self.dataset["today"])
+        day_ms = int(datetime(today.year, today.month, today.day,
+                              tzinfo=timezone.utc).timestamp() * 1000)
+        hint_number, hint_ms = {
+            "none": (100, day_ms),               # every hint already shown today
+            "first": (-1, day_ms - 86_400_000),  # hint 0 is due
+        }[state["hint"]]
+        self._prefs({
+            "pref_first_run": not state["first_run_done"],
+            "last_hint_number": hint_number,
+            "last_hint_timestamp": hint_ms,
+            "pref_theme": self.THEMES[state["theme"]],
+            "pref_pure_black": state["pure_black"],
+            "pref_default_order": state["order"],
+            "pref_default_secondary_order": state["secondary_order"],
+            "pref_show_completed": state["show_completed"],
+            "pref_show_archived": state["show_archived"],
+            "pref_unknown_enabled": state["question_marks"],
+            "pref_checkmark_reverse_order": state["reverse_days"],
+        })
+
+    def launch(self, screen: dict) -> None:
+        kind = screen["screen"]
+        if kind == "intro":
+            # A first run shows the intro (the core pushes it at startup).
+            self._prefs({"pref_first_run": True})
+        elif kind != "list":
+            extras = f"--es route {kind}"
+            if kind in ("detail", "edit"):
+                extras += f" --es habit {self.uuids[screen['habit']]}"
+            elif kind == "edit_new":
+                extras += f" --ez numerical {str(screen['habit_type'] == 'numerical').lower()}"
+            self._hook("OPEN", extras)
+        out = self.dev.sh(f"am start -W -n {self.package}/.MainActivity")
+        if "Status: ok" not in out:
+            raise AdbError(f"am start MainActivity failed: {out}")
 
 
 ADAPTERS = {"upstream": Upstream, "ours": Ours}
