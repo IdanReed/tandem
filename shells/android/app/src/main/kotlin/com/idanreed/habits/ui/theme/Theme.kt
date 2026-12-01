@@ -5,6 +5,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RippleConfiguration
+import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
@@ -12,10 +13,13 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.PlatformTextStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.DeviceFontFamilyName
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.TextUnit
 import com.idanreed.habits.charts.FontAwesome
 import com.idanreed.habits.shared.ColorVm
 import com.idanreed.habits.shared.ThemeVm
@@ -183,6 +187,39 @@ object Fonts {
         )
 }
 
+/**
+ * Text measured like upstream's TextViews: line height from the font's
+ * metrics with font padding, not Material 3's fixed line heights (which
+ * spread 14 sp text over 24 sp lines).
+ */
+private fun TextStyle.textView() =
+    copy(
+        lineHeight = TextUnit.Unspecified,
+        lineHeightStyle = null,
+        platformStyle = PlatformTextStyle(includeFontPadding = true),
+    )
+
+private val TextViewTypography: Typography =
+    Typography().run {
+        Typography(
+            displayLarge = displayLarge.textView(),
+            displayMedium = displayMedium.textView(),
+            displaySmall = displaySmall.textView(),
+            headlineLarge = headlineLarge.textView(),
+            headlineMedium = headlineMedium.textView(),
+            headlineSmall = headlineSmall.textView(),
+            titleLarge = titleLarge.textView(),
+            titleMedium = titleMedium.textView(),
+            titleSmall = titleSmall.textView(),
+            bodyLarge = bodyLarge.textView(),
+            bodyMedium = bodyMedium.textView(),
+            bodySmall = bodySmall.textView(),
+            labelLarge = labelLarge.textView(),
+            labelMedium = labelMedium.textView(),
+            labelSmall = labelSmall.textView(),
+        )
+    }
+
 /** Material's default ripple alphas, minus the hover overlay. */
 @OptIn(ExperimentalMaterial3Api::class)
 private val NoHoverRipple =
@@ -225,7 +262,7 @@ fun HabitsTheme(theme: ThemeVm, content: @Composable () -> Unit) {
                 outline = colors.contrast40,
             )
         }
-    MaterialTheme(colorScheme = scheme) {
+    MaterialTheme(colorScheme = scheme, typography = TextViewTypography) {
         CompositionLocalProvider(
             LocalHabitsColors provides colors,
             // Upstream's views draw no hover highlight under a mouse pointer;

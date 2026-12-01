@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.union
@@ -38,6 +39,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -102,7 +104,7 @@ fun EditScreen(vm: EditVm, onEvent: (Event) -> Unit, modifier: Modifier = Modifi
                 }
                 FormBox(stringResource(R.string.color), Modifier.width(80.dp).fillMaxHeight(), fill = true) {
                     Box(
-                        Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                        Modifier.padding(horizontal = 20.dp, vertical = 14.dp)
                             .fillMaxSize()
                             .background(colors.palette(vm.color), RoundedCornerShape(2.dp))
                             .clickable { edit(EditEvent.PickColor) }
@@ -163,13 +165,16 @@ private fun FormBox(
     content: @Composable () -> Unit,
 ) {
     val colors = LocalHabitsColors.current
+    // FormOuterBox (4/8 dp), the bordered FormInnerBox at its top padding,
+    // and FormLabel pulled up across the border (marginTop -15 dp after the
+    // box's 8 dp drawable padding, so it starts 7 dp above the line). The
+    // field starts 5 dp below the line (the label's -4 dp bottom margin).
     Box(modifier.padding(start = 4.dp, end = 4.dp, top = 4.dp, bottom = 8.dp)) {
         Column(
-            Modifier.padding(top = 8.dp)
-                .fillMaxWidth()
+            Modifier.fillMaxWidth()
                 .then(if (fill) Modifier.fillMaxHeight() else Modifier)
                 .border(1.dp, colors.contrast20, RoundedCornerShape(4.dp))
-                .padding(top = 8.dp),
+                .padding(top = 5.dp),
         ) {
             content()
         }
@@ -177,7 +182,11 @@ private fun FormBox(
             label,
             color = colors.text,
             fontSize = 12.sp,
-            modifier = Modifier.padding(start = 8.dp).background(colors.contrast0).padding(horizontal = 8.dp),
+            modifier =
+                Modifier.offset(y = (-7).dp)
+                    .padding(start = 8.dp)
+                    .background(colors.contrast0)
+                    .padding(horizontal = 8.dp),
         )
     }
 }
@@ -203,7 +212,8 @@ private fun FormInput(
                 onValueChange = { if (it.length <= maxLength) onChange(it) },
                 maxLines = maxLines,
                 singleLine = maxLines == 1,
-                textStyle = TextStyle(color = colors.text, fontSize = 16.sp),
+                // EditText metrics: line height with font padding.
+                textStyle = TextStyle(color = colors.text, fontSize = 16.sp, platformStyle = PlatformTextStyle(includeFontPadding = true)),
                 cursorBrush = SolidColor(colors.accent),
                 keyboardOptions =
                     KeyboardOptions(

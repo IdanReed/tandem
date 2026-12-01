@@ -15,8 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -39,6 +37,7 @@ import com.idanreed.habits.shared.SettingsEvent
 import com.idanreed.habits.shared.SettingsVm
 import com.idanreed.habits.shared.SyncStateVm
 import com.idanreed.habits.shared.SyncVm
+import com.idanreed.habits.ui.common.CompatSwitch
 import com.idanreed.habits.ui.common.Toolbar
 import com.idanreed.habits.ui.theme.HabitsColors
 import com.idanreed.habits.ui.theme.LocalHabitsColors
@@ -55,7 +54,7 @@ private const val SETTINGS_TOOLBAR_COLOR = 11
 @Composable
 fun SettingsScreen(vm: SettingsVm, sync: SyncVm, onEvent: (Event) -> Unit, modifier: Modifier = Modifier) {
     val colors = LocalHabitsColors.current
-    Column(modifier.fillMaxSize().background(colors.windowBg)) {
+    Column(modifier.fillMaxSize().background(colors.contrast0)) {
         Toolbar(
             title = vm.title,
             background = colors.toolbar(SETTINGS_TOOLBAR_COLOR),
@@ -70,7 +69,7 @@ fun SettingsScreen(vm: SettingsVm, sync: SyncVm, onEvent: (Event) -> Unit, modif
                         color = colors.accent,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Medium,
-                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 8.dp),
+                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp),
                     )
                 }
                 if (section.items.any { it.key == SettingKey.SIGNIN || it.key == SettingKey.SIGNOUT }) {
@@ -107,21 +106,11 @@ private fun SettingRow(item: SettingItemVm, onClick: () -> Unit) {
         }
         val kind = item.kind
         if (kind is SettingKind.Switch) {
-            Spacer(Modifier.width(16.dp))
-            Switch(
+            Spacer(Modifier.width(8.dp))
+            CompatSwitch(
                 checked = kind.checked,
-                onCheckedChange = { onClick() },
+                onChange = onClick,
                 enabled = item.enabled,
-                colors =
-                    SwitchDefaults.colors(
-                        checkedThumbColor = colors.accent,
-                        checkedTrackColor = colors.accent.copy(alpha = 0.5f),
-                        checkedBorderColor = Color.Transparent,
-                        uncheckedThumbColor = if (colors.dark) Material.grey400 else Material.grey50,
-                        uncheckedTrackColor = if (colors.dark) Material.grey600 else Material.grey400,
-                        uncheckedBorderColor = Color.Transparent,
-                    ),
-                thumbContent = null,
                 modifier = Modifier.testTag("switch:${item.key.name}"),
             )
         }
