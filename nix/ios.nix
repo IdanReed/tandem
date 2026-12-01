@@ -1,5 +1,10 @@
-# Track: ios (M0 spike S3). Builds the SwiftUI shell on Linux with xtool.
-# Pipeline and fallbacks: docs/adr/0003-ios-on-linux.md; evidence: docs/spikes/s3-ios.md.
+# Track: ios (M0 spike S3, M3 track C3). Builds the SwiftUI shell on Linux with
+# xtool. Pipeline and fallbacks: docs/adr/0003-ios-on-linux.md; the shell:
+# docs/ios.md.
+#
+#   nix run .#ios-codegen        Swift types, BoltFFI bindings, type schema
+#   nix run .#swift-linux-test   swift build + swift test on Linux (no SDK)
+#   nix run .#ios-build          Habits.ipa + HabitsFFI.xcframework (needs the SDK)
 #
 # The one impure input is xtool's Darwin SDK, which the user builds once from an
 # Xcode .xip they download with their Apple ID (`nix run .#ios-sdk-status` says how).
@@ -11,9 +16,11 @@
   lib,
   toolchain,
   ...
-}:
+}@ctx:
 let
   inherit (pkgs) xtool;
+  # Must equal the boltffi runtime crate (ADR 0002); shared with nix/android.nix.
+  boltffi = import ./boltffi.nix ctx;
   llvm = pkgs.llvmPackages.llvm;
   clang = pkgs.llvmPackages.clang-unwrapped;
 
@@ -208,29 +215,138 @@ let
     ${lib.getExe sdkStatus.drv}
   '';
 
-  # Linux proof for PLAN.md §7: Swift -> C module -> Rust staticlib (with bundled
-  # SQLite), built and tested with nixpkgs Swift. No Darwin SDK involved.
-  swiftLinuxTest = mkApp "swift-linux-test" [ toolchain swift pkgs.swiftpm pkgs.stdenv.cc ] ''
+  # Generated Swift, all git-ignored (like shells/android/generated/):
+  #   Generated/SharedTypes/   facet types + Serde runtime (crates/ffi codegen binary)
+  #   Generated/HabitsFFI/     BoltFFI bindings (`boltffi generate swift`; `pack
+  #                            apple` needs macOS, S3), header moved next to the
+  #                            CHabitsFFI module map
+  #   Generated/schema.json    the facet registry behind those types
+  #                            (shells/ios/tools/schema), read by the fixture tests
+  codegen = mkApp "ios-codegen" [ toolchain boltffi pkgs.stdenv.cc ] ''
     ${helpers}
     root=$(repo_root)
     shell="$root/shells/ios"
-    triple=x86_64-unknown-linux-gnu
+    gen="$shell/Generated"
+    mkdir -p "$gen"
 
-    echo "::: cargo build (staticlib, $triple, bundled SQLite)"
-    cargo build --manifest-path "$shell/spike/rust-staticlib/Cargo.toml" \
-      --release --features sqlite --target "$triple" --target-dir "$cache/target"
-    mkdir -p "$shell/.rust/$triple"
-    cp "$cache/target/$triple/release/libhabits_spike.a" "$shell/.rust/$triple/"
+    echo "::: codegen swift (facet types)"
+    rm -rf "$gen/SharedTypes"
+    cargo run --locked --quiet --manifest-path "$root/Cargo.toml" \
+      -p habits-ffi --features codegen --bin codegen -- swift "$gen"
+    # facet_generate writes a standalone package; its targets are ours instead.
+    rm -f "$gen/SharedTypes/Package.swift"
+    # facet_generate 0.19.1 doesn't escape Swift keywords used as enum case
+    # names (Event::Import, SettingKind::Switch). Only the declaration needs
+    # backticks; `.import(…)` after a dot is fine (docs/ios.md, "Core gaps").
+    keywords="import|switch|default|in|is|as|do|for|if|else|while|repeat|return|throw|try|let|var"
+    keywords="$keywords|func|class|struct|enum|protocol|extension|static|self|super|true|false|nil"
+    keywords="$keywords|where|break|continue|fallthrough|guard|defer|catch|init|deinit|subscript"
+    keywords="$keywords|operator|typealias|associatedtype|inout|internal|private|public|fileprivate"
+    keywords="$keywords|open|rethrows|throws|case"
+    bt=$(printf '\140')
+    sed -i -E "s/^(    case )($keywords)([(]|\$)/\1$bt\2$bt\3/" \
+      "$gen/SharedTypes/Sources/SharedTypes/SharedTypes.swift"
 
-    swift --version 2>&1 | head -n 1
-    echo "::: swift build"
-    swift build --package-path "$shell" --scratch-path "$cache/swiftpm-linux"
-    echo "::: swift test"
-    swift test --package-path "$shell" --scratch-path "$cache/swiftpm-linux"
+    echo "::: boltffi generate swift"
+    rm -rf "$gen/HabitsFFI"
+    (cd "$root/crates/ffi" &&
+      boltffi --quiet generate swift --overlay "$shell/boltffi.apple.toml" -o "$gen/HabitsFFI")
+    mv "$gen/HabitsFFI/boltffi.h" "$shell/Sources/CHabitsFFI/boltffi.h"
+
+    echo "::: type schema"
+    cargo run --quiet --manifest-path "$shell/tools/schema/Cargo.toml" \
+      --target-dir "$cache/target" -- "$gen/schema.json"
   '';
 
+  # habits-ffi as BoltFFI's own `build` compiles it: with the
+  # `boltffi_binding_expansion` cfg and the expansion environment, BoltFFI's
+  # macros export the symbols `boltffi generate swift` binds to
+  # (`boltffi_init_class_…`); a plain cargo build exports older names
+  # (`boltffi_core_ffi_new`). Only the staticlib: the crate's cdylib would
+  # need the target's linker (Apple's, for iOS). Needs `root` and `cache`.
+  ffiStaticlib = ''
+    # ffi_staticlib <rust triple> [extra cargo args, e.g. --release]
+    ffi_staticlib() {
+      local triple=$1
+      shift
+      BOLTFFI_BINDING_EXPANSION=1 \
+        BOLTFFI_BINDING_EXPANSION_ROOT="$root/crates/ffi" \
+        BOLTFFI_BINDING_EXPANSION_SOURCE="$root/crates/ffi/src/lib.rs" \
+        BOLTFFI_BINDING_EXPANSION_SURFACE=native \
+        BOLTFFI_BINDING_METADATA_FEATURES="" \
+        cargo rustc --locked --manifest-path "$root/Cargo.toml" -p habits-ffi --lib \
+        --crate-type staticlib --target "$triple" --target-dir "$cache/target" "$@" \
+        -- --cfg boltffi_binding_expansion
+    }
+  '';
+
+  # Linux, no Darwin SDK: the generated types and bindings, HabitsKit and
+  # HabitsCore built with nixpkgs Swift and tested with XCTest against the
+  # host-built habits-ffi staticlib. The sync test runs the real dev-oidc and
+  # habits-server, started here on loopback.
+  swiftLinuxTest =
+    mkApp "swift-linux-test"
+      [
+        toolchain
+        swift
+        pkgs.swiftpm
+        pkgs.stdenv.cc
+        pkgs.curl
+        pkgs.procps
+      ]
+      ''
+        ${helpers}
+        ${ffiStaticlib}
+        root=$(repo_root)
+        shell="$root/shells/ios"
+        triple=x86_64-unknown-linux-gnu
+        target="$cache/target"
+
+        ${lib.getExe codegen.drv}
+
+        echo "::: cargo (habits-ffi staticlib, $triple; dev-oidc, habits-server)"
+        ffi_staticlib "$triple"
+        cargo build --locked --manifest-path "$root/Cargo.toml" --target-dir "$target" \
+          -p habits-dev-oidc -p habits-server
+        mkdir -p "$shell/.rust/$triple"
+        cp "$target/$triple/debug/libhabits_ffi.a" "$shell/.rust/$triple/"
+
+        work=$(mktemp -d -t habits-ios-test.XXXXXX)
+        cleanup() {
+          for pid in $(jobs -p); do kill "$pid" 2>/dev/null || true; done
+          wait 2>/dev/null || true
+          rm -rf "$work"
+        }
+        trap cleanup EXIT INT TERM
+
+        # Every sync round refreshes (the core refreshes within 60 s of expiry)
+        # and dev-oidc rotates the refresh token on each refresh.
+        oidc_port=''${HABITS_IOS_TEST_OIDC_PORT:-18611}
+        server_port=''${HABITS_IOS_TEST_SERVER_PORT:-18610}
+        issuer="http://127.0.0.1:$oidc_port/application/o/habits/"
+        "$target/debug/dev-oidc" serve --listen "127.0.0.1:$oidc_port" \
+          --access-token-ttl 5 --quiet &
+        HABITS_DB="$work/server.db" HABITS_LISTEN="127.0.0.1:$server_port" \
+          HABITS_OIDC_ISSUER="$issuer" HABITS_OIDC_AUDIENCE=habits \
+          "$target/debug/habits-server" >"$work/server.log" 2>&1 &
+        for _ in $(seq 100); do
+          curl -fsS "''${issuer}.well-known/openid-configuration" >/dev/null 2>&1 &&
+            "$target/debug/habits-server" healthcheck "127.0.0.1:$server_port" 2>/dev/null && break
+          sleep 0.1
+        done
+        "$target/debug/habits-server" healthcheck "127.0.0.1:$server_port"
+
+        swift --version 2>&1 | head -n 1
+        echo "::: swift build"
+        swift build --package-path "$shell" --scratch-path "$cache/swiftpm-linux"
+        echo "::: swift test"
+        HABITS_TEST_ISSUER="$issuer" HABITS_TEST_SERVER="http://127.0.0.1:$server_port" \
+          swift test --package-path "$shell" --scratch-path "$cache/swiftpm-linux"
+      '';
+
   # Needs the SDK. Produces shells/ios/out/Habits.ipa, unsigned (xtool applies
-  # an ad-hoc signature only to embed the entitlements SideStore reads).
+  # an ad-hoc signature only to embed the entitlements SideStore reads), and
+  # shells/ios/out/HabitsFFI.xcframework for an Xcode build later.
   iosBuild =
     mkApp "ios-build"
       [
@@ -244,9 +360,9 @@ let
       ]
       ''
         ${helpers}
+        ${ffiStaticlib}
         root=$(repo_root)
         shell="$root/shells/ios"
-        triple=aarch64-apple-ios
         bundle=$(sdk_bundle)
         state=$(sdk_state)
         case $state in
@@ -257,24 +373,73 @@ let
             exit 1
             ;;
         esac
-        sdkroot=$(iphoneos_sdk "$bundle")
+        # Debug builds allow a plain-HTTP OIDC issuer (dev-oidc, docs/ios.md).
+        configuration=''${HABITS_IOS_CONFIGURATION:-release}
+        profile=release
+        cargo_profile=(--release)
+        if [ "$configuration" = debug ]; then
+          profile=debug
+          cargo_profile=()
+        fi
 
-        # cc-rs adds --target=arm64-apple-ios -miphoneos-version-min -isysroot
-        # "$SDKROOT" itself; it only needs the compiler, archiver and SDK path.
-        echo "::: cargo build (staticlib, $triple, bundled SQLite, SDK $(basename "$sdkroot"))"
-        CC_aarch64_apple_ios=${clang}/bin/clang \
-          AR_aarch64_apple_ios=${llvm}/bin/llvm-ar \
-          SDKROOT="$sdkroot" \
-          IPHONEOS_DEPLOYMENT_TARGET=${deploymentTarget} \
-          cargo build --manifest-path "$shell/spike/rust-staticlib/Cargo.toml" \
-          --release --features sqlite --target "$triple" --target-dir "$cache/target"
-        mkdir -p "$shell/.rust/$triple"
-        cp "$cache/target/$triple/release/libhabits_spike.a" "$shell/.rust/$triple/"
+        ${lib.getExe codegen.drv}
 
-        echo "::: xtool dev build --ipa"
+        # cc-rs adds --target=arm64-apple-ios[-simulator] -m*-version-min
+        # -isysroot "$SDKROOT" itself; it only needs the compiler, archiver and
+        # SDK path. Only the staticlib is built: the crate's cdylib would need
+        # Apple's linker.
+        build_slice() { # <rust triple> <SDK dir>
+          echo "::: cargo rustc (habits-ffi staticlib, $1, SDK $(basename "$2"))"
+          CC_aarch64_apple_ios=${clang}/bin/clang \
+            AR_aarch64_apple_ios=${llvm}/bin/llvm-ar \
+            CC_aarch64_apple_ios_sim=${clang}/bin/clang \
+            AR_aarch64_apple_ios_sim=${llvm}/bin/llvm-ar \
+            SDKROOT="$2" \
+            IPHONEOS_DEPLOYMENT_TARGET=${deploymentTarget} \
+            ffi_staticlib "$1" "''${cargo_profile[@]}"
+          mkdir -p "$shell/.rust/$1"
+          cp "$cache/target/$1/$profile/libhabits_ffi.a" "$shell/.rust/$1/"
+        }
+        build_slice aarch64-apple-ios "$(iphoneos_sdk "$bundle")"
+        sim_sdk=
+        for s in "$bundle"/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator[0-9]*.sdk; do
+          [ -d "$s" ] && sim_sdk=$s && break
+        done
+        if [ -n "$sim_sdk" ]; then
+          build_slice aarch64-apple-ios-sim "$sim_sdk"
+        else
+          echo "note: no iPhoneSimulator SDK in the bundle; the xcframework gets the device slice only"
+        fi
+
+        echo "::: assembling out/HabitsFFI.xcframework (boltffi pack apple needs macOS)"
+        xcf="$shell/out/HabitsFFI.xcframework"
+        rm -rf "$xcf"
+        libraries=""
+        add_slice() { # <rust triple> <library id> <platform variant or "">
+          [ -f "$shell/.rust/$1/libhabits_ffi.a" ] || return 0
+          mkdir -p "$xcf/$2/Headers"
+          cp "$shell/.rust/$1/libhabits_ffi.a" "$xcf/$2/"
+          cp "$shell/Sources/CHabitsFFI/boltffi.h" "$xcf/$2/Headers/"
+          printf '%s\n' 'module CHabitsFFI {' '    header "boltffi.h"' '    export *' '}' \
+            >"$xcf/$2/Headers/module.modulemap"
+          variant=""
+          [ -n "$3" ] && variant="<key>SupportedPlatformVariant</key><string>$3</string>"
+          libraries="$libraries<dict><key>BinaryPath</key><string>libhabits_ffi.a</string><key>HeadersPath</key><string>Headers</string><key>LibraryIdentifier</key><string>$2</string><key>LibraryPath</key><string>libhabits_ffi.a</string><key>SupportedArchitectures</key><array><string>arm64</string></array><key>SupportedPlatform</key><string>ios</string>$variant</dict>"
+        }
+        add_slice aarch64-apple-ios ios-arm64 ""
+        add_slice aarch64-apple-ios-sim ios-arm64-simulator simulator
+        cat >"$xcf/Info.plist" <<EOF
+        <?xml version="1.0" encoding="UTF-8"?>
+        <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+        <plist version="1.0"><dict><key>AvailableLibraries</key><array>$libraries</array><key>CFBundlePackageType</key><string>XFWK</string><key>XCFrameworkFormatVersion</key><string>1.0</string></dict></plist>
+        EOF
+        llvm-objdump --macho --private-headers "$xcf/ios-arm64/libhabits_ffi.a" 2>/dev/null |
+          grep -m 2 -E 'platform|minos' || true
+
+        echo "::: xtool dev build --ipa --configuration $configuration"
         # stdin from /dev/null: if xtool wants to prompt (e.g. for an SDK), fail
         # instead of hanging.
-        (cd "$shell" && xtool dev build --ipa --configuration release </dev/null)
+        (cd "$shell" && xtool dev build --ipa --configuration "$configuration" </dev/null)
 
         ipa="$shell/out/Habits.ipa"
         mkdir -p "$shell/out"
@@ -296,6 +461,9 @@ let
         unzip -p "$ipa" Payload/Habits.app/Habits >"$exe"
         llvm-objdump --macho --private-headers "$exe" | grep -A4 LC_BUILD_VERSION | grep -E 'platform|minos' ||
           echo "warning: no LC_BUILD_VERSION in the app executable" >&2
+        # The core is linked into the app, not into the widget extension.
+        llvm-nm "$exe" 2>/dev/null | grep -q boltffi_init_class_habits_ffi_core_ffi_new ||
+          echo "warning: the app executable doesn't export the habits-ffi entry points" >&2
         echo "::: wrote $ipa ($(du -h "$ipa" | cut -f1))"
       '';
 
@@ -325,8 +493,9 @@ in
   apps = {
     ios-sdk-status = app "Report the xtool Darwin SDK state and how to install it" sdkStatus;
     ios-sdk-setup = app "Build xtool's Darwin SDK from a downloaded Xcode .xip" sdkSetup;
-    ios-build = app "Build the unsigned iOS .ipa (Rust staticlib + xtool); needs the SDK" iosBuild;
-    swift-linux-test = app "swift build + swift test of the iOS shell's glue on Linux" swiftLinuxTest;
+    ios-codegen = app "Generate the iOS shell's Swift types, BoltFFI bindings and type schema" codegen;
+    ios-build = app "Build the unsigned iOS .ipa and HabitsFFI.xcframework; needs the SDK" iosBuild;
+    swift-linux-test = app "swift build + swift test of the iOS shell on Linux (real core over FFI)" swiftLinuxTest;
   };
 
   devShells.ios = pkgs.mkShell {
@@ -335,6 +504,7 @@ in
       swift
       pkgs.swiftpm
       toolchain
+      boltffi
       llvm # llvm-ar, llvm-nm, llvm-objdump for inspecting Mach-O output
       pkgs.lld
       # Device side: pairing/info (idevicepair, ideviceinfo) and the SideStore
@@ -344,6 +514,7 @@ in
       pkgs.iloader
       sdkStatus.drv
       sdkSetup.drv
+      codegen.drv
       iosBuild.drv
       swiftLinuxTest.drv
     ];

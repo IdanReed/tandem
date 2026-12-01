@@ -1,5 +1,5 @@
 import Foundation
-import HabitsCore
+import HabitsKit
 import XCTest
 
 final class AppGroupTests: XCTestCase {
