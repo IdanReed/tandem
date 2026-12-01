@@ -1,0 +1,11 @@
+[package]
+name = "habits-domain"
+description = "Pure habit-tracking logic ported 1:1 from uhabits-core: models, computed entries, scores, streaks, chart data, IO, sync merge"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+
+[lints]
+workspace = true
