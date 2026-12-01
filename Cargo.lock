@@ -1252,12 +1252,15 @@ dependencies = [
  "axum",
  "base64 0.23.1",
  "clap",
+ "form_urlencoded",
  "getrandom 0.4.3",
  "jsonwebtoken",
  "p256",
+ "reqwest",
  "rsa",
  "serde",
  "serde_json",
+ "sha2",
  "tokio",
 ]
 

@@ -1,16 +1,22 @@
-//! `dev-oidc`: a local stand-in for Authentik (see the library docs).
+//! `dev-oidc`: a local stand-in for Authentik (see the library docs and
+//! `docs/dev-oidc.md`).
 //!
 //! ```text
-//! dev-oidc serve --key /tmp/dev-oidc.json            # issuer on 127.0.0.1:10311
+//! dev-oidc serve --port 10311                         # alice signed in, app redirect allowed
+//! dev-oidc serve --port 10311 --user alice --user bob:bob@home.lan --picker
+//! dev-oidc serve --port 10311 --issuer http://10.0.2.2:10311/application/o/habits/
 //! dev-oidc mint  --key /tmp/dev-oidc.json --sub alice
 //! dev-oidc keygen --out /tmp/dev-oidc.json --alg ES256
 //! ```
 
-use std::net::SocketAddr;
+use std::net::{Ipv4Addr, SocketAddr};
 use std::path::PathBuf;
 
 use clap::{Parser, Subcommand};
-use habits_dev_oidc::{Alg, DEFAULT_AUDIENCE, DEFAULT_SLUG, Issuer, SigningKey, TokenSpec};
+use habits_dev_oidc::{
+    Alg, DEFAULT_AUDIENCE, DEFAULT_REDIRECT_URI, DEFAULT_SLUG, Issuer, Settings, SigningKey,
+    TokenSpec, User,
+};
 
 const DEFAULT_LISTEN: &str = "127.0.0.1:10311";
 
@@ -25,22 +31,66 @@ struct Cli {
     command: Command,
 }
 
+fn parse_user(spec: &str) -> Result<User, String> {
+    User::parse(spec).map_err(|e| e.to_string())
+}
+
 #[derive(Subcommand)]
 enum Command {
-    /// Serve discovery and JWKS at http://<listen>/application/o/<slug>/.
+    /// Serve discovery, JWKS and the login endpoints at
+    /// http://<listen>/application/o/<slug>/ (Authentik's layout).
     Serve {
         #[arg(long, default_value = DEFAULT_LISTEN)]
         listen: SocketAddr,
-        /// Key file; generated (with --alg) if missing.
+        /// Shorthand for --listen 127.0.0.1:PORT (an Android emulator
+        /// reaches it as 10.0.2.2:PORT).
+        #[arg(long, conflicts_with = "listen")]
+        port: Option<u16>,
+        /// Key file; generated (with --alg) if missing. Without --key the
+        /// key lives in memory only (`mint` cannot reuse it).
         #[arg(long)]
-        key: PathBuf,
+        key: Option<PathBuf>,
         #[arg(long, value_enum, default_value_t = Alg::RS256)]
         alg: Alg,
         #[arg(long, default_value = DEFAULT_SLUG)]
         slug: String,
-        /// Issuer URL to advertise, if not http://<listen>/application/o/<slug>/.
+        /// Issuer URL to advertise (`iss` and every discovery URL), if not
+        /// http://<listen>/application/o/<slug>/. Must equal the server's
+        /// HABITS_OIDC_ISSUER and be what the app can reach.
         #[arg(long)]
         issuer: Option<String>,
+        /// The public client's id: `aud` and `azp`.
+        #[arg(long, default_value = DEFAULT_AUDIENCE)]
+        client_id: String,
+        /// Allowed redirect (and post-logout redirect) URI, exact match.
+        /// Repeatable; replaces the default.
+        #[arg(long = "redirect-uri", default_value = DEFAULT_REDIRECT_URI)]
+        redirect_uris: Vec<String>,
+        /// USERNAME[:EMAIL[:SUB]] (email defaults to USERNAME@example.com,
+        /// sub to USERNAME). Repeatable. The first is signed in, so
+        /// authorization requests redirect straight back with a code.
+        #[arg(long = "user", default_value = "alice", value_parser = parse_user)]
+        users: Vec<User>,
+        /// Nobody is signed in: requests without a login_hint get a user picker.
+        #[arg(long)]
+        picker: bool,
+        /// Access and ID token lifetime, seconds (Authentik's form: minutes=5).
+        #[arg(long, default_value_t = 300)]
+        access_token_ttl: u32,
+        /// Refresh token lifetime, seconds (days=30).
+        #[arg(long, default_value_t = 30 * 24 * 3600)]
+        refresh_token_ttl: u32,
+        /// Rotate the refresh token on refresh only when it expires within
+        /// this many seconds; 0 rotates every time. Authentik's admin form
+        /// pre-fills hours=1 (3600), which in practice never rotates.
+        #[arg(long, default_value_t = 0)]
+        refresh_token_threshold: u32,
+        /// Authorization code lifetime, seconds (minutes=1).
+        #[arg(long, default_value_t = 60)]
+        code_ttl: u32,
+        /// Do not log requests to stderr.
+        #[arg(long)]
+        quiet: bool,
     },
     /// Print a signed access token.
     Mint {
@@ -76,23 +126,59 @@ fn default_issuer() -> String {
     habits_dev_oidc::issuer_url(DEFAULT_LISTEN.parse().expect("valid"), DEFAULT_SLUG)
 }
 
+fn alg_name(alg: Alg) -> &'static str {
+    match alg {
+        Alg::RS256 => "RS256",
+        Alg::ES256 => "ES256",
+    }
+}
+
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     match Cli::parse().command {
         Command::Serve {
             listen,
+            port,
             key,
             alg,
             slug,
             issuer,
+            client_id,
+            redirect_uris,
+            users,
+            picker,
+            access_token_ttl,
+            refresh_token_ttl,
+            refresh_token_threshold,
+            code_ttl,
+            quiet,
         } => {
-            let key = SigningKey::load_or_generate(&key, alg)?;
+            let key = match key {
+                Some(path) => SigningKey::load_or_generate(&path, alg)?,
+                None => SigningKey::generate(alg)?,
+            };
+            let listen = port.map_or(listen, |p| SocketAddr::from((Ipv4Addr::LOCALHOST, p)));
             let listener = tokio::net::TcpListener::bind(listen).await?;
-            let addr = listener.local_addr()?;
+            let mut addr = listener.local_addr()?;
+            if addr.ip().is_unspecified() {
+                addr.set_ip(Ipv4Addr::LOCALHOST.into());
+            }
             let url = issuer.unwrap_or_else(|| habits_dev_oidc::issuer_url(addr, &slug));
-            let issuer = Issuer::new(url, DEFAULT_AUDIENCE, key);
-            println!("dev-oidc: issuer {}", issuer.url());
-            println!("dev-oidc: jwks   {}", issuer.jwks_url());
+            let issuer = Issuer::new(url, client_id, key);
+            let logged_in = (!picker).then(|| users[0].clone());
+            issuer.configure(|s| {
+                *s = Settings {
+                    redirect_uris,
+                    users,
+                    logged_in,
+                    access_token_ttl_secs: access_token_ttl.into(),
+                    refresh_token_ttl_secs: refresh_token_ttl.into(),
+                    refresh_token_threshold_secs: refresh_token_threshold.into(),
+                    code_ttl_secs: code_ttl.into(),
+                    verbose: !quiet,
+                }
+            });
+            print_banner(&issuer, listener.local_addr()?);
             let _running = habits_dev_oidc::serve(listener, issuer)?;
             tokio::signal::ctrl_c().await?;
         }
@@ -117,14 +203,58 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             key.save(&out)?;
             println!(
                 "dev-oidc: wrote {} key {} to {}",
-                match alg {
-                    Alg::RS256 => "RS256",
-                    Alg::ES256 => "ES256",
-                },
+                alg_name(alg),
                 key.kid(),
                 out.display()
             );
         }
     }
     Ok(())
+}
+
+fn print_banner(issuer: &Issuer, bound: SocketAddr) {
+    let s = issuer.settings();
+    let key = issuer.current_key();
+    let users: Vec<String> = s
+        .users
+        .iter()
+        .map(|u| {
+            let signed_in = s.logged_in.as_ref() == Some(u);
+            format!(
+                "{} <{}> sub={}{}",
+                u.username,
+                u.email,
+                u.sub,
+                if signed_in { " (signed in)" } else { "" }
+            )
+        })
+        .collect();
+    let rotation = match s.refresh_token_threshold_secs {
+        0 => "rotated on every refresh".to_owned(),
+        t => format!("rotated when within {t} s of expiry"),
+    };
+    println!("dev-oidc: listening on {bound}");
+    println!("dev-oidc: issuer     {}", issuer.url());
+    println!("dev-oidc: discovery  {}", issuer.discovery_url());
+    println!("dev-oidc: jwks       {}", issuer.jwks_url());
+    println!("dev-oidc: authorize  {}", issuer.authorization_endpoint());
+    println!("dev-oidc: token      {}", issuer.token_endpoint());
+    println!(
+        "dev-oidc: client_id  {} (public, PKCE S256)",
+        issuer.audience()
+    );
+    println!("dev-oidc: redirects  {}", s.redirect_uris.join(", "));
+    println!("dev-oidc: users      {}", users.join("; "));
+    if s.logged_in.is_none() {
+        println!("dev-oidc: sign-in    user picker (or login_hint=<username>)");
+    }
+    println!(
+        "dev-oidc: lifetimes  access {} s, refresh {} s ({rotation}), code {} s",
+        s.access_token_ttl_secs, s.refresh_token_ttl_secs, s.code_ttl_secs
+    );
+    println!(
+        "dev-oidc: key        {} kid {}",
+        alg_name(key.alg()),
+        key.kid()
+    );
 }

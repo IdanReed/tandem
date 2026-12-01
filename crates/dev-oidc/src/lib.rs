@@ -14,19 +14,29 @@
 //!   `name`, `given_name`, `preferred_username`, `nickname`, `groups`) and
 //!   the access-token extras `azp`, `uid` and `scope`. The header carries
 //!   `alg`, `kid` and `typ: JWT`.
+//! - **Login.** A public client (`client_id` = [`DEFAULT_AUDIENCE`]) signs in
+//!   with Authorization Code + PKCE at Authentik's shared endpoints
+//!   (`/application/o/authorize/`, `/application/o/token/`,
+//!   `/application/o/revoke/`) and the per-provider
+//!   `<issuer>end-session/`, and refreshes with rotating refresh tokens.
+//!   Sign-in is non-interactive for tests (a `login_hint`, or the
+//!   [`Settings::logged_in`] user), with a plain user picker otherwise. The
+//!   [`oauth`] module documents how closely this follows Authentik.
 //!
 //! Use it in-process ([`spawn`]) or as the `dev-oidc` binary (`serve`,
-//! `mint`, `keygen`).
+//! `mint`, `keygen`). `docs/dev-oidc.md` is the client's guide.
+
+pub mod oauth;
 
 use std::net::SocketAddr;
 use std::path::Path;
 use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::{Arc, RwLock};
+use std::sync::{Arc, Mutex, RwLock};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use axum::Router;
 use axum::extract::State;
-use axum::routing::get;
+use axum::routing::{get, post};
 use base64::Engine;
 use base64::engine::general_purpose::{STANDARD, URL_SAFE_NO_PAD};
 use getrandom::SysRng;
@@ -34,12 +44,16 @@ use jsonwebtoken::{Algorithm, EncodingKey, Header};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
+pub use oauth::{DEFAULT_REDIRECT_URI, SCOPES, Settings, User, pkce_challenge, pkce_verifier};
+
 /// Default application slug (the issuer path is `/application/o/<slug>/`).
 pub const DEFAULT_SLUG: &str = "habits";
 /// Default client id, which Authentik puts in `aud` and `azp`.
 pub const DEFAULT_AUDIENCE: &str = "habits";
 /// Authentik's default `acr` value.
 pub const AUTHENTIK_ACR: &str = "goauthentik.io/providers/oauth2/default";
+/// The `scope` of a minted token unless [`TokenSpec::scope`] says otherwise.
+pub const DEFAULT_SCOPE: &str = "openid email profile offline_access";
 
 /// Signing algorithm. Authentik picks it from the provider's key type.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, clap::ValueEnum)]
@@ -238,8 +252,15 @@ pub struct TokenSpec {
     pub issuer: Option<String>,
     /// Lifetime from now in seconds (Authentik's default is 5 minutes).
     pub ttl_secs: i64,
-    /// `iat`/`auth_time`; defaults to now.
+    /// `iat` (and `auth_time` unless set); defaults to now.
     pub issued_at: Option<i64>,
+    /// `auth_time`: when the user signed in; defaults to `iat`.
+    pub auth_time: Option<i64>,
+    /// `sid` (one per sign-in); defaults to a random one.
+    pub sid: Option<String>,
+    /// `scope`, which also picks the claims: profile claims need `profile`,
+    /// `email`/`email_verified` need `email`. Defaults to [`DEFAULT_SCOPE`].
+    pub scope: Option<String>,
     /// Claims to set (`Some`) or remove (`None`) after the defaults.
     pub overrides: Vec<(String, Option<Value>)>,
 }
@@ -254,6 +275,9 @@ impl TokenSpec {
             issuer: None,
             ttl_secs: 300,
             issued_at: None,
+            auth_time: None,
+            sid: None,
+            scope: None,
             overrides: Vec::new(),
         }
     }
@@ -288,6 +312,11 @@ impl TokenSpec {
         self
     }
 
+    pub fn scope(mut self, v: impl Into<String>) -> Self {
+        self.scope = Some(v.into());
+        self
+    }
+
     pub fn set(mut self, claim: impl Into<String>, v: Value) -> Self {
         self.overrides.push((claim.into(), Some(v)));
         self
@@ -306,6 +335,8 @@ struct Inner {
     keys: RwLock<Vec<SigningKey>>,
     jwks_fetches: AtomicUsize,
     discovery_fetches: AtomicUsize,
+    settings: RwLock<Settings>,
+    grants: Mutex<oauth::Grants>,
 }
 
 /// An issuer: its URL, client id and published keys. Cheap to clone.
@@ -328,6 +359,8 @@ impl Issuer {
                 keys: RwLock::new(vec![key]),
                 jwks_fetches: AtomicUsize::new(0),
                 discovery_fetches: AtomicUsize::new(0),
+                settings: RwLock::new(Settings::default()),
+                grants: Mutex::new(oauth::Grants::default()),
             }),
         }
     }
@@ -348,6 +381,34 @@ impl Issuer {
 
     pub fn discovery_url(&self) -> String {
         format!("{}.well-known/openid-configuration", self.inner.url)
+    }
+
+    /// Where Authentik's shared endpoints live: the issuer's parent,
+    /// `http://host/application/o/`.
+    fn shared_base(&self) -> String {
+        let url = &self.inner.url;
+        let path = url_path(url);
+        format!("{}{}", &url[..url.len() - path.len()], parent_path(&path))
+    }
+
+    /// `/application/o/authorize/`, shared by every provider.
+    pub fn authorization_endpoint(&self) -> String {
+        format!("{}authorize/", self.shared_base())
+    }
+
+    /// `/application/o/token/`, shared by every provider.
+    pub fn token_endpoint(&self) -> String {
+        format!("{}token/", self.shared_base())
+    }
+
+    /// `/application/o/revoke/`, shared by every provider.
+    pub fn revocation_endpoint(&self) -> String {
+        format!("{}revoke/", self.shared_base())
+    }
+
+    /// `<issuer>end-session/`.
+    pub fn end_session_endpoint(&self) -> String {
+        format!("{}end-session/", self.inner.url)
     }
 
     /// The key that signs new tokens.
@@ -394,27 +455,26 @@ impl Issuer {
         json!({ "keys": keys })
     }
 
-    /// The discovery document, with Authentik's endpoint layout.
+    /// The discovery document, with Authentik's endpoint layout: the shared
+    /// endpoints under `/application/o/` (the issuer's parent), the
+    /// per-provider ones under the issuer. Served: authorization, token,
+    /// revocation, end-session and JWKS; `userinfo` and `introspection` are
+    /// advertised (as Authentik does) but not served.
     pub fn discovery(&self) -> Value {
         let url = &self.inner.url;
-        // Authentik's shared endpoints live under /application/o/ (the
-        // issuer's parent), the per-provider ones under the issuer.
-        let base = url
-            .trim_end_matches('/')
-            .rsplit_once('/')
-            .map_or(url.as_str(), |(parent, _)| parent);
+        let base = self.shared_base();
         let alg = match self.current_key().alg {
             Alg::RS256 => "RS256",
             Alg::ES256 => "ES256",
         };
         json!({
             "issuer": url,
-            "authorization_endpoint": format!("{base}/authorize/"),
-            "token_endpoint": format!("{base}/token/"),
-            "userinfo_endpoint": format!("{base}/userinfo/"),
-            "end_session_endpoint": format!("{url}end-session/"),
-            "introspection_endpoint": format!("{base}/introspect/"),
-            "revocation_endpoint": format!("{base}/revoke/"),
+            "authorization_endpoint": self.authorization_endpoint(),
+            "token_endpoint": self.token_endpoint(),
+            "userinfo_endpoint": format!("{base}userinfo/"),
+            "end_session_endpoint": self.end_session_endpoint(),
+            "introspection_endpoint": format!("{base}introspect/"),
+            "revocation_endpoint": self.revocation_endpoint(),
             "jwks_uri": self.jwks_url(),
             "response_types_supported": ["code", "id_token", "id_token token", "code token", "code id_token", "code id_token token"],
             "response_modes_supported": ["query", "fragment", "form_post"],
@@ -422,9 +482,10 @@ impl Issuer {
             "subject_types_supported": ["public"],
             "id_token_signing_alg_values_supported": [alg],
             "token_endpoint_auth_methods_supported": ["client_secret_post", "client_secret_basic"],
-            "scopes_supported": ["openid", "email", "profile", "offline_access"],
+            "scopes_supported": SCOPES,
             "claims_supported": ["sub", "iss", "aud", "exp", "iat", "auth_time", "acr", "amr", "nonce", "email", "email_verified", "name", "given_name", "preferred_username", "nickname", "groups"],
-            "code_challenge_methods_supported": ["plain", "S256"],
+            // Authentik also lists "plain"; dev-oidc insists on S256.
+            "code_challenge_methods_supported": ["S256"],
         })
     }
 
@@ -436,28 +497,37 @@ impl Issuer {
             .audience
             .clone()
             .unwrap_or_else(|| self.inner.audience.clone());
+        let scope = spec.scope.as_deref().unwrap_or(DEFAULT_SCOPE);
+        let has = |s: &str| scope.split_whitespace().any(|x| x == s);
         let mut claims = json!({
             "iss": spec.issuer.clone().unwrap_or_else(|| self.inner.url.clone()),
             "sub": spec.sub,
             "aud": audience,
             "exp": iat + spec.ttl_secs,
             "iat": iat,
-            "auth_time": iat,
+            "auth_time": spec.auth_time.unwrap_or(iat),
             "acr": AUTHENTIK_ACR,
             "amr": ["pwd"],
-            "sid": random_hex(32),
-            "email": spec.email.clone().unwrap_or_default(),
-            "email_verified": true,
-            "name": username,
-            "given_name": username,
-            "preferred_username": username,
-            "nickname": username,
-            "groups": ["habits"],
+            "sid": spec.sid.clone().unwrap_or_else(|| random_hex(32)),
             "azp": audience,
             "uid": random_hex(20),
-            "scope": "openid email profile offline_access",
+            "scope": scope,
         });
         let map = claims.as_object_mut().expect("object");
+        // Authentik's scope mappings: `email` and `profile`.
+        if has("email") {
+            map.insert(
+                "email".into(),
+                spec.email.clone().unwrap_or_default().into(),
+            );
+            map.insert("email_verified".into(), true.into());
+        }
+        if has("profile") {
+            for claim in ["name", "given_name", "preferred_username", "nickname"] {
+                map.insert(claim.into(), username.clone().into());
+            }
+            map.insert("groups".into(), json!(["habits"]));
+        }
         for (claim, value) in &spec.overrides {
             match value {
                 Some(v) => {
@@ -467,6 +537,18 @@ impl Issuer {
                     map.remove(claim);
                 }
             }
+        }
+        claims
+    }
+
+    /// The claims of the ID token issued alongside the access token for
+    /// `spec`: Authentik's ID token is the access token without the
+    /// access-token extras `azp`, `uid` and `scope`.
+    pub fn id_token_claims(&self, spec: &TokenSpec) -> Value {
+        let mut claims = self.claims(spec);
+        let map = claims.as_object_mut().expect("object");
+        for extra in ["azp", "uid", "scope"] {
+            map.remove(extra);
         }
         claims
     }
@@ -481,9 +563,11 @@ impl Issuer {
         self.mint(&TokenSpec::new(sub))
     }
 
-    /// Discovery and JWKS routes at the issuer URL's path.
+    /// Every route at the issuer URL's path (discovery, JWKS, end-session)
+    /// and at its parent (authorize, token, revoke).
     pub fn router(&self) -> Router {
         let path = url_path(&self.inner.url);
+        let base = parent_path(&path);
         Router::new()
             .route(
                 &format!("{path}.well-known/openid-configuration"),
@@ -502,6 +586,16 @@ impl Issuer {
                     axum::Json(issuer.jwks())
                 }),
             )
+            .route(
+                &format!("{path}end-session/"),
+                get(oauth::end_session_get).post(oauth::end_session_post),
+            )
+            .route(
+                &format!("{base}authorize/"),
+                get(oauth::authorize_get).post(oauth::authorize_post),
+            )
+            .route(&format!("{base}token/"), post(oauth::token))
+            .route(&format!("{base}revoke/"), post(oauth::revoke))
             .with_state(self.clone())
     }
 }
@@ -513,6 +607,20 @@ fn url_path(url: &str) -> String {
         Some(i) => after_scheme[i..].to_owned(),
         None => "/".to_owned(),
     }
+}
+
+/// `/application/o/` for `/application/o/habits/`; `/` at the top.
+fn parent_path(path: &str) -> String {
+    match path.trim_end_matches('/').rsplit_once('/') {
+        Some((parent, _)) => format!("{parent}/"),
+        None => "/".to_owned(),
+    }
+}
+
+/// The payload of a JWT, unverified (tests: inspect what a client got).
+pub fn unverified_claims(token: &str) -> Option<Value> {
+    let payload = token.split('.').nth(1)?;
+    serde_json::from_slice(&URL_SAFE_NO_PAD.decode(payload).ok()?).ok()
 }
 
 /// The issuer URL for a dev-oidc listening on `addr`.
@@ -594,6 +702,9 @@ mod tests {
             "/application/o/habits/"
         );
         assert_eq!(url_path("http://h"), "/");
+        assert_eq!(parent_path("/application/o/habits/"), "/application/o/");
+        assert_eq!(parent_path("/habits/"), "/");
+        assert_eq!(parent_path("/"), "/");
     }
 
     #[test]
@@ -624,6 +735,64 @@ mod tests {
         let d = issuer.discovery();
         assert_eq!(d["jwks_uri"], "http://x/application/o/habits/jwks/");
         assert_eq!(d["token_endpoint"], "http://x/application/o/token/");
+        assert_eq!(
+            d["authorization_endpoint"],
+            "http://x/application/o/authorize/"
+        );
+        assert_eq!(d["revocation_endpoint"], "http://x/application/o/revoke/");
+        assert_eq!(
+            d["end_session_endpoint"],
+            "http://x/application/o/habits/end-session/"
+        );
+        assert_eq!(d["code_challenge_methods_supported"], json!(["S256"]));
+        let top = Issuer::new("http://h:1/", "c", issuer.current_key());
+        assert_eq!(top.token_endpoint(), "http://h:1/token/");
+    }
+
+    #[test]
+    fn scope_picks_the_claims_and_the_id_token_drops_the_extras() {
+        let issuer = Issuer::new(
+            "http://x/application/o/habits/",
+            "client",
+            SigningKey::generate(Alg::ES256).unwrap(),
+        );
+        let spec = TokenSpec::new("s1").username("alice").email("a@x");
+        let all = issuer.claims(&spec);
+        assert_eq!(all["scope"], DEFAULT_SCOPE);
+        assert_eq!(all["email"], "a@x");
+        assert_eq!(all["groups"], json!(["habits"]));
+
+        let bare = issuer.claims(&spec.clone().scope("openid offline_access"));
+        for claim in [
+            "email",
+            "email_verified",
+            "preferred_username",
+            "name",
+            "groups",
+        ] {
+            assert!(bare.get(claim).is_none(), "{claim} without its scope");
+        }
+        let email_only = issuer.claims(&spec.clone().scope("openid email"));
+        assert_eq!(email_only["email"], "a@x");
+        assert!(email_only.get("preferred_username").is_none());
+
+        let mut session = spec.clone();
+        session.auth_time = Some(5);
+        session.sid = Some("sid-1".into());
+        let id = issuer.id_token_claims(&session.clone().set("nonce", json!("n")));
+        assert_eq!(id["auth_time"], 5);
+        assert_eq!(id["sid"], "sid-1");
+        assert_eq!(id["nonce"], "n");
+        assert_eq!(id["aud"], "client");
+        assert_eq!(id["preferred_username"], "alice");
+        for extra in ["azp", "uid", "scope"] {
+            assert!(id.get(extra).is_none(), "{extra} in the ID token");
+        }
+        assert_eq!(
+            unverified_claims(&issuer.mint(&session)).unwrap()["sid"],
+            "sid-1"
+        );
+        assert!(unverified_claims("not-a-jwt").is_none());
     }
 
     #[test]
