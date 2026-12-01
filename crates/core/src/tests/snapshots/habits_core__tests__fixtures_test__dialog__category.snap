@@ -1,0 +1,13 @@
+---
+source: crates/core/src/tests/fixtures_test.rs
+expression: json
+---
+{
+  "TextInput": {
+    "title": "Categorize",
+    "text": "Health",
+    "hint": "Category",
+    "confirm_label": "Save",
+    "cancel_label": "Cancel"
+  }
+}

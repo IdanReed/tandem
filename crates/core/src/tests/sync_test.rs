@@ -1,0 +1,564 @@
+//! Sync orchestration (ADR 0004 device flow) against a fake server that
+//! answers the Http effects: push and pull, debounce, offline backoff, token
+//! refresh on 401, a lost response, batching, convergence of two devices,
+//! sign-in and sign-out.
+
+use crux_http::HttpError;
+use crux_http::protocol::{HttpRequest, HttpResult};
+use habits_domain::testing::HabitFixtures;
+use habits_domain::{Entry, PaletteColor};
+use habits_sync::{Change, HabitField, Hlc, ReplicaState, SyncRequest, SyncResponse};
+
+use super::harness::{DAY_MS, Shell, json_response, status_response};
+use crate::effects::{AuthOperation, AuthResult, AuthSession, PlatformOperation};
+use crate::event::{AppEvent, DialogEvent, Event, ListEvent, SettingKey, SettingsEvent};
+use crate::model::{LocalEdit, Mutation, Pending};
+use crate::sync::{BACKOFF_MS, BATCH_LIMIT, DEBOUNCE_MS, TokenResponse};
+use crate::view_model::SyncStateVm;
+
+const SERVER: &str = "https://habits.svc.idanreed.com";
+const TOKEN_ENDPOINT: &str = "https://auth.idanreed.com/application/o/token/";
+
+/// ADR 0004's server: LWW merge, a log of the changes that won, and every
+/// logged change after the request's cursor in the response.
+struct FakeServer {
+    state: ReplicaState,
+    log: Vec<Change>,
+    /// The access token it accepts.
+    token: String,
+    /// What the token endpoint answers a refresh with.
+    refresh: Option<HttpResult>,
+    now_ms: i64,
+    requests: usize,
+}
+
+impl FakeServer {
+    fn new(now_ms: i64) -> Self {
+        FakeServer {
+            state: ReplicaState::new(),
+            log: Vec::new(),
+            token: "access-1".to_owned(),
+            refresh: Some(json_response(
+                200,
+                &TokenResponse {
+                    access_token: "access-1".to_owned(),
+                    refresh_token: Some("refresh-2".to_owned()),
+                    expires_in: Some(300),
+                },
+            )),
+            now_ms,
+            requests: 0,
+        }
+    }
+
+    fn handle(&mut self, req: &HttpRequest) -> HttpResult {
+        self.requests += 1;
+        if req.url == TOKEN_ENDPOINT {
+            let body = String::from_utf8_lossy(&req.body);
+            assert!(
+                body.starts_with("grant_type=refresh_token&refresh_token="),
+                "{body}"
+            );
+            assert!(body.ends_with("&client_id=habits"), "{body}");
+            return self.refresh.clone().expect("a refresh answer");
+        }
+        assert_eq!(req.url, format!("{SERVER}/api/v1/sync"));
+        assert_eq!(req.method, "POST");
+        let auth = req
+            .headers
+            .iter()
+            .find(|h| h.name.eq_ignore_ascii_case("authorization"))
+            .map(|h| h.value.clone());
+        if auth.as_deref() != Some(format!("Bearer {}", self.token).as_str()) {
+            return status_response(401);
+        }
+        let request: SyncRequest = serde_json::from_slice(&req.body).expect("a SyncRequest body");
+        assert_eq!(request.api_version, habits_sync::API_VERSION);
+        for change in &request.changes {
+            change
+                .validate(self.now_ms)
+                .expect("devices send valid changes");
+            if self.state.apply(change) {
+                self.log.push(change.clone());
+            }
+        }
+        let after = usize::try_from(request.cursor).unwrap();
+        json_response(
+            200,
+            &SyncResponse {
+                cursor: self.log.len() as u64,
+                changes: self.log[after.min(self.log.len())..].to_vec(),
+            },
+        )
+    }
+}
+
+fn session(expires_at_ms: i64) -> AuthSession {
+    AuthSession {
+        access_token: "access-1".to_owned(),
+        refresh_token: "refresh-1".to_owned(),
+        expires_at_ms,
+        token_endpoint: TOKEN_ENDPOINT.to_owned(),
+        username: "idan".to_owned(),
+        email: "idan@example.com".to_owned(),
+    }
+}
+
+fn signed_in(node: u64) -> Shell {
+    let mut shell = Shell::new().not_first_run();
+    shell.store.node = node;
+    shell.stored_session = Some(session(shell.now_ms + 3_600_000));
+    shell.start()
+}
+
+/// `command.run()` for a local edit.
+fn edit(shell: &mut Shell, mutation: Mutation) {
+    let now = crate::effects::TimeResult::Now {
+        epoch_ms: shell.now_ms,
+        utc_offset_ms: shell.utc_offset_ms,
+    };
+    shell.send(Event::Internal(Box::new(crate::event::Internal::Now(
+        now,
+        Pending::Edit(Box::new(LocalEdit::new(mutation))),
+    ))));
+}
+
+fn create(shell: &mut Shell, name: &str) -> String {
+    let mut habit = habits_domain::Habit::new("");
+    habit.name = name.to_owned();
+    edit(
+        shell,
+        Mutation::CreateHabit {
+            habit: Box::new(habit),
+        },
+    );
+    shell.uuid_of(name)
+}
+
+/// Answer every parked request with the server, until none are left.
+fn serve(shell: &mut Shell, server: &mut FakeServer) {
+    while !shell.http.is_empty() {
+        shell.resolve_http(|r| server.handle(r));
+    }
+}
+
+#[test]
+fn signed_out_devices_never_sync() {
+    let mut shell = Shell::new().not_first_run().start();
+    create(&mut shell, "Read");
+    shell.fire_timers_of(DEBOUNCE_MS);
+    assert!(shell.http.is_empty());
+    let sync = shell.view().sync;
+    assert_eq!(sync.state, SyncStateVm::SignedOut);
+    assert_eq!(sync.label, "Not signed in");
+    // Local changes wait in the outbox for the first sync.
+    assert_eq!(sync.pending, shell.store.outbox.len() as u32);
+    assert!(sync.pending > 0);
+}
+
+#[test]
+fn startup_sync_then_debounced_push() {
+    let mut shell = signed_in(1);
+    let mut server = FakeServer::new(shell.now_ms);
+    // On start: a pull with an empty outbox.
+    assert_eq!(shell.view().sync.state, SyncStateVm::Syncing);
+    serve(&mut shell, &mut server);
+    let sync = shell.view().sync;
+    assert_eq!(sync.state, SyncStateVm::Idle);
+    assert_eq!(sync.label, "Last synced 12:00 PM");
+    assert_eq!(sync.account.as_deref(), Some("idan"));
+
+    // An edit arms the debounce; nothing is sent before it fires.
+    let uuid = create(&mut shell, "Read");
+    assert!(shell.http.is_empty());
+    assert!(shell.view().sync.pending > 0);
+    shell.fire_timers_of(DEBOUNCE_MS);
+    serve(&mut shell, &mut server);
+    assert!(shell.store.outbox.is_empty());
+    assert_eq!(shell.view().sync.pending, 0);
+    assert_eq!(server.state.habit(&uuid).unwrap().name.value, "Read");
+    assert_eq!(shell.store.cursor, server.log.len() as u64);
+    assert_eq!(shell.model.replica.cursor, server.log.len() as u64);
+}
+
+#[test]
+fn edits_during_a_round_sync_right_after_it() {
+    let mut shell = signed_in(1);
+    let mut server = FakeServer::new(shell.now_ms);
+    // The startup round is in flight; an edit and its debounce arrive.
+    create(&mut shell, "Read");
+    shell.fire_timers_of(DEBOUNCE_MS);
+    assert_eq!(shell.http.len(), 1, "one round at a time");
+    serve(&mut shell, &mut server);
+    assert!(shell.store.outbox.is_empty());
+    assert_eq!(server.state.habits().len(), 1);
+}
+
+#[test]
+fn offline_then_online() {
+    let mut shell = signed_in(1);
+    let mut server = FakeServer::new(shell.now_ms);
+    create(&mut shell, "Read");
+    shell.resolve_http(|_| HttpResult::Err(HttpError::Io("network unreachable".to_owned())));
+    let sync = shell.view().sync;
+    assert_eq!(sync.state, SyncStateVm::Offline);
+    assert!(sync.error.unwrap().starts_with("Offline"));
+    assert!(sync.pending > 0);
+    // Backoff: 30 s, then doubling.
+    assert!(shell.timers.iter().any(|(m, _)| *m == BACKOFF_MS));
+    shell.fire_timers_of(BACKOFF_MS);
+    shell.resolve_http(|_| HttpResult::Err(HttpError::Timeout));
+    assert!(shell.timers.iter().any(|(m, _)| *m == 2 * BACKOFF_MS));
+    // Back online.
+    shell.fire_timers_of(2 * BACKOFF_MS);
+    serve(&mut shell, &mut server);
+    let sync = shell.view().sync;
+    assert_eq!(sync.state, SyncStateVm::Idle);
+    assert_eq!(sync.pending, 0);
+    assert_eq!(shell.model.sync.failures, 0);
+    assert_eq!(server.state.habits().len(), 1);
+}
+
+#[test]
+fn server_errors_back_off_too() {
+    let mut shell = signed_in(1);
+    shell.resolve_http(|_| status_response(503));
+    let sync = shell.view().sync;
+    assert_eq!(sync.state, SyncStateVm::Error);
+    assert_eq!(sync.error.as_deref(), Some("Sync failed: HTTP 503"));
+    assert!(shell.timers.iter().any(|(m, _)| *m == BACKOFF_MS));
+}
+
+#[test]
+fn a_rejected_batch_is_reported_and_not_retried_blindly() {
+    let mut shell = signed_in(1);
+    let mut server = FakeServer::new(shell.now_ms);
+    serve(&mut shell, &mut server);
+    create(&mut shell, "Read");
+    shell.fire_timers_of(DEBOUNCE_MS);
+    shell.resolve_http(|_| status_response(400));
+    let sync = shell.view().sync;
+    assert_eq!(sync.state, SyncStateVm::Error);
+    assert_eq!(
+        sync.error.as_deref(),
+        Some("Sync failed: the server rejected a change (HTTP 400)")
+    );
+    assert!(sync.pending > 0);
+    assert!(!shell.timers.iter().any(|(m, _)| *m == BACKOFF_MS));
+    // A manual sync tries again.
+    shell.send(Event::App(AppEvent::SyncRequested));
+    serve(&mut shell, &mut server);
+    assert_eq!(shell.view().sync.state, SyncStateVm::Idle);
+}
+
+#[test]
+fn a_401_refreshes_the_token_and_retries_once() {
+    let mut shell = signed_in(1);
+    let mut server = FakeServer::new(shell.now_ms);
+    server.token = "access-2".to_owned();
+    server.refresh = Some(json_response(
+        200,
+        &TokenResponse {
+            access_token: "access-2".to_owned(),
+            refresh_token: None,
+            expires_in: Some(600),
+        },
+    ));
+    serve(&mut shell, &mut server);
+    // POST (401) → refresh → POST again.
+    assert_eq!(server.requests, 3);
+    assert_eq!(shell.view().sync.state, SyncStateVm::Idle);
+    // The next round uses the new token straight away.
+    create(&mut shell, "Read");
+    shell.fire_timers_of(DEBOUNCE_MS);
+    serve(&mut shell, &mut server);
+    assert_eq!(server.requests, 4);
+    assert!(shell.store.outbox.is_empty());
+    let stored = shell.stored_session.clone().unwrap();
+    assert_eq!(stored.access_token, "access-2");
+    assert_eq!(stored.refresh_token, "refresh-1");
+    assert_eq!(stored.expires_at_ms, shell.now_ms + 600_000);
+    assert!(
+        shell
+            .auth_log
+            .iter()
+            .any(|a| matches!(a, AuthOperation::Store { .. }))
+    );
+}
+
+#[test]
+fn a_second_401_after_refresh_expires_the_session() {
+    let mut shell = signed_in(1);
+    let mut server = FakeServer::new(shell.now_ms);
+    server.token = "never".to_owned();
+    serve(&mut shell, &mut server);
+    assert_eq!(server.requests, 3);
+    let sync = shell.view().sync;
+    assert_eq!(sync.state, SyncStateVm::SignedOut);
+    assert_eq!(sync.label, "Session expired. Sign in again to sync.");
+    assert_eq!(shell.stored_session, None);
+}
+
+#[test]
+fn a_rejected_refresh_token_expires_the_session() {
+    let mut shell = signed_in(1);
+    let mut server = FakeServer::new(shell.now_ms);
+    server.token = "access-2".to_owned();
+    server.refresh = Some(status_response(400));
+    let uuid = create(&mut shell, "Read");
+    serve(&mut shell, &mut server);
+    assert_eq!(shell.view().sync.state, SyncStateVm::SignedOut);
+    // Local data is kept; it syncs after the next sign-in.
+    assert!(shell.model.cache.habit(&uuid).is_some());
+    assert!(!shell.store.outbox.is_empty());
+}
+
+#[test]
+fn an_expired_token_is_refreshed_before_syncing() {
+    let mut shell = Shell::new().not_first_run();
+    shell.stored_session = Some(session(shell.now_ms - 1));
+    let mut shell = shell.start();
+    let mut server = FakeServer::new(shell.now_ms);
+    assert_eq!(shell.http.len(), 1);
+    assert_eq!(shell.http[0].operation.url, TOKEN_ENDPOINT);
+    serve(&mut shell, &mut server);
+    assert_eq!(server.requests, 2);
+    assert_eq!(shell.view().sync.state, SyncStateVm::Idle);
+}
+
+#[test]
+fn a_lost_response_is_resent_and_the_server_dedupes() {
+    let mut shell = signed_in(1);
+    let mut server = FakeServer::new(shell.now_ms);
+    serve(&mut shell, &mut server);
+    let uuid = create(&mut shell, "Read");
+    let sent = shell.store.outbox.len();
+    shell.fire_timers_of(DEBOUNCE_MS);
+    // The server applies the push, but the response never arrives.
+    shell.resolve_http(|r| {
+        server.handle(r);
+        HttpResult::Err(HttpError::Timeout)
+    });
+    assert_eq!(server.log.len(), sent);
+    assert_eq!(shell.store.outbox.len(), sent, "nothing acknowledged");
+    assert_eq!(shell.view().sync.state, SyncStateVm::Offline);
+    // The retry re-sends the same changes: the server logs nothing new.
+    shell.fire_timers_of(BACKOFF_MS);
+    serve(&mut shell, &mut server);
+    assert_eq!(server.log.len(), sent);
+    assert!(shell.store.outbox.is_empty());
+    assert_eq!(shell.view().sync.state, SyncStateVm::Idle);
+    assert_eq!(shell.model.cache.habit(&uuid).unwrap().name, "Read");
+    assert_eq!(shell.model.replica.state, server.state);
+}
+
+#[test]
+fn large_outboxes_go_in_batches() {
+    let mut shell = signed_in(1);
+    let mut server = FakeServer::new(shell.now_ms);
+    serve(&mut shell, &mut server);
+    let uuid = create(&mut shell, "Read");
+    let today = shell.today();
+    // One edit with a value change per day: more than a batch.
+    let steps = vec![crate::effects::ImportStep {
+        update: true,
+        habit: shell.habit(&uuid),
+        entries: (1..=BATCH_LIMIT as i32 + 20)
+            .map(|i| Entry::new(today.minus(i), Entry::YES_MANUAL))
+            .collect(),
+    }];
+    edit(&mut shell, Mutation::Import { steps });
+    assert!(shell.store.outbox.len() > BATCH_LIMIT);
+    shell.fire_timers_of(DEBOUNCE_MS);
+    let before = server.requests;
+    serve(&mut shell, &mut server);
+    assert_eq!(server.requests - before, 2);
+    assert!(shell.store.outbox.is_empty());
+    assert_eq!(shell.view().sync.pending, 0);
+}
+
+#[test]
+fn invalid_remote_changes_are_dropped() {
+    let mut shell = signed_in(1);
+    let now = shell.now_ms;
+    let bad = Change::Habit {
+        habit: "0123456789abcdef0123456789abcdef".to_owned(),
+        field: HabitField::Color(PaletteColor(99)),
+        hlc: Hlc {
+            wall_ms: now,
+            counter: 0,
+            node: 7,
+        },
+    };
+    let good = Change::Habit {
+        habit: "0123456789abcdef0123456789abcdef".to_owned(),
+        field: HabitField::Name("Remote".to_owned()),
+        hlc: Hlc {
+            wall_ms: now,
+            counter: 0,
+            node: 7,
+        },
+    };
+    let response = SyncResponse {
+        cursor: 2,
+        changes: vec![bad, good],
+    };
+    shell.resolve_http(|_| json_response(200, &response));
+    let habit = shell.habit("0123456789abcdef0123456789abcdef");
+    assert_eq!(habit.name, "Remote");
+    assert_eq!(habit.color, PaletteColor::DEFAULT);
+    assert_eq!(shell.store.cursor, 2);
+}
+
+#[test]
+fn two_devices_converge() {
+    let mut a = signed_in(1);
+    let mut b = signed_in(2);
+    let mut server = FakeServer::new(a.now_ms);
+    serve(&mut a, &mut server);
+    serve(&mut b, &mut server);
+
+    let uuid = create(&mut a, "Meditate");
+    let today = a.today();
+    edit(
+        &mut a,
+        Mutation::SetEntry {
+            habit: uuid.clone(),
+            date: today,
+            value: Entry::YES_MANUAL,
+            notes: "calm".to_owned(),
+        },
+    );
+    a.fire_timers_of(DEBOUNCE_MS);
+    serve(&mut a, &mut server);
+
+    // B pulls on foreground, then edits the same habit.
+    b.send(Event::App(AppEvent::Foreground));
+    serve(&mut b, &mut server);
+    assert_eq!(b.habit(&uuid).name, "Meditate");
+    assert_eq!(b.computed(&uuid, today).notes, "calm");
+    b.now_ms += 60_000;
+    edit(
+        &mut b,
+        Mutation::SetColor {
+            habits: vec![uuid.clone()],
+            color: PaletteColor(2),
+        },
+    );
+    edit(
+        &mut b,
+        Mutation::SetEntry {
+            habit: uuid.clone(),
+            date: today.minus(1),
+            value: Entry::NO,
+            notes: String::new(),
+        },
+    );
+    b.fire_timers_of(DEBOUNCE_MS);
+    serve(&mut b, &mut server);
+
+    a.send(Event::App(AppEvent::SyncRequested));
+    serve(&mut a, &mut server);
+    assert_eq!(a.habit(&uuid).color, PaletteColor(2));
+    assert_eq!(a.original(&uuid, today.minus(1)).value, Entry::NO);
+    assert_eq!(a.model.replica.state, b.model.replica.state);
+    assert_eq!(a.model.replica.state, server.state);
+    // Each device's clock is past everything it has seen.
+    assert!(a.model.replica.clock.last() >= server.state.max_hlc());
+}
+
+#[test]
+fn remote_deletion_closes_the_open_habit() {
+    let mut a = signed_in(1);
+    let mut b = signed_in(2);
+    let mut server = FakeServer::new(a.now_ms);
+    serve(&mut a, &mut server);
+    serve(&mut b, &mut server);
+    let uuid = create(&mut a, "Read");
+    a.fire_timers_of(DEBOUNCE_MS);
+    serve(&mut a, &mut server);
+    b.send(Event::App(AppEvent::SyncRequested));
+    serve(&mut b, &mut server);
+    b.send(Event::List(ListEvent::HabitClicked { uuid: uuid.clone() }));
+    assert!(b.view().detail.is_some());
+    edit(
+        &mut a,
+        Mutation::Delete {
+            habits: vec![uuid.clone()],
+        },
+    );
+    a.fire_timers_of(DEBOUNCE_MS);
+    serve(&mut a, &mut server);
+    b.send(Event::App(AppEvent::SyncRequested));
+    serve(&mut b, &mut server);
+    assert!(b.model.cache.habit(&uuid).is_none());
+    assert!(b.view().detail.is_none());
+}
+
+#[test]
+fn sign_in_then_sign_out() {
+    let mut fixtures = HabitFixtures::default();
+    let habit = fixtures.create_short_habit();
+    let mut shell = Shell::new()
+        .with_fixtures(&[&habit])
+        .not_first_run()
+        .with_pref(crate::prefs::keys::SHOW_ARCHIVED, "true")
+        .start();
+    let mut server = FakeServer::new(shell.now_ms);
+    shell.send(Event::List(ListEvent::OpenSettings));
+    shell.sign_in_result = AuthResult::Session {
+        session: Some(session(shell.now_ms + 3_600_000)),
+    };
+    shell.send(Event::Settings(SettingsEvent::Tapped {
+        key: SettingKey::SignIn,
+    }));
+    assert!(matches!(
+        shell.auth_log.last(),
+        Some(AuthOperation::SignIn { client_id, scopes, .. })
+            if client_id == "habits" && scopes.iter().any(|s| s == "offline_access")
+    ));
+    serve(&mut shell, &mut server);
+    assert_eq!(shell.view().sync.state, SyncStateVm::Idle);
+
+    let node = shell.model.replica.clock.node();
+    shell.send(Event::Settings(SettingsEvent::Tapped {
+        key: SettingKey::SignOut,
+    }));
+    shell.send(Event::Dialog(DialogEvent::Confirmed));
+    assert_eq!(shell.stored_session, None);
+    assert!(shell.model.cache.habits.is_empty(), "the replica is wiped");
+    assert_ne!(shell.model.replica.clock.node(), node, "a new node id");
+    assert_eq!(shell.view().sync.state, SyncStateVm::SignedOut);
+    // Preferences stay.
+    assert!(shell.model.prefs.show_archived());
+}
+
+#[test]
+fn sign_in_failure_shows_a_message() {
+    let mut shell = Shell::new().not_first_run().start();
+    shell.sign_in_result = AuthResult::Failed {
+        message: "boom".to_owned(),
+    };
+    shell.send(Event::Settings(SettingsEvent::Tapped {
+        key: SettingKey::SignIn,
+    }));
+    assert!(
+        shell
+            .platform_log
+            .contains(&PlatformOperation::ShowMessage {
+                text: "Sign-in failed.".to_owned()
+            })
+    );
+    assert!(!shell.model.account.signing_in);
+}
+
+#[test]
+fn last_synced_label_on_another_day() {
+    let mut shell = signed_in(1);
+    let mut server = FakeServer::new(shell.now_ms);
+    serve(&mut shell, &mut server);
+    shell.now_ms += DAY_MS;
+    shell.send(Event::App(AppEvent::Foreground));
+    shell.resolve_http(|_| HttpResult::Err(HttpError::Timeout));
+    assert_eq!(shell.view().sync.label, "Last synced 2015-01-25 12:00 PM");
+}

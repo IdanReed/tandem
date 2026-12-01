@@ -1,0 +1,45 @@
+---
+source: crates/core/src/tests/fixtures_test.rs
+expression: json
+---
+{
+  "SnoozePicker": {
+    "uuid": "00000000000000000000000000000001",
+    "title": "Select snooze delay",
+    "color": 0,
+    "options": [
+      {
+        "label": "15 minutes",
+        "minutes": 15
+      },
+      {
+        "label": "30 minutes",
+        "minutes": 30
+      },
+      {
+        "label": "1 hour",
+        "minutes": 60
+      },
+      {
+        "label": "2 hours",
+        "minutes": 120
+      },
+      {
+        "label": "4 hours",
+        "minutes": 240
+      },
+      {
+        "label": "8 hours",
+        "minutes": 480
+      },
+      {
+        "label": "24 hours",
+        "minutes": 1440
+      },
+      {
+        "label": "Custom...",
+        "minutes": -1
+      }
+    ]
+  }
+}

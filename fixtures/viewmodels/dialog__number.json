@@ -1,0 +1,11 @@
+{
+  "Number": {
+    "color": 1,
+    "value": "0.1",
+    "notes": "",
+    "notes_hint": "Notes",
+    "show_skip": false,
+    "show_unknown": false,
+    "save_label": "Save"
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "form_id": 1,
+  "title": "Create habit",
+  "is_numerical": false,
+  "color": 11,
+  "name": {
+    "label": "Name",
+    "text": "",
+    "hint": "e.g. Exercise",
+    "error": "Cannot be blank"
+  },
+  "question": {
+    "label": "Question",
+    "text": "",
+    "hint": "e.g. Did you exercise today?",
+    "error": null
+  },
+  "notes": {
+    "label": "Notes",
+    "text": "",
+    "hint": "(Optional)",
+    "error": null
+  },
+  "category": {
+    "label": "Category",
+    "text": "",
+    "hint": "(Optional)",
+    "error": null
+  },
+  "frequency": {
+    "label": "Frequency",
+    "value": "Every day"
+  },
+  "numerical_frequency": null,
+  "unit": null,
+  "target": null,
+  "target_type": null,
+  "reminder_time": {
+    "label": "Reminder",
+    "value": "9:00 PM"
+  },
+  "reminder_days": {
+    "label": "Select days",
+    "value": "Monday to Friday"
+  },
+  "save_label": "Save"
+}

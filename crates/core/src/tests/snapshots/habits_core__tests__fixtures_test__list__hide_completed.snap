@@ -1,0 +1,1040 @@
+---
+source: crates/core/src/tests/fixtures_test.rs
+expression: json
+---
+{
+  "title": "Habits",
+  "days": [
+    {
+      "date": 5503,
+      "weekday": "SUN",
+      "day": "25"
+    },
+    {
+      "date": 5502,
+      "weekday": "SAT",
+      "day": "24"
+    },
+    {
+      "date": 5501,
+      "weekday": "FRI",
+      "day": "23"
+    },
+    {
+      "date": 5500,
+      "weekday": "THU",
+      "day": "22"
+    },
+    {
+      "date": 5499,
+      "weekday": "WED",
+      "day": "21"
+    },
+    {
+      "date": 5498,
+      "weekday": "TUE",
+      "day": "20"
+    },
+    {
+      "date": 5497,
+      "weekday": "MON",
+      "day": "19"
+    },
+    {
+      "date": 5496,
+      "weekday": "SUN",
+      "day": "18"
+    },
+    {
+      "date": 5495,
+      "weekday": "SAT",
+      "day": "17"
+    },
+    {
+      "date": 5494,
+      "weekday": "FRI",
+      "day": "16"
+    },
+    {
+      "date": 5493,
+      "weekday": "THU",
+      "day": "15"
+    },
+    {
+      "date": 5492,
+      "weekday": "WED",
+      "day": "14"
+    },
+    {
+      "date": 5491,
+      "weekday": "TUE",
+      "day": "13"
+    },
+    {
+      "date": 5490,
+      "weekday": "MON",
+      "day": "12"
+    },
+    {
+      "date": 5489,
+      "weekday": "SUN",
+      "day": "11"
+    },
+    {
+      "date": 5488,
+      "weekday": "SAT",
+      "day": "10"
+    },
+    {
+      "date": 5487,
+      "weekday": "FRI",
+      "day": "9"
+    },
+    {
+      "date": 5486,
+      "weekday": "THU",
+      "day": "8"
+    },
+    {
+      "date": 5485,
+      "weekday": "WED",
+      "day": "7"
+    },
+    {
+      "date": 5484,
+      "weekday": "TUE",
+      "day": "6"
+    },
+    {
+      "date": 5483,
+      "weekday": "MON",
+      "day": "5"
+    },
+    {
+      "date": 5482,
+      "weekday": "SUN",
+      "day": "4"
+    },
+    {
+      "date": 5481,
+      "weekday": "SAT",
+      "day": "3"
+    },
+    {
+      "date": 5480,
+      "weekday": "FRI",
+      "day": "2"
+    },
+    {
+      "date": 5479,
+      "weekday": "THU",
+      "day": "1"
+    },
+    {
+      "date": 5478,
+      "weekday": "WED",
+      "day": "31"
+    },
+    {
+      "date": 5477,
+      "weekday": "TUE",
+      "day": "30"
+    },
+    {
+      "date": 5476,
+      "weekday": "MON",
+      "day": "29"
+    },
+    {
+      "date": 5475,
+      "weekday": "SUN",
+      "day": "28"
+    },
+    {
+      "date": 5474,
+      "weekday": "SAT",
+      "day": "27"
+    },
+    {
+      "date": 5473,
+      "weekday": "FRI",
+      "day": "26"
+    },
+    {
+      "date": 5472,
+      "weekday": "THU",
+      "day": "25"
+    },
+    {
+      "date": 5471,
+      "weekday": "WED",
+      "day": "24"
+    },
+    {
+      "date": 5470,
+      "weekday": "TUE",
+      "day": "23"
+    },
+    {
+      "date": 5469,
+      "weekday": "MON",
+      "day": "22"
+    },
+    {
+      "date": 5468,
+      "weekday": "SUN",
+      "day": "21"
+    },
+    {
+      "date": 5467,
+      "weekday": "SAT",
+      "day": "20"
+    },
+    {
+      "date": 5466,
+      "weekday": "FRI",
+      "day": "19"
+    },
+    {
+      "date": 5465,
+      "weekday": "THU",
+      "day": "18"
+    },
+    {
+      "date": 5464,
+      "weekday": "WED",
+      "day": "17"
+    },
+    {
+      "date": 5463,
+      "weekday": "TUE",
+      "day": "16"
+    },
+    {
+      "date": 5462,
+      "weekday": "MON",
+      "day": "15"
+    },
+    {
+      "date": 5461,
+      "weekday": "SUN",
+      "day": "14"
+    },
+    {
+      "date": 5460,
+      "weekday": "SAT",
+      "day": "13"
+    },
+    {
+      "date": 5459,
+      "weekday": "FRI",
+      "day": "12"
+    },
+    {
+      "date": 5458,
+      "weekday": "THU",
+      "day": "11"
+    },
+    {
+      "date": 5457,
+      "weekday": "WED",
+      "day": "10"
+    },
+    {
+      "date": 5456,
+      "weekday": "TUE",
+      "day": "9"
+    },
+    {
+      "date": 5455,
+      "weekday": "MON",
+      "day": "8"
+    },
+    {
+      "date": 5454,
+      "weekday": "SUN",
+      "day": "7"
+    },
+    {
+      "date": 5453,
+      "weekday": "SAT",
+      "day": "6"
+    },
+    {
+      "date": 5452,
+      "weekday": "FRI",
+      "day": "5"
+    },
+    {
+      "date": 5451,
+      "weekday": "THU",
+      "day": "4"
+    },
+    {
+      "date": 5450,
+      "weekday": "WED",
+      "day": "3"
+    },
+    {
+      "date": 5449,
+      "weekday": "TUE",
+      "day": "2"
+    },
+    {
+      "date": 5448,
+      "weekday": "MON",
+      "day": "1"
+    },
+    {
+      "date": 5447,
+      "weekday": "SUN",
+      "day": "30"
+    },
+    {
+      "date": 5446,
+      "weekday": "SAT",
+      "day": "29"
+    },
+    {
+      "date": 5445,
+      "weekday": "FRI",
+      "day": "28"
+    },
+    {
+      "date": 5444,
+      "weekday": "THU",
+      "day": "27"
+    }
+  ],
+  "reverse_days": false,
+  "rows": [
+    {
+      "Category": {
+        "name": "Health"
+      }
+    },
+    {
+      "Habit": {
+        "uuid": "00000000000000000000000000000002",
+        "name": "Run",
+        "color": {
+          "Palette": {
+            "index": 1
+          }
+        },
+        "score": 0.06464758,
+        "selected": false,
+        "is_numerical": true,
+        "cells": [
+          {
+            "date": 5503,
+            "content": {
+              "Number": {
+                "text": "0.1"
+              }
+            },
+            "color": "Contrast60",
+            "unit": "miles",
+            "has_notes": false
+          },
+          {
+            "date": 5502,
+            "content": {
+              "Number": {
+                "text": "0.2"
+              }
+            },
+            "color": "Contrast60",
+            "unit": "miles",
+            "has_notes": false
+          },
+          {
+            "date": 5501,
+            "content": {
+              "Number": {
+                "text": "0"
+              }
+            },
+            "color": "Contrast40",
+            "unit": "miles",
+            "has_notes": false
+          },
+          {
+            "date": 5500,
+            "content": {
+              "Number": {
+                "text": "0.3"
+              }
+            },
+            "color": "Contrast60",
+            "unit": "miles",
+            "has_notes": false
+          },
+          {
+            "date": 5499,
+            "content": {
+              "Number": {
+                "text": "0"
+              }
+            },
+            "color": "Contrast40",
+            "unit": "miles",
+            "has_notes": false
+          },
+          {
+            "date": 5498,
+            "content": {
+              "Number": {
+                "text": "0.4"
+              }
+            },
+            "color": "Contrast60",
+            "unit": "miles",
+            "has_notes": false
+          },
+          {
+            "date": 5497,
+            "content": {
+              "Number": {
+                "text": "0"
+              }
+            },
+            "color": "Contrast40",
+            "unit": "miles",
+            "has_notes": false
+          },
+          {
+            "date": 5496,
+            "content": {
+              "Number": {
+                "text": "0.5"
+              }
+            },
+            "color": "Contrast60",
+            "unit": "miles",
+            "has_notes": false
+          },
+          {
+            "date": 5495,
+            "content": {
+              "Number": {
+                "text": "0.6"
+              }
+            },
+            "color": "Contrast60",
+            "unit": "miles",
+            "has_notes": false
+          },
+          {
+            "date": 5494,
+            "content": {
+              "Number": {
+                "text": "0.7"
+              }
+            },
+            "color": "Contrast60",
+            "unit": "miles",
+            "has_notes": false
+          },
+          {
+            "date": 5493,
+            "content": {
+              "Number": {
+                "text": "0.8"
+              }
+            },
+            "color": "Contrast60",
+            "unit": "miles",
+            "has_notes": false
+          },
+          {
+            "date": 5492,
+            "content": {
+              "Number": {
+                "text": "0"
+              }
+            },
+            "color": "Contrast40",
+            "unit": "miles",
+            "has_notes": false
+          },
+          {
+            "date": 5491,
+            "content": {
+              "Number": {
+                "text": "0"
+              }
+            },
+            "color": "Contrast40",
+            "unit": "miles",
+            "has_notes": false
+          },
+          {
+            "date": 5490,
+            "content": {
+              "Number": {
+                "text": "0"
+              }
+            },
+            "color": "Contrast40",
+            "unit": "miles",
+            "has_notes": false
+          },
+          {
+            "date": 5489,
+            "content": {
+              "Number": {
+                "text": "0"
+              }
+            },
+            "color": "Contrast40",
+            "unit": "miles",
+            "has_notes": false
+          },
+          {
+            "date": 5488,
+            "content": {
+              "Number": {
+                "text": "0"
+              }
+            },
+            "color": "Contrast40",
+            "unit": "miles",
+            "has_notes": false
+          },
+          {
+            "date": 5487,
+            "content": {
+              "Number": {
+                "text": "0"
+              }
+            },
+            "color": "Contrast40",
+            "unit": "miles",
+            "has_notes": false
+          },
+          {
+            "date": 5486,
+            "content": {
+              "Number": {
+                "text": "0"
+              }
+            },
+            "color": "Contrast40",
+            "unit": "miles",
+            "has_notes": false
+          },
+          {
+            "date": 5485,
+            "content": {
+              "Number": {
+                "text": "0"
+              }
+            },
+            "color": "Contrast40",
+            "unit": "miles",
+            "has_notes": false
+          },
+          {
+            "date": 5484,
+            "content": {
+              "Number": {
+                "text": "0"
+              }
+            },
+            "color": "Contrast40",
+            "unit": "miles",
+            "has_notes": false
+          },
+          {
+            "date": 5483,
+            "content": {
+              "Number": {
+                "text": "0"
+              }
+            },
+            "color": "Contrast40",
+            "unit": "miles",
+            "has_notes": false
+          },
+          {
+            "date": 5482,
+            "content": {
+              "Number": {
+                "text": "0"
+              }
+            },
+            "color": "Contrast40",
+            "unit": "miles",
+            "has_notes": false
+          },
+          {
+            "date": 5481,
+            "content": {
+              "Number": {
+                "text": "0"
+              }
+            },
+            "color": "Contrast40",
+            "unit": "miles",
+            "has_notes": false
+          },
+          {
+            "date": 5480,
+            "content": {
+              "Number": {
+                "text": "0"
+              }
+            },
+            "color": "Contrast40",
+            "unit": "miles",
+            "has_notes": false
+          },
+          {
+            "date": 5479,
+            "content": {
+              "Number": {
+                "text": "0"
+              }
+            },
+            "color": "Contrast40",
+            "unit": "miles",
+            "has_notes": false
+          },
+          {
+            "date": 5478,
+            "content": {
+              "Number": {
+                "text": "0"
+              }
+            },
+            "color": "Contrast40",
+            "unit": "miles",
+            "has_notes": false
+          },
+          {
+            "date": 5477,
+            "content": {
+              "Number": {
+                "text": "0"
+              }
+            },
+            "color": "Contrast40",
+            "unit": "miles",
+            "has_notes": false
+          },
+          {
+            "date": 5476,
+            "content": {
+              "Number": {
+                "text": "0"
+              }
+            },
+            "color": "Contrast40",
+            "unit": "miles",
+            "has_notes": false
+          },
+          {
+            "date": 5475,
+            "content": {
+              "Number": {
+                "text": "0"
+              }
+            },
+            "color": "Contrast40",
+            "unit": "miles",
+            "has_notes": false
+          },
+          {
+            "date": 5474,
+            "content": {
+              "Number": {
+                "text": "0"
+              }
+            },
+            "color": "Contrast40",
+            "unit": "miles",
+            "has_notes": false
+          },
+          {
+            "date": 5473,
+            "content": {
+              "Number": {
+                "text": "0"
+              }
+            },
+            "color": "Contrast40",
+            "unit": "miles",
+            "has_notes": false
+          },
+          {
+            "date": 5472,
+            "content": {
+              "Number": {
+                "text": "0"
+              }
+            },
+            "color": "Contrast40",
+            "unit": "miles",
+            "has_notes": false
+          },
+          {
+            "date": 5471,
+            "content": {
+              "Number": {
+                "text": "0"
+              }
+            },
+            "color": "Contrast40",
+            "unit": "miles",
+            "has_notes": false
+          },
+          {
+            "date": 5470,
+            "content": {
+              "Number": {
+                "text": "0"
+              }
+            },
+            "color": "Contrast40",
+            "unit": "miles",
+            "has_notes": false
+          },
+          {
+            "date": 5469,
+            "content": {
+              "Number": {
+                "text": "0"
+              }
+            },
+            "color": "Contrast40",
+            "unit": "miles",
+            "has_notes": false
+          },
+          {
+            "date": 5468,
+            "content": {
+              "Number": {
+                "text": "0"
+              }
+            },
+            "color": "Contrast40",
+            "unit": "miles",
+            "has_notes": false
+          },
+          {
+            "date": 5467,
+            "content": {
+              "Number": {
+                "text": "0"
+              }
+            },
+            "color": "Contrast40",
+            "unit": "miles",
+            "has_notes": false
+          },
+          {
+            "date": 5466,
+            "content": {
+              "Number": {
+                "text": "0"
+              }
+            },
+            "color": "Contrast40",
+            "unit": "miles",
+            "has_notes": false
+          },
+          {
+            "date": 5465,
+            "content": {
+              "Number": {
+                "text": "0"
+              }
+            },
+            "color": "Contrast40",
+            "unit": "miles",
+            "has_notes": false
+          },
+          {
+            "date": 5464,
+            "content": {
+              "Number": {
+                "text": "0"
+              }
+            },
+            "color": "Contrast40",
+            "unit": "miles",
+            "has_notes": false
+          },
+          {
+            "date": 5463,
+            "content": {
+              "Number": {
+                "text": "0"
+              }
+            },
+            "color": "Contrast40",
+            "unit": "miles",
+            "has_notes": false
+          },
+          {
+            "date": 5462,
+            "content": {
+              "Number": {
+                "text": "0"
+              }
+            },
+            "color": "Contrast40",
+            "unit": "miles",
+            "has_notes": false
+          },
+          {
+            "date": 5461,
+            "content": {
+              "Number": {
+                "text": "0"
+              }
+            },
+            "color": "Contrast40",
+            "unit": "miles",
+            "has_notes": false
+          },
+          {
+            "date": 5460,
+            "content": {
+              "Number": {
+                "text": "0"
+              }
+            },
+            "color": "Contrast40",
+            "unit": "miles",
+            "has_notes": false
+          },
+          {
+            "date": 5459,
+            "content": {
+              "Number": {
+                "text": "0"
+              }
+            },
+            "color": "Contrast40",
+            "unit": "miles",
+            "has_notes": false
+          },
+          {
+            "date": 5458,
+            "content": {
+              "Number": {
+                "text": "0"
+              }
+            },
+            "color": "Contrast40",
+            "unit": "miles",
+            "has_notes": false
+          },
+          {
+            "date": 5457,
+            "content": {
+              "Number": {
+                "text": "0"
+              }
+            },
+            "color": "Contrast40",
+            "unit": "miles",
+            "has_notes": false
+          },
+          {
+            "date": 5456,
+            "content": {
+              "Number": {
+                "text": "0"
+              }
+            },
+            "color": "Contrast40",
+            "unit": "miles",
+            "has_notes": false
+          },
+          {
+            "date": 5455,
+            "content": {
+              "Number": {
+                "text": "0"
+              }
+            },
+            "color": "Contrast40",
+            "unit": "miles",
+            "has_notes": false
+          },
+          {
+            "date": 5454,
+            "content": {
+              "Number": {
+                "text": "0"
+              }
+            },
+            "color": "Contrast40",
+            "unit": "miles",
+            "has_notes": false
+          },
+          {
+            "date": 5453,
+            "content": {
+              "Number": {
+                "text": "0"
+              }
+            },
+            "color": "Contrast40",
+            "unit": "miles",
+            "has_notes": false
+          },
+          {
+            "date": 5452,
+            "content": {
+              "Number": {
+                "text": "0"
+              }
+            },
+            "color": "Contrast40",
+            "unit": "miles",
+            "has_notes": false
+          },
+          {
+            "date": 5451,
+            "content": {
+              "Number": {
+                "text": "0"
+              }
+            },
+            "color": "Contrast40",
+            "unit": "miles",
+            "has_notes": false
+          },
+          {
+            "date": 5450,
+            "content": {
+              "Number": {
+                "text": "0"
+              }
+            },
+            "color": "Contrast40",
+            "unit": "miles",
+            "has_notes": false
+          },
+          {
+            "date": 5449,
+            "content": {
+              "Number": {
+                "text": "0"
+              }
+            },
+            "color": "Contrast40",
+            "unit": "miles",
+            "has_notes": false
+          },
+          {
+            "date": 5448,
+            "content": {
+              "Number": {
+                "text": "0"
+              }
+            },
+            "color": "Contrast40",
+            "unit": "miles",
+            "has_notes": false
+          },
+          {
+            "date": 5447,
+            "content": {
+              "Number": {
+                "text": "0"
+              }
+            },
+            "color": "Contrast40",
+            "unit": "miles",
+            "has_notes": false
+          },
+          {
+            "date": 5446,
+            "content": {
+              "Number": {
+                "text": "0"
+              }
+            },
+            "color": "Contrast40",
+            "unit": "miles",
+            "has_notes": false
+          },
+          {
+            "date": 5445,
+            "content": {
+              "Number": {
+                "text": "0"
+              }
+            },
+            "color": "Contrast40",
+            "unit": "miles",
+            "has_notes": false
+          },
+          {
+            "date": 5444,
+            "content": {
+              "Number": {
+                "text": "0"
+              }
+            },
+            "color": "Contrast40",
+            "unit": "miles",
+            "has_notes": false
+          }
+        ]
+      }
+    }
+  ],
+  "empty": null,
+  "can_reorder": true,
+  "selection": null,
+  "menu": {
+    "sort": [
+      {
+        "kind": "Manually",
+        "label": "Manually",
+        "arrow": "Up"
+      },
+      {
+        "kind": "ByName",
+        "label": "By name",
+        "arrow": null
+      },
+      {
+        "kind": "ByColor",
+        "label": "By color",
+        "arrow": null
+      },
+      {
+        "kind": "ByScore",
+        "label": "By score",
+        "arrow": null
+      },
+      {
+        "kind": "ByStatus",
+        "label": "By status",
+        "arrow": null
+      }
+    ],
+    "hide_archived": {
+      "label": "Hide archived",
+      "checked": true
+    },
+    "hide_completed": {
+      "label": "Hide completed",
+      "checked": true
+    },
+    "night_mode": {
+      "label": "Dark theme",
+      "checked": false
+    }
+  },
+  "search": null,
+  "hint": null,
+  "add_label": "Add habit"
+}

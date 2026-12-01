@@ -1,0 +1,12 @@
+---
+source: crates/core/src/tests/fixtures_test.rs
+expression: json
+---
+{
+  "state": "Idle",
+  "label": "Last synced 12:00 PM",
+  "pending": 0,
+  "error": null,
+  "signed_in": true,
+  "account": "idan"
+}

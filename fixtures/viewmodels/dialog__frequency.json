@@ -1,0 +1,29 @@
+{
+  "Frequency": {
+    "selected": "EveryDay",
+    "every_day_label": "Every day",
+    "every_x_days_label": [
+      "Every",
+      "days"
+    ],
+    "every_x_days": "",
+    "x_times_per_week_label": [
+      "",
+      "times per week"
+    ],
+    "x_times_per_week": "",
+    "x_times_per_month_label": [
+      "",
+      "times per month"
+    ],
+    "x_times_per_month": "",
+    "x_times_per_y_days_label": [
+      "",
+      "times in",
+      "days"
+    ],
+    "x_times": "",
+    "y_days": "",
+    "save_label": "Save"
+  }
+}

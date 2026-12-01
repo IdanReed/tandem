@@ -1,0 +1,16 @@
+---
+source: crates/core/src/tests/fixtures_test.rs
+expression: json
+---
+{
+  "HabitType": {
+    "yes_no": {
+      "title": "Yes or No",
+      "description": "e.g. Did you wake up early today? Did you exercise? Did you play chess?"
+    },
+    "measurable": {
+      "title": "Measurable",
+      "description": "e.g. How many miles did you run today? How many pages did you read?"
+    }
+  }
+}

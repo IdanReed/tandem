@@ -1,0 +1,9 @@
+{
+  "Time": {
+    "hour": 8,
+    "minute": 0,
+    "is_24_hour": false,
+    "done_label": "Done",
+    "clear_label": "Clear"
+  }
+}

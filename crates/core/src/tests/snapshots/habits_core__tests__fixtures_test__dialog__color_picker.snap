@@ -1,0 +1,11 @@
+---
+source: crates/core/src/tests/fixtures_test.rs
+expression: json
+---
+{
+  "ColorPicker": {
+    "title": "Change color",
+    "selected": 1,
+    "count": 20
+  }
+}

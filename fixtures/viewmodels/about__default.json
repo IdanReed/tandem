@@ -1,0 +1,15 @@
+{
+  "title": "About",
+  "app_name": "Loop Habit Tracker",
+  "version": "Version 0.1.0",
+  "links": [
+    {
+      "label": "View source code at GitHub",
+      "url": "https://github.com/iSoron/uhabits"
+    },
+    {
+      "label": "View privacy policy",
+      "url": "http://loophabits.org/privacy"
+    }
+  ]
+}

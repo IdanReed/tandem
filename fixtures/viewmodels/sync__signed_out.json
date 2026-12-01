@@ -1,0 +1,8 @@
+{
+  "state": "SignedOut",
+  "label": "Not signed in",
+  "pending": 0,
+  "error": null,
+  "signed_in": false,
+  "account": null
+}

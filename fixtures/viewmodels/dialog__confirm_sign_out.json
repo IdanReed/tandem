@@ -1,0 +1,8 @@
+{
+  "Confirm": {
+    "title": "Sign out?",
+    "message": "Habits are removed from this device. Changes that haven't synced yet are lost.",
+    "confirm_label": "Sign out",
+    "cancel_label": "Cancel"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "Checkmark": {
+    "color": 0,
+    "notes": "Sick",
+    "notes_hint": "Notes",
+    "show_skip": false,
+    "show_unknown": false
+  }
+}

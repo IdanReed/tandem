@@ -1,0 +1,18 @@
+{
+  "pages": [
+    {
+      "title": "Welcome",
+      "description": "Loop Habit Tracker helps you create and maintain good habits."
+    },
+    {
+      "title": "Create some new habits",
+      "description": "Every day, after performing your habit, put a checkmark on the app."
+    },
+    {
+      "title": "Track your progress",
+      "description": "Detailed graphs show you how your habits improved over time."
+    }
+  ],
+  "done_label": "Done",
+  "next_label": "Next"
+}

@@ -1,0 +1,11 @@
+{
+  "Options": {
+    "title": "Frequency",
+    "options": [
+      "Every day",
+      "Every week",
+      "Every month"
+    ],
+    "selected": 0
+  }
+}

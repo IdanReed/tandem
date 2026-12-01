@@ -1,0 +1,47 @@
+{
+  "form_id": 3,
+  "title": "Edit habit",
+  "is_numerical": false,
+  "color": 4,
+  "name": {
+    "label": "Name",
+    "text": "Meditate",
+    "hint": "e.g. Exercise",
+    "error": null
+  },
+  "question": {
+    "label": "Question",
+    "text": "Did you meditate this morning?",
+    "hint": "e.g. Did you exercise today?",
+    "error": null
+  },
+  "notes": {
+    "label": "Notes",
+    "text": "",
+    "hint": "(Optional)",
+    "error": null
+  },
+  "category": {
+    "label": "Category",
+    "text": "Health",
+    "hint": "(Optional)",
+    "error": null
+  },
+  "frequency": {
+    "label": "Frequency",
+    "value": "3 times per week"
+  },
+  "numerical_frequency": null,
+  "unit": null,
+  "target": null,
+  "target_type": null,
+  "reminder_time": {
+    "label": "Reminder",
+    "value": "7:30 AM"
+  },
+  "reminder_days": {
+    "label": "Select days",
+    "value": "Any day of the week"
+  },
+  "save_label": "Save"
+}

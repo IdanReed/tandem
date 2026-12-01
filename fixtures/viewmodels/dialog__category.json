@@ -1,0 +1,9 @@
+{
+  "TextInput": {
+    "title": "Categorize",
+    "text": "Health",
+    "hint": "Category",
+    "confirm_label": "Save",
+    "cancel_label": "Cancel"
+  }
+}

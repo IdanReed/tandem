@@ -1,0 +1,61 @@
+---
+source: crates/core/src/tests/fixtures_test.rs
+expression: json
+---
+{
+  "form_id": 2,
+  "title": "Create habit",
+  "is_numerical": true,
+  "color": 11,
+  "name": {
+    "label": "Name",
+    "text": "",
+    "hint": "e.g. Run",
+    "error": null
+  },
+  "question": {
+    "label": "Question",
+    "text": "",
+    "hint": "e.g. How many miles did you run today?",
+    "error": null
+  },
+  "notes": {
+    "label": "Notes",
+    "text": "",
+    "hint": "(Optional)",
+    "error": null
+  },
+  "category": {
+    "label": "Category",
+    "text": "",
+    "hint": "(Optional)",
+    "error": null
+  },
+  "frequency": null,
+  "numerical_frequency": {
+    "label": "Frequency",
+    "value": "Every day"
+  },
+  "unit": {
+    "label": "Unit",
+    "text": "",
+    "hint": "e.g. miles",
+    "error": null
+  },
+  "target": {
+    "label": "Target",
+    "text": "",
+    "hint": "e.g. 15",
+    "error": null
+  },
+  "target_type": {
+    "label": "Target Type",
+    "value": "At least"
+  },
+  "reminder_time": {
+    "label": "Reminder",
+    "value": "Off"
+  },
+  "reminder_days": null,
+  "save_label": "Save"
+}
