@@ -33,6 +33,7 @@ The orchestrator keeps this file up to date. It's the resume point after compact
 - Arm the deadman watchdog (the auto-mode classifier blocked the assistant from doing it).
 
 ## Log
+- 2026-12-01 ~13:30: second usage-limit stop (C1, C2, C3, P1, H1). Resumed C1/C2/C3/P1 with worktrees intact, telling them to commit often. H1's worktree was gone (uncommitted work lost) → H1 respawned fresh. Lesson: agent briefs now say to commit after each item.
 - 2026-12-01: F2 merged; T1 671/671, T2 green → tag m2. (T3 deferred to the M3 merge: the shared emulator is in use by C1/C2.)
 - 2026-12-01: D1 merged. Orchestrator fixed the image (binary on PATH=/bin; the compose healthcheck names it). M4 backlog:
   (a) server-epoch: after a server DB restore, devices must re-upload their full state (SyncResponse carries a DB id; a device seeing a new id resets cursor 0 and pushes to_changes);
