@@ -7,8 +7,12 @@
 //!   and an HTTP client that syncs over `/api/v1/sync` with a dev-oidc
 //!   token, following the device flow of ADR 0004 exactly (outbox batch →
 //!   POST → `apply_remote` + `ack`, observing every received HLC).
+//! - [`oidc::NativeClient`] signs in the way the apps do (Authorization Code
+//!   + PKCE against the issuer's discovery document) and refreshes tokens.
 //!
 //! A Crux-core-driven device can reuse [`post_sync`] and [`TestEnv`].
+
+pub mod oidc;
 
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -98,6 +102,12 @@ pub struct TestEnv {
 
 impl TestEnv {
     pub async fn start() -> TestEnv {
+        Self::start_with(|_| {}).await
+    }
+
+    /// Like [`TestEnv::start`], with the server configuration adjusted
+    /// (e.g. `c.oidc.leeway = Duration::ZERO` to see expiry promptly).
+    pub async fn start_with(tweak: impl FnOnce(&mut Config)) -> TestEnv {
         let oidc = habits_dev_oidc::spawn(Alg::RS256)
             .await
             .expect("dev-oidc starts");
@@ -105,7 +115,7 @@ impl TestEnv {
         let db = dir.path().join("server.db");
         let issuer = oidc.url().to_owned();
         let audience = oidc.issuer.audience().to_owned();
-        let config = Config::from_lookup(|k| match k {
+        let mut config = Config::from_lookup(|k| match k {
             "HABITS_OIDC_ISSUER" => Some(issuer.clone()),
             "HABITS_OIDC_AUDIENCE" => Some(audience.clone()),
             "HABITS_LISTEN" => Some("127.0.0.1:0".into()),
@@ -113,6 +123,7 @@ impl TestEnv {
             _ => None,
         })
         .expect("test config");
+        tweak(&mut config);
         let server = habits_server::start(config).await.expect("server starts");
         TestEnv {
             oidc,
@@ -136,6 +147,18 @@ impl TestEnv {
                 .email(format!("{user}@example.com"))
                 .ttl_secs(3600),
         )
+    }
+
+    /// The app's OIDC client against this env's issuer (client id and
+    /// redirect URI as the apps register them).
+    pub async fn native_client(&self) -> oidc::NativeClient {
+        oidc::NativeClient::discover(
+            self.oidc.url(),
+            self.oidc.issuer.audience(),
+            habits_dev_oidc::DEFAULT_REDIRECT_URI,
+        )
+        .await
+        .expect("dev-oidc discovery")
     }
 
     /// A fresh install of the app for `user`, with its own database file.
