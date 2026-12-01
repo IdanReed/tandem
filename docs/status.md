@@ -22,7 +22,7 @@ The orchestrator keeps this file up to date. It's the resume point after compact
 | M2 B3 dashboard | agent | merged | done | overview + detail pages, uPlot 1.6.32/htmx 2.0.11 vendored; 26 tests + insta; 12 Playwright shots reviewed by the orchestrator; T2 green on main |
 | D1 M5 deploy drafts (deploy/ only, BBS read-only) | agent | merged | done | port 10310; Caddy bearer/forward-auth split with header strip; 2 Authentik apps + habits-users group; 21/21 BBS lints on a scratch copy; docs/deploy.md runbook with [CONFIRM] items |
 | O1 dev-oidc auth code + PKCE + refresh | agent | merged | done | Authentik-shaped paths; 22 tests + 2 testkit e2e (expiry → 401 → refresh → sync); docs/dev-oidc.md |
-| P1 T5 parity harness (upstream APK + shots) | agent | worktree | in progress | own AVD parity-api36 on port 5590 |
+| P1 T5 parity harness (upstream APK + shots) | agent | merged | done | 38 screen ids / 122 PNGs; 120/122 pixel-identical across runs; adapter for ours stubbed in tools/parity/parity.py; widgets/dialogs not captured yet |
 | M2 B4 core views (show/widgets/reminders) | agent | merged | done | 86 view tests; fixtures/viewmodels/{show,widget,notification}__*; docs/core-views.md; T1 360/360, T2 green |
 | M1 domain contract | orchestrator | main | done | f383fb8: time, models, EntryList container, recompute signature |
 | M1 A-algo (crates/domain) | agent | worktree | in progress | started early: does not depend on spikes |
