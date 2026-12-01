@@ -1,0 +1,7 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc 8168a96707e007443421810663746814f45345c08ad7512ed81fdbf1f3e166cb # shrinks to cs = [Habit { habit: "h0", field: TargetValue(-978496.5246146445), hlc: Hlc { wall_ms: 0, counter: 0, node: 1 } }], cursor = 0, node = 0
