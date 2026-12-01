@@ -2,7 +2,7 @@
 
 The orchestrator keeps this file up to date. It's the resume point after compaction or a crash.
 
-## Current milestone: M0 done (tag m0) · M1 gate met, code review pending · M2 in progress
+## Current milestone: M0 done (m0) · M1 done (m1) · M2 in progress
 
 | Track | Owner | Branch/worktree | State | Notes |
 |---|---|---|---|---|
@@ -24,6 +24,7 @@ The orchestrator keeps this file up to date. It's the resume point after compact
 - Arm the deadman watchdog (the auto-mode classifier blocked the assistant from doing it).
 
 ## Log
+- 2026-12-01: M1 review: 5 findings (import date OOM, key_between tie panic, unvalidated order keys, HLC counter overflow, O(n) max_hlc) all fixed in 7331a8a with regression tests; added Change::validate + plan_move. Tag m1. T1 275/275. B1/B2 notified of the API changes.
 - 2026-12-01: S4 merged. M0 gate met → tag m0. M1 gate (ported tests, T4 0/10k, CSV golden, .db round-trips) met; /code-review pass on domain+io+sync before tag m1. T1 264/264.
 - 2026-11-30: S3 merged; T2 (`nix run .#verify`) green on main. PLAN §7/§11 updated (Xcode 27.1 + ios-sdk-setup; iloader; VPN conflict confirmed).
 - 2026-11-30: A-io merged (T1: 100/100 tests). Contract gaps relayed to A-algo: score lookup defaulting to 0.0, list-order helper.
