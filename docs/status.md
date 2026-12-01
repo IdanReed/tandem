@@ -2,7 +2,7 @@
 
 The orchestrator keeps this file up to date. It's the resume point after compaction or a crash.
 
-## Current milestone: M0 done (m0) · M1 done (m1) · M2 in progress
+## Current milestone: M2 gate met (review pending → m2) · M3 started
 
 | Track | Owner | Branch/worktree | State | Notes |
 |---|---|---|---|---|
@@ -11,7 +11,9 @@ The orchestrator keeps this file up to date. It's the resume point after compact
 | S3 iOS on Linux | agent | merged | done (partial: SDK-gated) | Swift↔Rust on Linux 7/7; ios-build wired, SKIPs until SDK; boltffi pack apple needs macOS → generate swift + hand-built xcframework |
 | S4 oracle harness | agent | merged | done | hermetic Gradle (fetchDeps); T4 10k cases seed 1 and seed 7: 0 mismatches, --score-tol 0 (bit-exact); corpus replay in T1 |
 | M2 contract | orchestrator | main | done | fa62cd2 habits-sync implemented (13 tests); store/dashboard signatures; ADR 0004 |
-| M2 B1 core app + ffi | agent | worktree | in progress | integrates B4 + B2 when they merge (orchestrator notifies) |
+| M2 B1 core app + ffi | agent | merged | done | 640 Rust tests; T1/T2/T3 green on main; 36 viewmodel fixtures; deviations core-1..9; Time is a core-owned effect (no crux_time) |
+| M2 review (security + sync) | agent | read-only | in progress | fix round, then tag m2 |
+| M3 C1 Android infra + list/edit/settings/account | agent | worktree | in progress | detail screen/charts/widgets are C2 (:charts, :widgets modules) |
 | M2 B2 store/server/auth/testkit | agent | merged | done | 474 tests; PROPTEST_CASES=10000 67/67; 8 HTTP scenarios; image 21.8MB; fixed serde_json float round-trip bug in sync |
 | M2 B3 dashboard | agent | merged | done | overview + detail pages, uPlot 1.6.32/htmx 2.0.11 vendored; 26 tests + insta; 12 Playwright shots reviewed by the orchestrator; T2 green on main |
 | D1 M5 deploy drafts (deploy/ only, BBS read-only) | agent | worktree | in progress | |
@@ -27,6 +29,7 @@ The orchestrator keeps this file up to date. It's the resume point after compact
 - Arm the deadman watchdog (the auto-mode classifier blocked the assistant from doing it).
 
 ## Log
+- 2026-12-01: B1 merged; main T1 640/640, T2 and T3 green; T4 3000 cases seed 11: 0 mismatches. M2 gate met; review running. M3 C1 started; C2 (detail/charts/widgets) and C3 (iOS) start when D1/O1 free slots.
 - 2026-12-01: B2 merged. The orchestrator added `Change::validate_shape` (devices skip the drift check) and deflaked the testkit LWW scenario: random node ids broke a same-wall-time tie, 5/8 → 20/20 and 15× full suite green. T1 474/474. B1 told to wire DeviceStore.
 - Open for later: dev-oidc needs authorize/token endpoints for the AppAuth e2e (M3/M4); Caddy must strip a client-sent X-Authentik-Username (M5); image name ghcr.io/idanreed/habits-server assumed (M5).
 - 2026-12-01: B3 merged (T2 green, incl. dashboard-shots). Polish list: the calendar card's leftmost column and the frequency chart's first axis label are clipped (dashboard, M4).
