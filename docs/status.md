@@ -14,6 +14,8 @@ The orchestrator keeps this file up to date. It's the resume point after compact
 | M2 B1 core app + ffi | agent | worktree | in progress | integrates B4 + B2 when they merge (orchestrator notifies) |
 | M2 B2 store/server/auth/testkit | agent | merged | done | 474 tests; PROPTEST_CASES=10000 67/67; 8 HTTP scenarios; image 21.8MB; fixed serde_json float round-trip bug in sync |
 | M2 B3 dashboard | agent | merged | done | overview + detail pages, uPlot 1.6.32/htmx 2.0.11 vendored; 26 tests + insta; 12 Playwright shots reviewed by the orchestrator; T2 green on main |
+| D1 M5 deploy drafts (deploy/ only, BBS read-only) | agent | worktree | in progress | |
+| O1 dev-oidc auth code + PKCE + refresh | agent | worktree | in progress | for AppAuth/iOS e2e |
 | P1 T5 parity harness (upstream APK + shots) | agent | worktree | in progress | own AVD parity-api36 on port 5590 |
 | M2 B4 core views (show/widgets/reminders) | agent | merged | done | 86 view tests; fixtures/viewmodels/{show,widget,notification}__*; docs/core-views.md; T1 360/360, T2 green |
 | M1 domain contract | orchestrator | main | done | f383fb8: time, models, EntryList container, recompute signature |
