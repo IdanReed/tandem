@@ -291,11 +291,12 @@ Fallback: if Crux/BoltFFI 0.20 is unworkable, fall back to Crux 0.18 + UniFFI, t
 
 ### M1: Domain parity
 
-Three tracks in parallel:
+The orchestrator lands the contract first: `crates/domain` `time`, `models`, the `EntryList` container, and the `habit::recompute` signature. Then two tracks run in parallel:
 
-- **A1:** entries, intervals, completion, streaks, dates and weekdays.
-- **A2:** scores and all chart and card data.
-- **A3:** CSV export, Loop `.db` v26 import/export plus migrations 09–26, and the `store` schema.
+- **A-algo** (`crates/domain`): entries, intervals, completion, scores, streaks, all chart and card data, and list sorting/matching. It's one track because scores depend on computed entries. It also wires `habits-domain` into the S4 oracle.
+- **A-io** (new `crates/io`, `habits-io`): CSV export, plus Loop `.db` v26 import/export with migrations 09–26. It gets its own crate so `domain` stays pure, since this needs rusqlite.
+
+The device storage schema moves to M2-B2, because it's shaped by sync.
 
 **Gate:**
 
