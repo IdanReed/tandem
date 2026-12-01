@@ -1,6 +1,6 @@
 package com.idanreed.habits.core
 
-import android.app.Application
+import android.content.Context
 import android.content.res.Configuration
 import android.os.Handler
 import android.os.Looper
@@ -8,133 +8,122 @@ import android.text.format.DateFormat
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.lifecycle.AndroidViewModel
+import com.idanreed.habits.BuildConfig
 import com.idanreed.habits.shared.AppEvent
-import com.idanreed.habits.shared.AuthOperation
-import com.idanreed.habits.shared.AuthResult
 import com.idanreed.habits.shared.CoreFfi
 import com.idanreed.habits.shared.CruxShell
 import com.idanreed.habits.shared.Effect
 import com.idanreed.habits.shared.Event
-import com.idanreed.habits.shared.HttpError
-import com.idanreed.habits.shared.HttpResult
 import com.idanreed.habits.shared.PlatformInfo
 import com.idanreed.habits.shared.PlatformKind
 import com.idanreed.habits.shared.Requests
-import com.idanreed.habits.shared.TimeOperation
-import com.idanreed.habits.shared.TimeResult
 import com.idanreed.habits.shared.ViewModel
 import java.util.Calendar
-import java.util.TimeZone
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * The shell's side of the Crux bridge: sends events, performs the effects the
- * core hands back, and exposes the current [ViewModel] as Compose state.
+ * The shell's side of the Crux bridge (docs/core.md, "The bridge"): it sends
+ * events, hands every effect to [Effects], and exposes the current
+ * [ViewModel] as a [StateFlow].
  *
- * No behaviour lives here. `Store` and `Io` never show up: Rust handles them.
+ * One instance per process, owned by [com.idanreed.habits.HabitsApp]. No
+ * behaviour lives here. `Store` and `Io` never show up: Rust handles them.
  * Crux 0.20 generates no shell-side Core class, so this is hand-written.
  *
- * M2 skeleton: Render and Time are real; Auth answers "signed out", and Http,
- * Notify, Platform and Widgets arrive with the M3 shell.
+ * Threading: effects may arrive on Rust worker threads, so everything is
+ * marshalled onto the main thread; [update] and the resolve callbacks may be
+ * called from any thread.
  */
-class Core(app: Application) : AndroidViewModel(app) {
+class Core(context: Context, dbPath: String, private val effects: Effects) {
     private val main = Handler(Looper.getMainLooper())
+
+    @Volatile
     private var closed = false
 
     private val ffi =
         CoreFfi(
             object : CruxShell {
-                // Any thread (Rust workers resolve off the UI thread).
                 override fun processEffects(bytes: ByteArray) {
-                    main.post { handle(bytes) }
+                    onMain { handle(bytes) }
                 }
             },
-            app.getDatabasePath(DB_NAME).absolutePath,
+            dbPath,
         )
 
-    var view: ViewModel by mutableStateOf(ViewModel.bincodeDeserialize(ffi.view()))
+    private val _view = MutableStateFlow(ViewModel.bincodeDeserialize(ffi.view()))
+
+    /** The latest view model; re-read from Rust on every `Render`. */
+    val view: StateFlow<ViewModel> = _view.asStateFlow()
+
+    /** The same, as Compose snapshot state (for `:widgets`' configure activity). */
+    var viewState: ViewModel by mutableStateOf(_view.value)
         private set
 
     init {
-        val night =
-            app.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK ==
-                Configuration.UI_MODE_NIGHT_YES
-        update(
-            Event.App(
-                AppEvent.Start(
-                    PlatformInfo(
-                        kind = PlatformKind.ANDROID,
-                        filesDir = app.filesDir.absolutePath,
-                        cacheDir = app.cacheDir.absolutePath,
-                        systemDark = night,
-                        is24Hour = DateFormat.is24HourFormat(app),
-                        localeFirstWeekday = Calendar.getInstance().firstDayOfWeek,
-                        appVersion = APP_VERSION,
-                    ),
-                ),
-            ),
-        )
+        update(Event.App(AppEvent.Start(platformInfo(context))))
     }
 
+    /** Sends an event to the core (any thread). */
     fun update(event: Event) {
-        check(!closed) { "core is closed" }
-        ffi.update(event.bincodeSerialize())
+        onMain {
+            if (!closed) ffi.update(event.bincodeSerialize())
+        }
     }
 
     private fun handle(bytes: ByteArray) {
         if (closed) return
         for (request in Requests.bincodeDeserialize(bytes).value) {
+            val id = request.id
+            val resolve: (ByteArray) -> Unit = { output -> onMain { if (!closed) ffi.resolve(id, output) } }
             when (val effect = request.effect) {
-                is Effect.Render -> view = ViewModel.bincodeDeserialize(ffi.view())
-                is Effect.Time -> time(request.id, effect.value)
-                is Effect.Auth -> auth(request.id, effect.value)
-                is Effect.Http ->
-                    resolve(
-                        request.id,
-                        HttpResult.Err(HttpError.Io("not available before M3")).bincodeSerialize(),
-                    )
-                is Effect.Notify, is Effect.Platform, is Effect.Widgets -> Unit
+                is Effect.Render -> {
+                    val vm = ViewModel.bincodeDeserialize(ffi.view())
+                    _view.value = vm
+                    viewState = vm
+                }
+                is Effect.Time -> effects.time.handle(effect.value, resolve)
+                is Effect.Http -> effects.http.handle(effect.value, resolve)
+                is Effect.Auth -> effects.auth.handle(effect.value, resolve)
+                is Effect.Notify -> effects.notify.handle(effect.value)
+                is Effect.Platform -> effects.platform.handle(effect.value)
+                is Effect.Widgets -> effects.widgets.handle(effect.value)
             }
         }
     }
 
-    private fun time(id: UInt, op: TimeOperation) {
-        when (op) {
-            is TimeOperation.Now -> {
-                val now = System.currentTimeMillis()
-                val offset = TimeZone.getDefault().getOffset(now)
-                resolve(id, TimeResult.Now(now, offset).bincodeSerialize())
-            }
-            is TimeOperation.After ->
-                main.postDelayed(
-                    { resolve(id, TimeResult.Elapsed.bincodeSerialize()) },
-                    op.millis.toLong(),
-                )
-        }
+    private fun onMain(block: () -> Unit) {
+        if (Looper.myLooper() == Looper.getMainLooper()) block() else main.post(block)
     }
 
-    private fun auth(id: UInt, op: AuthOperation) {
-        val result =
-            when (op) {
-                is AuthOperation.Load -> AuthResult.Session(null)
-                is AuthOperation.SignIn -> AuthResult.Failed("not available before M3")
-                is AuthOperation.Store, is AuthOperation.SignOut -> AuthResult.Done
-            }
-        resolve(id, result.bincodeSerialize())
-    }
-
-    private fun resolve(id: UInt, output: ByteArray) {
-        if (!closed) ffi.resolve(id, output)
-    }
-
-    /** Frees the Rust core; that finishes pending writes before returning. */
-    override fun onCleared() {
+    /**
+     * Frees the Rust core; that finishes pending writes before returning.
+     * Only tests (a "relaunch" with a fresh core) and process death end it.
+     */
+    fun close() {
+        check(Looper.myLooper() == Looper.getMainLooper()) { "close the core on the main thread" }
+        if (closed) return
         closed = true
         ffi.close()
     }
 
     companion object {
         const val DB_NAME = "habits.db"
-        const val APP_VERSION = "0.1.0"
+
+        fun platformInfo(context: Context): PlatformInfo {
+            val night =
+                context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK ==
+                    Configuration.UI_MODE_NIGHT_YES
+            return PlatformInfo(
+                kind = PlatformKind.ANDROID,
+                filesDir = context.filesDir.absolutePath,
+                cacheDir = context.cacheDir.absolutePath,
+                systemDark = night,
+                is24Hour = DateFormat.is24HourFormat(context),
+                localeFirstWeekday = Calendar.getInstance().firstDayOfWeek,
+                appVersion = BuildConfig.VERSION_NAME,
+            )
+        }
     }
 }
