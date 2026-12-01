@@ -1,0 +1,10 @@
+# Staged Rust staticlibs (nix run .#ios-build / .#swift-linux-test)
+/.rust/
+# Unsigned .ipa output of nix run .#ios-build
+/out/
+# xtool / SwiftPM / sourcekit-lsp state
+/xtool/
+/.build/
+/.bsp/
+/.sourcekit-lsp/
+/spike/rust-staticlib/target/

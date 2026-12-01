@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Merged over xtool's generated Info.plist (keys here win). -->
+<plist version="1.0">
+<dict>
+	<key>CFBundleDisplayName</key>
+	<string>Habits</string>
+	<key>CFBundleShortVersionString</key>
+	<string>0.1.0</string>
+	<key>CFBundleVersion</key>
+	<string>1</string>
+	<!-- OIDC redirect (Auth Code + PKCE via ASWebAuthenticationSession):
+	     com.idanreed.habits:/oauth2redirect -->
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.idanreed.habits.oidc</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>com.idanreed.habits</string>
+			</array>
+		</dict>
+	</array>
+	<!-- BGAppRefreshTask sync. -->
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>fetch</string>
+	</array>
+	<key>BGTaskSchedulerPermittedIdentifiers</key>
+	<array>
+		<string>com.idanreed.habits.sync</string>
+	</array>
+	<!-- Local notifications need no usage-description key; permission is asked at
+	     runtime through UNUserNotificationCenter. -->
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
+</dict>
+</plist>

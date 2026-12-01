@@ -1,0 +1,28 @@
+# Throwaway S3 spike crate (see docs/spikes/s3-ios.md). Not part of the root
+# workspace: the empty [workspace] table below makes it its own workspace.
+# It stands in for crates/ffi until the real BoltFFI bridge (S2) exists.
+[package]
+name = "habits-spike"
+version = "0.0.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+publish = false
+
+[lib]
+name = "habits_spike"
+crate-type = ["staticlib"]
+
+[features]
+# Pulls in rusqlite's bundled SQLite C sources: needs a C compiler and libc
+# headers for the target, i.e. the Darwin SDK when targeting iOS.
+sqlite = ["dep:rusqlite"]
+
+[dependencies]
+rusqlite = { version = "=0.43.0", features = ["bundled"], optional = true }
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+panic = "abort"
+
+[workspace]

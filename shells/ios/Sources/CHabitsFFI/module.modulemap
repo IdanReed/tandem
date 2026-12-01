@@ -1,0 +1,9 @@
+// Clang module over the Rust staticlib's C ABI. `link` makes every Swift
+// target that imports it link libhabits_spike.a (found via the -L flags in
+// Package.swift). When BoltFFI lands (S2), this module is replaced by its
+// generated bindings and the xcframework from `boltffi pack apple`.
+module CHabitsFFI [system] {
+    header "habits_spike.h"
+    link "habits_spike"
+    export *
+}
