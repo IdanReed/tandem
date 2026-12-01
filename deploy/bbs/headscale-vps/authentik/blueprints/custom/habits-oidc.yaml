@@ -82,14 +82,19 @@ entries:
       # new, empty account on the next sync.
       issuer_mode: per_provider
       sub_mode: hashed_user_id
-      # Access tokens at Authentik's default. Refresh tokens are long because
-      # refresh_token_threshold is left at seconds=0, so every refresh issues
-      # a new one: a phone that syncs at least once in this window stays
-      # signed in. The refresh grant does NOT re-check the binding below, so
-      # removing someone from habits-users leaves their phone signed in;
-      # deactivating the user deletes their tokens (docs: first-login safety).
-      access_token_validity: hours=1
+      # The lifetimes and rotation dev-oidc issues, so the apps' refresh path in
+      # production is the one their tests exercise (docs/dev-oidc.md):
+      #   - access tokens last minutes, and the apps refresh before a sync;
+      #   - every refresh rotates the refresh token (threshold seconds=0, the
+      #     model default, pinned because the admin form pre-fills hours=1),
+      #     so a phone that syncs at least once per refresh window stays
+      #     signed in.
+      # The refresh grant does NOT re-check the binding below, so removing
+      # someone from habits-users leaves their phone signed in. Deactivating
+      # the user deletes their tokens (docs/deploy.md, first-login safety).
+      access_token_validity: minutes=5
       refresh_token_validity: days=90
+      refresh_token_threshold: seconds=0
 
   - model: authentik_core.application
     id: habits-app
