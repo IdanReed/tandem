@@ -150,14 +150,22 @@ let
     ls -l "$repo"/shells/android/app/build/outputs/apk/debug/*.apk
   '';
 
-  androidEmulator = mkScript "android-emulator" [ sdk ] ''
+  androidEmulator = mkScript "android-emulator" [ sdk pkgs.procps ] ''
     ${emulatorPrelude}
     avd="habits-api${lib.replaceStrings [ "." ] [ "_" ] pins.imageApi}"
     emulator_log="$cache/emulator-$port.log"
 
+    # The launcher execs into qemu, which keeps these arguments.
+    emulator_running() { pgrep -f -- "-avd $avd -port $port " >/dev/null; }
+
     case "''${1:-start}" in
       stop)
-        if emulator_up; then adb -s "$serial" emu kill >/dev/null; fi
+        if emulator_up; then adb -s "$serial" emu kill >/dev/null 2>&1 || true; fi
+        for _ in $(seq 60); do
+          emulator_running || break
+          sleep 0.5
+        done
+        if emulator_running; then pkill -f -- "-avd $avd -port $port " || true; fi
         echo "$serial stopped"
         exit 0
         ;;
@@ -207,17 +215,21 @@ let
       exit 1
     fi
 
-    echo "::: booting $avd as $serial (log: $emulator_log)"
     adb start-server >/dev/null
-    nohup emulator -avd "$avd" -port "$port" \
-      -no-window -gpu swiftshader_indirect -no-snapshot-save \
-      -no-boot-anim -no-audio -no-metrics \
-      >"$emulator_log" 2>&1 &
-    emulator_pid=$!
+    if emulator_running; then
+      # Booting (or shutting down) from an earlier call: just wait for it.
+      echo "::: $avd is already starting as $serial"
+    else
+      echo "::: booting $avd as $serial (log: $emulator_log)"
+      nohup emulator -avd "$avd" -port "$port" \
+        -no-window -gpu swiftshader_indirect -no-snapshot-save \
+        -no-boot-anim -no-audio -no-metrics \
+        >"$emulator_log" 2>&1 &
+    fi
 
     deadline=$((SECONDS + ''${HABITS_EMULATOR_BOOT_TIMEOUT:-420}))
     until [ "$(adb -s "$serial" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; do
-      if ! kill -0 "$emulator_pid" 2>/dev/null; then
+      if [ "$SECONDS" -ge 5 ] && ! emulator_running; then
         echo "android-emulator: emulator exited during boot; tail of $emulator_log:" >&2
         tail -n 40 "$emulator_log" >&2
         exit 1
@@ -225,7 +237,7 @@ let
       if [ "$SECONDS" -ge "$deadline" ]; then
         echo "android-emulator: boot timed out; tail of $emulator_log:" >&2
         tail -n 40 "$emulator_log" >&2
-        adb -s "$serial" emu kill >/dev/null 2>&1 || kill "$emulator_pid" || true
+        pkill -f -- "-avd $avd -port $port " || true
         exit 1
       fi
       sleep 3
