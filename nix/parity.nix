@@ -172,11 +172,14 @@ let
   '';
 
   # T5 entry point (CLAUDE.md). Upstream shots are reused while present;
-  # PARITY_RECAPTURE_UPSTREAM=1 forces a new set. M3 adds the `ours` capture.
-  shots = mkScript "parity-shots" [ ] ''
+  # PARITY_RECAPTURE_UPSTREAM=1 forces a new set. Our app is always
+  # recaptured (its capture lives in nix/android.nix, so it is invoked by
+  # flake reference; run from the repo root).
+  shots = mkScript "parity-shots" [ pkgs.nix ] ''
     if [ "''${PARITY_RECAPTURE_UPSTREAM:-0}" = 1 ] || [ ! -f "$parity/upstream/manifest.json" ]; then
       ${lib.getExe shotsUpstream}
     fi
+    nix run .#parity-shots-ours
     ${lib.getExe report}
   '';
 
