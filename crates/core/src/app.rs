@@ -203,41 +203,17 @@ pub fn clock_changed(model: &mut Model) {
 fn on_now(time: TimeResult, pending: Pending, model: &mut Model) -> Cmd {
     let before = (model.now.map(|n| n.utc_offset_ms), model.today);
     set_now(time, model);
-    let moved = (model.now.map(|n| n.utc_offset_ms), model.today) != before;
-    match pending {
-        Pending::Startup => ready(model),
-        Pending::Refresh => resumed(model),
-        Pending::Midnight => new_day(model),
-        pending => {
-            let command = continue_after_now(pending, model);
-            // A reading on another day or in another time zone (travel, a
-            // DST change) than the last one: the midnight timer was armed
-            // for a boundary that has passed or moved, so act as if it had
-            // just fired (and re-arm it from this reading).
-            if moved {
-                command.and(new_day(model))
-            } else {
-                command
-            }
-        }
-    }
-}
-
-/// MidnightTimer listeners: the list refreshes (render); widgets and the
-/// reminder plan move to the new day; the timer waits for the next one.
-fn new_day(model: &mut Model) -> Cmd {
-    reminders::prune_snoozes(model);
-    Command::all([
-        midnight_timer(model),
-        widgets::push(model),
-        reminders::schedule_all(model),
-    ])
-}
-
-/// What a clock reading was asked for, other than start, refresh and the
-/// midnight timer.
-fn continue_after_now(pending: Pending, model: &mut Model) -> Cmd {
-    match pending {
+    // Start, refresh and the midnight timer arm the timer themselves. Any
+    // other reading on another day or in another time zone (travel, a DST
+    // change) than the last one means the timer was armed for a boundary
+    // that has passed or moved: act as if it had just fired, which re-arms
+    // it from this reading.
+    let catch_up = (model.now.map(|n| n.utc_offset_ms), model.today) != before
+        && !matches!(
+            pending,
+            Pending::Startup | Pending::Refresh | Pending::Midnight
+        );
+    let command = match pending {
         Pending::Startup => ready(model),
         Pending::Refresh => resumed(model),
         Pending::Midnight => new_day(model),
@@ -251,7 +227,23 @@ fn continue_after_now(pending: Pending, model: &mut Model) -> Cmd {
             reminders::schedule_all(model)
         }
         Pending::Snooze { habit, minutes, at } => reminders::snooze(&habit, minutes, at, model),
+    };
+    if catch_up {
+        command.and(new_day(model))
+    } else {
+        command
     }
+}
+
+/// MidnightTimer listeners: the list refreshes (render); widgets and the
+/// reminder plan move to the new day; the timer waits for the next one.
+fn new_day(model: &mut Model) -> Cmd {
+    reminders::prune_snoozes(model);
+    Command::all([
+        midnight_timer(model),
+        widgets::push(model),
+        reminders::schedule_all(model),
+    ])
 }
 
 /// Loaded: upstream `onStartup` and `onResume`, then the queued actions.
