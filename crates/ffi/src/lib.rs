@@ -12,6 +12,7 @@
 //! [`CoreFfi::resolve`] return nothing. Shells must hop to their UI thread.
 
 pub mod io;
+mod log;
 pub mod store;
 pub mod worker;
 
@@ -30,11 +31,11 @@ use crux_core::{
 use crux_http::protocol::HttpRequest;
 use habits_core::Habits;
 use habits_core::effects::{
-    AuthOperation, IoOperation, NotifyOperation, PlatformOperation, StoreOperation, TimeOperation,
-    WidgetsOperation,
+    AuthOperation, IoOperation, IoResult, NotifyOperation, PlatformOperation, StoreOperation,
+    StoreResult, TimeOperation, WidgetsOperation,
 };
 
-use crate::worker::Worker;
+use crate::worker::{AfterPanic, Worker};
 
 /// The effects a shell performs. This, not `habits_core::Effect`, is what
 /// gets serialized and what gets foreign types, so Rust-handled effects
@@ -112,17 +113,25 @@ impl CoreFfi {
         let out = &mut slot;
         let router = EffectRouter::new(Core::new(), move |routes: EffectRoutes| {
             let path = PathBuf::from(db_path);
+            // A panic answers its request with an error rather than killing
+            // the thread (which would leave every later request unresolved).
+            // The store may be mid-transaction then, so it stops for good;
+            // io operations are independent, so that worker carries on.
             let store = Arc::new(Worker::spawn(
                 "habits-store",
                 routes.router.clone(),
+                AfterPanic::Fail,
                 move || store::Store::open(&path),
                 store::Store::execute,
+                StoreResult::Error,
             ));
             let io = Arc::new(Worker::spawn(
                 "habits-io",
                 routes.router.clone(),
+                AfterPanic::Continue,
                 || (),
                 |(), op: &IoOperation| io::execute(op),
+                IoResult::Failed,
             ));
             *out = Some(Workers {
                 store: Arc::clone(&store),
