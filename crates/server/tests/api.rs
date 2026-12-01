@@ -288,8 +288,11 @@ async fn id_tokens_are_not_bearer_tokens() {
     assert!(env.server.store.users().unwrap().is_empty());
 
     // `uid` is not required, and an empty scope is still a scope.
-    env.sync_ok(&issuer.mint(&spec.clone().remove("uid")), &request(0, vec![]))
-        .await;
+    env.sync_ok(
+        &issuer.mint(&spec.clone().remove("uid")),
+        &request(0, vec![]),
+    )
+    .await;
     env.sync_ok(&issuer.mint(&spec.clone().scope("")), &request(0, vec![]))
         .await;
 }
