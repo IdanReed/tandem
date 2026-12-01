@@ -23,6 +23,9 @@ pub use validate::{
 
 use habits_domain::{Frequency, HabitType, LocalDate, PaletteColor, Reminder, TargetType};
 use serde::{Deserialize, Serialize};
+// Linked only to switch on its `float_roundtrip` feature for every user of
+// the wire types (see Cargo.toml).
+use serde_json as _;
 
 /// Habit identity: upstream's `uuid` (32 hex chars), stable across replicas.
 pub type HabitUuid = String;
