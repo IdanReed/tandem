@@ -1,0 +1,298 @@
+//! The core's effects and their operations (ADR 0005).
+//!
+//! `Store` and `Io` are handled in Rust by `habits-ffi`'s `EffectRouter`, so
+//! their payloads are plain Rust types (domain and sync types included). The
+//! shell-bound operations (`Time`, `Auth`, `Notify`, `Platform`, `Widgets`,
+//! plus crux_http's `HttpRequest`) derive `Facet` and serde: `habits-ffi`
+//! re-exports them in the FFI-level effect that gets foreign types.
+
+use std::collections::BTreeMap;
+
+use crux_core::{capability::Operation, macros::effect, render::RenderOperation};
+use crux_http::protocol::HttpRequest;
+use facet::Facet;
+use habits_domain::{Clock, Entry, Habit};
+use habits_sync::{Change, Hlc, ReplicaState};
+use serde::{Deserialize, Serialize};
+
+use crate::views::reminders::{ReminderNotification, ReminderSchedule};
+use crate::views::widgets::WidgetViewModel;
+
+#[effect]
+#[derive(Debug)]
+pub enum Effect {
+    Render(RenderOperation),
+    Store(StoreOperation),
+    Io(IoOperation),
+    Http(HttpRequest),
+    Time(TimeOperation),
+    Auth(AuthOperation),
+    Notify(NotifyOperation),
+    Platform(PlatformOperation),
+    Widgets(WidgetsOperation),
+}
+
+// ───────────────────────────── Store (Rust) ─────────────────────────────
+
+/// A request to the device database (`habits_store::DeviceStore`).
+#[derive(Clone, Debug, PartialEq)]
+pub enum StoreOperation {
+    /// `DeviceStore::load` plus `pref(key)` for each key.
+    Load { pref_keys: Vec<String> },
+    /// `DeviceStore::apply_local`.
+    ApplyLocal { changes: Vec<Change>, last_hlc: Hlc },
+    /// `DeviceStore::outbox`.
+    Outbox { limit: usize },
+    /// `DeviceStore::ack`.
+    Ack { up_to: i64 },
+    /// `DeviceStore::apply_remote`.
+    ApplyRemote {
+        changes: Vec<Change>,
+        cursor: u64,
+        last_hlc: Hlc,
+    },
+    /// `DeviceStore::set_pref`.
+    SetPref { key: String, value: String },
+    /// `DeviceStore::reset`, then a fresh `Load`.
+    Reset { pref_keys: Vec<String> },
+}
+
+/// What `DeviceStore::load` returns (`habits_store::DeviceSnapshot`), plus
+/// the requested preferences.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Snapshot {
+    pub node: u64,
+    pub last_hlc: Hlc,
+    pub cursor: u64,
+    pub state: ReplicaState,
+    pub outbox_len: usize,
+    pub prefs: BTreeMap<String, String>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum StoreResult {
+    Loaded(Box<Snapshot>),
+    Outbox(Vec<(i64, Change)>),
+    Done,
+    Error(String),
+}
+
+impl Operation for StoreOperation {
+    type Output = StoreResult;
+}
+
+// ────────────────────────────── Io (Rust) ───────────────────────────────
+
+/// A habit with its original entries, as file formats need them.
+pub type HabitWithEntries = (Habit, Vec<Entry>);
+
+/// A request to `habits-io`.
+#[derive(Clone, Debug, PartialEq)]
+pub enum IoOperation {
+    /// `habits_io::import_loop_db(path, existing)`.
+    ImportLoopDb {
+        path: String,
+        existing: Vec<HabitWithEntries>,
+    },
+    /// `habits_io::export_loop_db(path, habits)`.
+    ExportLoopDb {
+        path: String,
+        habits: Vec<HabitWithEntries>,
+    },
+    /// `habits_io::write_csv_archive`, written to `path`. `habits` are in
+    /// list order; the writer recomputes them with `clock`.
+    ExportCsv {
+        path: String,
+        habits: Vec<HabitWithEntries>,
+        selected: Vec<usize>,
+        clock: Clock,
+    },
+    /// Files in `dir` whose names match `Loop Habits Backup *.db`, with their
+    /// modification times (epoch ms).
+    ListBackups { dir: String },
+    /// Deletes files (missing ones are ignored).
+    Delete { paths: Vec<String> },
+}
+
+/// One step of an import, `habits_io::HabitImport` in core types.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ImportStep {
+    /// `false`: `HabitChange::Create`; `true`: `HabitChange::Update`.
+    pub update: bool,
+    pub habit: Habit,
+    pub entries: Vec<Entry>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum IoResult {
+    Imported(Vec<ImportStep>),
+    /// `habits_io::Error::NotLoopDatabase` (upstream "file not recognized").
+    NotRecognized,
+    Written {
+        path: String,
+    },
+    Backups(Vec<BackupFile>),
+    Done,
+    Failed(String),
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct BackupFile {
+    pub path: String,
+    pub modified_ms: i64,
+}
+
+impl Operation for IoOperation {
+    type Output = IoResult;
+}
+
+// ────────────────────────────── Time (shell) ─────────────────────────────
+
+/// Wall-clock time and timers. See ADR 0005 for why this is not crux_time.
+#[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+#[repr(C)]
+pub enum TimeOperation {
+    /// The current instant and the local UTC offset at that instant.
+    Now,
+    /// Reply after `millis` milliseconds (best effort; never cancelled).
+    After { millis: u64 },
+}
+
+#[derive(Facet, Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(C)]
+pub enum TimeResult {
+    Now { epoch_ms: i64, utc_offset_ms: i32 },
+    Elapsed,
+}
+
+impl Operation for TimeOperation {
+    type Output = TimeResult;
+}
+
+// ────────────────────────────── Auth (shell) ─────────────────────────────
+
+/// OIDC tokens the shell keeps in secure storage (Keystore / Keychain).
+#[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+pub struct AuthSession {
+    pub access_token: String,
+    pub refresh_token: String,
+    /// When the access token expires (epoch ms).
+    pub expires_at_ms: i64,
+    /// The issuer's token endpoint, used to refresh.
+    pub token_endpoint: String,
+    pub username: String,
+    pub email: String,
+}
+
+#[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+#[repr(C)]
+pub enum AuthOperation {
+    /// The stored session, if any.
+    Load,
+    /// Run the browser sign-in (Auth Code + PKCE) and store the session.
+    SignIn {
+        issuer: String,
+        client_id: String,
+        redirect_uri: String,
+        scopes: Vec<String>,
+    },
+    /// Replace the stored session (after a token refresh).
+    Store { session: AuthSession },
+    /// Forget the stored session.
+    SignOut,
+}
+
+#[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+#[repr(C)]
+pub enum AuthResult {
+    Session { session: Option<AuthSession> },
+    Cancelled,
+    Failed { message: String },
+    Done,
+}
+
+impl Operation for AuthOperation {
+    type Output = AuthResult;
+}
+
+// ───────────────────────────── Notify (shell) ────────────────────────────
+
+/// Reminders and notifications. Payloads are B4's view models
+/// (`views::reminders`, `docs/core-views.md`).
+#[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+#[repr(C)]
+pub enum NotifyOperation {
+    /// Replace every scheduled reminder: Android sets an exact alarm per
+    /// `schedule.fires`; iOS replaces its pending requests with
+    /// `schedule.ios.requests`. When an alarm fires, the shell sends
+    /// `Event::Notification(ReminderDue)`.
+    Schedule { schedule: ReminderSchedule },
+    /// Post (or re-post) a habit's reminder notification now.
+    Show { notification: ReminderNotification },
+    /// Remove a habit's notification (`NotificationTray.cancel`).
+    Cancel { habit: String },
+}
+
+impl Operation for NotifyOperation {
+    type Output = ();
+}
+
+// ──────────────────────────── Platform (shell) ───────────────────────────
+
+#[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[repr(C)]
+pub enum PlatformOperation {
+    /// Let the user pick a file to import; the shell copies it to a readable
+    /// path and answers with `Event::Import(ImportEvent::FilePicked)`.
+    PickFile {
+        mime_types: Vec<String>,
+    },
+    /// Offer a file to other apps (upstream `showSendFileScreen`).
+    ShareFile {
+        path: String,
+        mime_type: String,
+    },
+    OpenUrl {
+        url: String,
+    },
+    /// A transient message (upstream `showMessage`, a snackbar).
+    ShowMessage {
+        text: String,
+    },
+    /// Upstream `showConfetti`: window coordinates, palette colour.
+    Confetti {
+        color: i32,
+        x: f32,
+        y: f32,
+    },
+    /// Upstream `showFeedback` (haptic tick).
+    Haptic,
+    /// Android: the reminder channel's system settings.
+    OpenNotificationSettings,
+}
+
+impl Operation for PlatformOperation {
+    type Output = ();
+}
+
+// ──────────────────────────── Widgets (shell) ────────────────────────────
+
+/// One placed home-screen widget and what it shows (B4's
+/// `views::widgets::build_widget`).
+#[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq)]
+pub struct WidgetData {
+    /// The platform's widget id, as configured (`WidgetEvent::Picked`).
+    pub widget_id: i32,
+    pub view: WidgetViewModel,
+}
+
+#[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[repr(C)]
+pub enum WidgetsOperation {
+    /// Redraw every configured widget (`WidgetUpdater.updateWidgets`).
+    Update { widgets: Vec<WidgetData> },
+}
+
+impl Operation for WidgetsOperation {
+    type Output = ();
+}

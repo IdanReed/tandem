@@ -133,6 +133,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "async-trait"
+version = "0.1.92"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "82f6aeea286b8eb4dd3431a1be1b59d290ace00f5bfd8e2a159bc2a05e2c1667"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 3.0.10",
+]
+
+[[package]]
 name = "atomic-waker"
 version = "1.1.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -573,6 +584,28 @@ dependencies = [
  "serde_json",
  "slab",
  "thiserror",
+]
+
+[[package]]
+name = "crux_http"
+version = "0.20.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a6a077c2252d0f866476d3dc27bae40e3bed2f776f3c42075c181b4cdb9c7e2f"
+dependencies = [
+ "async-trait",
+ "crux_core",
+ "derive_builder",
+ "facet",
+ "facet-generate-attrs",
+ "futures-util",
+ "http",
+ "mime",
+ "serde",
+ "serde_bytes",
+ "serde_json",
+ "serde_qs",
+ "thiserror",
+ "url",
 ]
 
 [[package]]
@@ -1186,9 +1219,11 @@ name = "habits-core"
 version = "0.1.0"
 dependencies = [
  "crux_core",
+ "crux_http",
  "crux_macros",
  "facet",
  "habits-domain",
+ "habits-sync",
  "insta",
  "serde",
  "serde_json",
@@ -1240,12 +1275,19 @@ version = "0.1.0"
 dependencies = [
  "boltffi",
  "crux_core",
+ "crux_http",
  "facet",
  "facet_generate",
  "habits-core",
- "rusqlite",
+ "habits-domain",
+ "habits-io",
+ "habits-store",
+ "habits-sync",
+ "habits-testkit",
+ "reqwest",
  "serde",
  "tempfile",
+ "tokio",
 ]
 
 [[package]]
@@ -2517,6 +2559,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "serde_bytes"
+version = "0.11.19"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a5d440709e79d88e51ac01c4b72fc6cb7314017bb7da9eeff678aa94c10e3ea8"
+dependencies = [
+ "serde",
+ "serde_core",
+]
+
+[[package]]
 name = "serde_core"
 version = "1.0.229"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2558,6 +2610,18 @@ dependencies = [
  "itoa",
  "serde",
  "serde_core",
+]
+
+[[package]]
+name = "serde_qs"
+version = "1.1.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "475b9310e272827d34113bf8679b6dfb7fa0023ee049764ba003f8f984e8b5d1"
+dependencies = [
+ "itoa",
+ "percent-encoding",
+ "ryu",
+ "serde",
 ]
 
 [[package]]

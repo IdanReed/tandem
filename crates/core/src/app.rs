@@ -1,0 +1,299 @@
+//! Lifecycle: startup, foreground, back, the clock and timers, and routing of
+//! internal events to the flows that own them.
+
+use crux_core::Command;
+
+use crate::cmd::{self, Cmd};
+use crate::effects::{AuthOperation, StoreOperation, StoreResult, TimeResult};
+use crate::event::{AppEvent, Internal, PlatformInfo, TimerKind};
+use crate::model::{Model, Now, Pending, Phase, Replica, Route};
+use crate::prefs::{Prefs, keys};
+use crate::{edits, hints, io_flows, reminders, strings, sync, widgets};
+
+pub fn start(platform: PlatformInfo, model: &mut Model) -> Cmd {
+    if model.phase != crate::model::Phase::Booting {
+        return Command::done();
+    }
+    model.system_dark = platform.system_dark;
+    model
+        .prefs
+        .set_locale_first_weekday(platform.locale_first_weekday);
+    model.platform = Some(platform);
+    model.phase = Phase::Loading;
+    if model.nav.is_empty() {
+        model.nav.push(Route::List);
+    }
+    load()
+}
+
+fn load() -> Cmd {
+    cmd::store(
+        StoreOperation::Load {
+            pref_keys: keys::ALL.iter().map(|k| (*k).to_owned()).collect(),
+        },
+        Internal::Loaded,
+    )
+}
+
+pub fn update(event: AppEvent, model: &mut Model) -> Cmd {
+    match event {
+        AppEvent::Start { .. } => Command::done(),
+        AppEvent::Foreground => cmd::now(Pending::Refresh),
+        AppEvent::SystemThemeChanged { dark } => {
+            model.system_dark = dark;
+            Command::done()
+        }
+        AppEvent::Back => back(model),
+        AppEvent::SyncRequested => sync::trigger(model),
+    }
+}
+
+/// System back.
+fn back(model: &mut Model) -> Cmd {
+    if model.dialog.is_some() {
+        model.dialog = None;
+        return Command::done();
+    }
+    match model.top() {
+        Route::List => {
+            if model.list.search.is_some() {
+                model.list.search = None;
+            } else if !model.list.selection.is_empty() {
+                model.list.selection.clear();
+            }
+        }
+        Route::Edit => {
+            model.edit = None;
+            model.nav.pop();
+        }
+        Route::Detail { .. } if model.history_editor => model.history_editor = false,
+        _ => {
+            model.nav.pop();
+            model.history_editor = false;
+        }
+    }
+    Command::done()
+}
+
+/// Every internal event, routed to its flow.
+pub fn internal(event: Internal, model: &mut Model) -> Cmd {
+    match event {
+        Internal::Loaded(result) => loaded(result, model),
+        Internal::Now(time, pending) => on_now(time, pending, model),
+        Internal::LocalSaved(result) | Internal::PrefSaved(result) => {
+            if let StoreResult::Error(_) = result {
+                cmd::message(strings::SAVE_FAILED)
+            } else {
+                Command::done()
+            }
+        }
+        Internal::Timer(kind, generation) => on_timer(kind, generation, model),
+        Internal::AuthLoaded(r) => sync::on_auth_loaded(r, model),
+        Internal::SignedIn(r) => sync::on_signed_in(r, model),
+        Internal::SessionStored(_) => Command::done(),
+        Internal::SignedOut(_) => sync::on_signed_out(model),
+        Internal::ResetDone(r) => reloaded(r, model),
+        Internal::OutboxRead(r) => sync::on_outbox(r, model),
+        Internal::SyncResponse(r) => sync::on_response(r, model),
+        Internal::RemoteApplied(r) => sync::on_remote_applied(r, model),
+        Internal::Acked(r) => sync::on_acked(r, model),
+        Internal::TokenRefreshed(r) => sync::on_token_refreshed(r, model),
+        Internal::Imported(r) => io_flows::on_imported(r, model),
+        Internal::ImportFileDeleted(_) => Command::done(),
+        Internal::Exported(r) => io_flows::on_exported(r, model),
+        Internal::BackupsListed(r) => io_flows::on_backups_listed(r, model),
+        Internal::BackupWritten(_) => Command::done(),
+    }
+}
+
+fn loaded(result: StoreResult, model: &mut Model) -> Cmd {
+    apply_snapshot(result, model).and(cmd::now(Pending::Startup))
+}
+
+/// After sign-out's `Store::Reset`: the (empty) replica replaces the old one.
+fn reloaded(result: StoreResult, model: &mut Model) -> Cmd {
+    let problem = apply_snapshot(result, model);
+    model.cache.rebuild(&model.replica.state, model.clock());
+    Command::all([problem, resumed(model)])
+}
+
+/// Installs a loaded replica and preferences; an error message if the
+/// database is unusable.
+fn apply_snapshot(result: StoreResult, model: &mut Model) -> Cmd {
+    let mut problem = Command::done();
+    match result {
+        StoreResult::Loaded(snapshot) => {
+            let snapshot = *snapshot;
+            // A fresh store's last HLC is `Hlc::ZERO` (node 0): the clock is
+            // always this install's node.
+            let mut clock = habits_sync::HlcClock::restore(habits_sync::Hlc {
+                node: snapshot.node,
+                ..snapshot.last_hlc
+            });
+            let newest = snapshot.state.max_hlc();
+            if newest > clock.last() {
+                clock.observe(newest, 0);
+            }
+            model.replica = Replica {
+                state: snapshot.state,
+                clock,
+                cursor: snapshot.cursor,
+                outbox_len: snapshot.outbox_len,
+            };
+            let mut prefs = Prefs::from_values(snapshot.prefs);
+            if let Some(p) = &model.platform {
+                prefs.set_locale_first_weekday(p.locale_first_weekday);
+            }
+            model.prefs = prefs;
+        }
+        // An unusable database: run unpersisted rather than not at all
+        // (with a placeholder node id, as HLCs need one).
+        _ => {
+            model.replica = Replica {
+                clock: habits_sync::HlcClock::new(1),
+                ..Replica::default()
+            };
+            problem = cmd::message(strings::SAVE_FAILED);
+        }
+    }
+    // Upstream's adapter reads the default orders once (bogus names are
+    // rewritten by the getters).
+    model.list.sort.primary = model.prefs.default_primary_order();
+    model.list.sort.secondary = model.prefs.default_secondary_order();
+    model.sync.last_synced_ms = model.prefs.last_sync_ms();
+    problem
+}
+
+/// Applies a wall-clock reading; recomputes everything if the day changed.
+pub fn set_now(time: TimeResult, model: &mut Model) {
+    let TimeResult::Now {
+        epoch_ms,
+        utc_offset_ms,
+    } = time
+    else {
+        return;
+    };
+    let now = Now {
+        epoch_ms,
+        utc_offset_ms,
+    };
+    model.now = Some(now);
+    let today = now.today(model.prefs.midnight_delay_hours());
+    let clock = habits_domain::Clock::new(today, model.first_weekday());
+    if model.cache.clock != Some(clock) {
+        model.today = today;
+        model.cache.rebuild(&model.replica.state, clock);
+    }
+}
+
+/// Recompute everything after a preference that feeds the clock changed.
+pub fn clock_changed(model: &mut Model) {
+    if let Some(now) = model.now {
+        model.today = now.today(model.prefs.midnight_delay_hours());
+    }
+    let clock = model.clock();
+    model.cache.rebuild(&model.replica.state, clock);
+}
+
+fn on_now(time: TimeResult, pending: Pending, model: &mut Model) -> Cmd {
+    set_now(time, model);
+    match pending {
+        Pending::Startup => ready(model),
+        Pending::Refresh => resumed(model),
+        // MidnightTimer listeners: the list refreshes (render); widgets and
+        // the reminder plan move to the new day.
+        Pending::Midnight => {
+            reminders::prune_snoozes(model);
+            Command::all([
+                midnight_timer(model),
+                widgets::push(model),
+                reminders::schedule_all(model),
+            ])
+        }
+        Pending::Edit(edit) => edits::apply(*edit, model),
+        Pending::ExportDb => io_flows::export_db(model),
+        Pending::ExportCsv { selected } => io_flows::export_csv(selected, model),
+        Pending::AutoBackup => io_flows::auto_backup(model),
+        Pending::Sync => sync::start_round(model),
+        Pending::Reschedule => {
+            reminders::prune_snoozes(model);
+            reminders::schedule_all(model)
+        }
+        Pending::Snooze { habit, minutes, at } => reminders::snooze(&habit, minutes, at, model),
+    }
+}
+
+/// Loaded: upstream `onStartup` and `onResume`, then the queued actions.
+fn ready(model: &mut Model) -> Cmd {
+    model.phase = Phase::Ready;
+    model.cache.rebuild(&model.replica.state, model.clock());
+    // ListHabitsBehavior.onStartup.
+    model.prefs.increment_launch_count();
+    if model.prefs.is_first_run() {
+        model.prefs.set_first_run(false);
+        model.prefs.update_last_hint(-1, model.today);
+        model.nav.push(Route::Intro);
+    }
+    // HintView attaches with the list screen: HintPresenter.initial().
+    model.list.hint = hints::initial(&mut model.prefs, model.today);
+
+    let mut commands = vec![
+        cmd::auth(AuthOperation::Load, Internal::AuthLoaded),
+        midnight_timer(model),
+        reminders::schedule_all(model),
+        widgets::push(model),
+        io_flows::auto_backup(model),
+    ];
+    for event in std::mem::take(&mut model.queued) {
+        commands.push(Command::event(event));
+    }
+    Command::all(commands)
+}
+
+/// Upstream `ListHabitsActivity.onResume`: refresh, reminders, auto backup,
+/// widgets; plus a sync.
+fn resumed(model: &mut Model) -> Cmd {
+    reminders::prune_snoozes(model);
+    Command::all([
+        midnight_timer(model),
+        reminders::schedule_all(model),
+        widgets::push(model),
+        io_flows::auto_backup(model),
+        sync::trigger(model),
+    ])
+}
+
+/// Upstream `MidnightTimer`: refresh when the next day starts.
+fn midnight_timer(model: &mut Model) -> Cmd {
+    let Some(now) = model.now else {
+        return Command::done();
+    };
+    let millis = now.millis_until_tomorrow(model.prefs.midnight_delay_hours());
+    cmd::timer(model, TimerKind::Midnight, millis)
+}
+
+fn on_timer(kind: TimerKind, generation: u64, model: &mut Model) -> Cmd {
+    if model.timers.current(kind) != generation {
+        return Command::done();
+    }
+    match kind {
+        TimerKind::Midnight => cmd::now(Pending::Midnight),
+        TimerKind::SyncDebounce | TimerKind::SyncRetry | TimerKind::SyncPeriodic => {
+            sync::on_timer(kind, model)
+        }
+    }
+}
+
+/// Drop screens of a habit that no longer exists (deleted here or remotely).
+pub fn close_routes_for_missing(model: &mut Model) {
+    let cache = &model.cache;
+    model
+        .nav
+        .retain(|r| !matches!(r, Route::Detail { uuid } if cache.habit(uuid).is_none()));
+    if model.nav.is_empty() {
+        model.nav.push(Route::List);
+    }
+    if !matches!(model.top(), Route::Detail { .. }) {
+        model.history_editor = false;
+    }
+}
