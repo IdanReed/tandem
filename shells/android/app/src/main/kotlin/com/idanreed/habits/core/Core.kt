@@ -5,6 +5,9 @@ import android.content.res.Configuration
 import android.os.Handler
 import android.os.Looper
 import android.text.format.DateFormat
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.idanreed.habits.BuildConfig
 import com.idanreed.habits.shared.AppEvent
 import com.idanreed.habits.shared.CoreFfi
@@ -54,6 +57,10 @@ class Core(context: Context, dbPath: String, private val effects: Effects) {
     /** The latest view model; re-read from Rust on every `Render`. */
     val view: StateFlow<ViewModel> = _view.asStateFlow()
 
+    /** The same, as Compose snapshot state (for `:widgets`' configure activity). */
+    var viewState: ViewModel by mutableStateOf(_view.value)
+        private set
+
     init {
         update(Event.App(AppEvent.Start(platformInfo(context))))
     }
@@ -71,7 +78,11 @@ class Core(context: Context, dbPath: String, private val effects: Effects) {
             val id = request.id
             val resolve: (ByteArray) -> Unit = { output -> onMain { if (!closed) ffi.resolve(id, output) } }
             when (val effect = request.effect) {
-                is Effect.Render -> _view.value = ViewModel.bincodeDeserialize(ffi.view())
+                is Effect.Render -> {
+                    val vm = ViewModel.bincodeDeserialize(ffi.view())
+                    _view.value = vm
+                    viewState = vm
+                }
                 is Effect.Time -> effects.time.handle(effect.value, resolve)
                 is Effect.Http -> effects.http.handle(effect.value, resolve)
                 is Effect.Auth -> effects.auth.handle(effect.value, resolve)

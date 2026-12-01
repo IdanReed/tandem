@@ -17,8 +17,10 @@ import com.idanreed.habits.platform.PlatformEffects
 import com.idanreed.habits.shared.AppEvent
 import com.idanreed.habits.shared.Event
 import com.idanreed.habits.sync.SyncWorker
-import com.idanreed.habits.widgets.InterimWidgetSink
-import com.idanreed.habits.widgets.WidgetEffects
+import com.idanreed.habits.effects.WidgetEffects
+import com.idanreed.habits.shared.ViewModel
+import com.idanreed.habits.widgets.HabitWidgets
+import com.idanreed.habits.widgets.WidgetActionSink
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -50,10 +52,19 @@ class HabitsApp : Application() {
                 auth = AuthEffects(this, ui),
                 notify = NotifyEffects(this, ui),
                 platform = PlatformEffects(this, ui),
-                widgets = WidgetEffects(InterimWidgetSink(this)),
+                widgets = WidgetEffects(this),
             )
         NotifyEffects.createChannel(this)
         core = newCore()
+        // Widget taps, refreshes and the configure activity (`:widgets`) can
+        // run with no activity of ours alive: they go to this process's core.
+        HabitWidgets.install(
+            object : WidgetActionSink {
+                override fun send(event: Event) = core.update(event)
+
+                override val viewModel: ViewModel get() = core.viewState
+            },
+        )
         ProcessLifecycleOwner.get().lifecycle.addObserver(
             object : DefaultLifecycleObserver {
                 // Upstream onResume: refresh, reminders, auto backup, widgets, and a sync.

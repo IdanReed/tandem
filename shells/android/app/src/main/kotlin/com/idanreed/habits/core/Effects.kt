@@ -5,9 +5,9 @@ import android.os.SystemClock
 import com.idanreed.habits.auth.AuthEffects
 import com.idanreed.habits.effects.HttpEffects
 import com.idanreed.habits.effects.TimeEffects
+import com.idanreed.habits.effects.WidgetEffects
 import com.idanreed.habits.notify.NotifyEffects
 import com.idanreed.habits.platform.PlatformEffects
-import com.idanreed.habits.widgets.WidgetEffects
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.receiveAsFlow

@@ -12,7 +12,7 @@ import androidx.compose.ui.text.font.DeviceFontFamilyName
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import com.idanreed.habits.R
+import com.idanreed.habits.charts.FontAwesome
 import com.idanreed.habits.shared.ColorVm
 import com.idanreed.habits.shared.ThemeVm
 
@@ -168,8 +168,8 @@ data class HabitsColors(
 val LocalHabitsColors = staticCompositionLocalOf { HabitsColors.Light }
 
 object Fonts {
-    /** Upstream `assets/fontawesome-webfont.ttf` (checkmarks, icons). */
-    val fontAwesome = FontFamily(Font(R.font.fontawesome))
+    /** Upstream's FontAwesome (checkmarks, icons); one copy, in `:charts`. */
+    val fontAwesome: FontFamily = FontAwesome.family
 
     /** Upstream `NumberButtonView`: sans-serif-condensed. */
     val condensed =

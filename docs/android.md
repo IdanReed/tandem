@@ -8,6 +8,7 @@ A Compose app that renders the core's `ViewModel` and performs its effects (PLAN
 shells/android/
   settings.gradle.kts, build.gradle.kts, gradle/libs.versions.toml
   shared/                 generated code only (BoltFFI bindings, facet types, the .so's)
+  charts/, widgets/       C2: the habit screen and Glance widgets (docs/android-widgets.md)
   generated/              written by every nix script (gitignored)
   app/src/
     main/kotlin/com/idanreed/habits/
@@ -15,16 +16,15 @@ shells/android/
       MainActivity.kt     the only activity: renders, and runs UI-bound effects
       core/Core.kt        the bridge: update(event), view: StateFlow<ViewModel>
       core/Effects.kt     the handler set, and UiRequests (effects that need an activity)
-      effects/            Time, Http
+      effects/            Time, Http, Widgets
       auth/               Auth (AppAuth) + SessionStore (Keystore)
       notify/             Notify: alarms, notifications, ReminderReceiver, BootReceiver
       platform/           Platform: share sheet, SAF, links; SaveFileActivity
-      widgets/            Widgets: the sink C2's :widgets replaces
       sync/SyncWorker.kt  WorkManager periodic sync
-      ui/                 Compose screens (list, edit, settings, about, intro, dialogs,
-                          theme, show/Placeholder.kt until C2's :charts)
+      ui/                 Compose screens (list, edit, settings, about, intro, dialogs, theme);
+                          the habit screen is :charts' ShowHabitScreen
     debug/, release/      AuthConnections (plain HTTP allowed in debug only),
-                          the debug network security config
+                          the debug network security config, debug/…/ParityReceiver (T5 hook)
     test/                 JVM: fixture decoding + Roborazzi screenshots (goldens in test/screenshots)
     androidTest/          instrumented tests against the real Rust core
 ```
@@ -33,7 +33,7 @@ shells/android/
 
 `HabitsApp.onCreate` builds the effect handlers and one `Core` (`CoreFfi` over `habits.db`), and sends `AppEvent::Start`. Activities, receivers and workers share it; the core is never closed in production (tests call `HabitsApp.restartCore()` to simulate a relaunch). Effects arrive on Rust worker threads and are handled on the main thread; `Render` re-reads `view()` into a `StateFlow`.
 
-`ui/App.kt` draws the theme (`ViewModel.theme`: light, dark, pure black), the last route of `stack` and the open `dialog`. System back sends `AppEvent::Back` unless `back_exits_app`. Text fields stay local until submitted (`EditEvent::Save`, popup buttons, `TextConfirmed`); local form state resets when `EditVm.form_id` changes. `ProcessLifecycleOwner` sends `AppEvent::Foreground` on each start, and configuration changes send `SystemThemeChanged`.
+`ui/App.kt` draws the theme (`ViewModel.theme`: light, dark, pure black), the last route of `stack` and the open `dialog`. The detail route is `:charts`' `ShowHabitScreen` (with `history_editor` as its dialog); the dialog host comes after it, so core popups stack above the editor. `WIDGETCONFIG` belongs to `:widgets`' configure activity, so the app keeps drawing the route below it. `HabitsApp` installs the `WidgetActionSink` (`send` → `Core.update`, `viewModel` → `Core.viewState`, Compose snapshot state) so widget taps and the configure activity reach the process's core with no activity of ours alive. System back sends `AppEvent::Back` unless `back_exits_app`. Text fields stay local until submitted (`EditEvent::Save`, popup buttons, `TextConfirmed`); local form state resets when `EditVm.form_id` changes. `ProcessLifecycleOwner` sends `AppEvent::Foreground` on each start, and configuration changes send `SystemThemeChanged`.
 
 ## Effect handlers
 
@@ -45,7 +45,7 @@ shells/android/
 | `Auth` | `AuthEffects` | `Load`/`Store`/`SignOut` on `SessionStore`: the bincode `AuthSession` AES-GCM-encrypted with a non-exportable Android Keystore key, written with `commit()` so a rotated refresh token is durable first. `SignIn`: AppAuth discovery, Authorization Code + PKCE in a Custom Tab (launched by the activity), token exchange; `token_endpoint` from discovery, `username`/`email` from the ID token's `preferred_username`/`email`. Refresh is the core's own HTTP. |
 | `Notify` | `NotifyEffects` | `Schedule`: cancels the previous alarms (their URIs are kept in prefs, so this works across process restarts) and sets one `setExactAndAllowWhileIdle` alarm per fire, at the fire's local date and time in the current zone; past fires are skipped (upstream `IntentScheduler`). Without exact-alarm access (API 31–32) it falls back to inexact alarms and asks once. `Show`/`Cancel`: channel `REMINDERS`, actions from the notification VM. |
 | `Platform` | `PlatformEffects` | `PickFile`: SAF open document; the activity copies the document to `cacheDir` and sends `ImportEvent::FilePicked`. `ShareFile`: the share sheet through `FileProvider`, plus a "Save to device" chooser action (SAF create document, API 34+). `OpenUrl`, `ShowMessage` (snackbar), `Confetti` (konfetti, upstream's party; skipped when the animator scale is 0), `Haptic`, `OpenNotificationSettings`. |
-| `Widgets` | `WidgetEffects` | Keeps the latest `Update` and hands it to a `WidgetSink`. Until C2's `:widgets` lands, `InterimWidgetSink` writes each widget's bincode `WidgetData` to `files/widgets/<id>.bin`. |
+| `Widgets` | `WidgetEffects` | `WidgetDataStore.putAll` (`:widgets`): stores each placed widget's view and redraws it. |
 
 Effects that need an activity go through `UiRequests` (a buffered channel the activity collects while started), so a request made during recreation isn't lost.
 
@@ -99,20 +99,13 @@ Emulator instances run `-read-only`, so several tracks can share the AVD on diff
   - `ReminderTest`: exact alarms at 8:00 for the next week, each held by AlarmManager; a fired alarm posts the notification; "Yes" marks the day and clears it; "Later" opens the snooze picker.
   - `SignInSyncTest`: Settings → server URL → Sign in against dev-oidc. The browser leg runs in `TestBrowserActivity`, a test-APK browser in Java that GETs the authorize URL and forwards the redirect; dev-oidc's `login_hint` answers at once. The test then creates a habit and waits for the synced status, and the e2e script checks the server holds the habit for alice. It is skipped outside `android-test-e2e`, which passes `devOidcIssuer` and `syncServer`.
 
-## Integration points for C2
-
-- `ui/show/Placeholder.kt` defines `ShowHabitScreen(vm, onEvent, modifier)`. Replace its import in `ui/App.kt` with `:charts`' composable and delete the placeholder. The history editor (`ViewModel.history_editor`) is drawn by C2's `HistoryEditorScreen` over the detail route.
-- `WidgetEffects.sink` is a `WidgetSink` (`put(List<WidgetData>)`). Set it at startup in `HabitsApp.onCreate` to a sink that calls `WidgetDataStore.put(widgetId, payload)`. `WidgetEffects.latest` holds the last payloads for a widget provider started cold.
-- Widget actions are events (`Event.Widget(...)`): C2's `WidgetActionSink` implementation in `:app` calls `app.core.update(event)`. For a cold process, use the `deliverInBackground` pattern from `ReminderReceiver`.
-- `ui/widgetconfig/WidgetConfigScreen.kt` renders `WidgetConfigVm` (the `WidgetConfig` route) for a configuration activity.
-- The palettes and theme colours are in `ui/theme/Theme.kt` (`Palette`, `HabitsColors`). If `:charts` needs them without depending on `:app`, they can move to a small shared module.
-
 ## Parity shots (T5)
 
-`tools/parity/screens.json` (P1) isn't on main yet. The plan for `nix run .#parity-shots-ours`:
+`nix run .#parity-shots-ours` (in `nix/android.nix`) builds the debug APK, boots the parity AVD (`parity-api37`, port 5590) if it isn't up, and runs `tools/parity/parity.py capture --app ours` into `~/.cache/habits-clone/parity/ours/`, with the same screen ids and manifest format as upstream's set; `nix run .#parity-report` then pairs them. `PARITY_KEEP_EMULATOR=1` leaves an emulator it booted running; `--only REGEX` limits the screens.
 
-1. For each screen id, seed the same dataset the upstream run uses, through the app's own import (Settings → Import data with the manifest's `.db`).
-2. Drive the app to the screen with the same `ListFlowsTest`-style steps.
-3. Capture with UI Automator `takeScreenshot` into `<out>/<screen id>.png`.
+The `Ours` adapter drives a debug-only hook, `ParityReceiver` (not exported; the harness's adbd is root):
 
-This means one instrumented test class (`ParityShotsTest`) parameterised by the manifest, plus a nix app that runs it on the emulator and pulls the PNGs. The screen ids map onto the routes and dialogs above.
+- **Dataset**: `parity.db` is copied into the app with run-as, then imported through the app's own Loop `.db` import (`ImportEvent::FilePicked`, as the file picker does).
+- **State**: per screen, the app is force-stopped, the hook closes the core, writes every `screens.json` state key into the store's `prefs` table (upstream's key names and string values) and starts a fresh core on them.
+- **Navigation**: the core's events (open a habit, select + edit, create, settings, about); the intro is a first run (`pref_first_run=true`).
+- **Elements**: test tags are resource ids (`testTagsAsResourceId` at the root); `detail.scroll` and `card.<name>` come from `:charts`.

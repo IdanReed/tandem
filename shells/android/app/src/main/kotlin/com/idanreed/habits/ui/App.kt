@@ -16,10 +16,9 @@ import com.idanreed.habits.ui.edit.EditScreen
 import com.idanreed.habits.ui.intro.IntroScreen
 import com.idanreed.habits.ui.list.ListScreen
 import com.idanreed.habits.ui.settings.SettingsScreen
-import com.idanreed.habits.ui.show.ShowHabitScreen
+import com.idanreed.habits.charts.ShowHabitScreen
 import com.idanreed.habits.ui.theme.HabitsTheme
 import com.idanreed.habits.ui.theme.LocalHabitsColors
-import com.idanreed.habits.ui.widgetconfig.WidgetConfigScreen
 
 /**
  * The whole UI as a function of the core's [ViewModel]: the theme, the top
@@ -36,15 +35,20 @@ fun AppContent(vm: ViewModel, onEvent: (Event) -> Unit, openUrl: (String) -> Uni
                 return@Box
             }
             val list = @Composable { ListScreen(vm.list, onEvent) }
-            when (vm.stack.lastOrNull() ?: RouteVm.LIST) {
+            // WIDGETCONFIG belongs to :widgets' configure activity, which
+            // runs over us: keep drawing the route below it.
+            when (vm.stack.lastOrNull { it != RouteVm.WIDGETCONFIG } ?: RouteVm.LIST) {
                 RouteVm.LIST -> list()
-                RouteVm.DETAIL -> vm.detail?.let { ShowHabitScreen(it, onEvent) } ?: list()
+                // :charts; the history editor is its dialog, and the core's
+                // popups (DialogHost below) stack above it.
+                RouteVm.DETAIL ->
+                    vm.detail?.let { ShowHabitScreen(it, onEvent, theme = vm.theme, historyEditor = vm.historyEditor) }
+                        ?: list()
                 RouteVm.EDIT -> vm.edit?.let { EditScreen(it, onEvent) } ?: list()
                 RouteVm.SETTINGS -> vm.settings?.let { SettingsScreen(it, vm.sync, onEvent) } ?: list()
                 RouteVm.INTRO -> vm.intro?.let { IntroScreen(it, onEvent) } ?: list()
                 RouteVm.ABOUT -> vm.about?.let { AboutScreen(it, onEvent, openUrl) } ?: list()
-                RouteVm.WIDGETCONFIG ->
-                    vm.widgetConfig?.let { WidgetConfigScreen(it, onEvent) { onEvent(Event.App(AppEvent.Back)) } } ?: list()
+                RouteVm.WIDGETCONFIG -> list()
             }
             vm.dialog?.let { DialogHost(it, onEvent) }
         }

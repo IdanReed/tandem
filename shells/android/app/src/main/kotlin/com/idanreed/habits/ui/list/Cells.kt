@@ -35,8 +35,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.content.res.ResourcesCompat
-import com.idanreed.habits.R
+import com.idanreed.habits.charts.FontAwesome
 import com.idanreed.habits.shared.CellContent
 import com.idanreed.habits.shared.CellVm
 import com.idanreed.habits.shared.DayVm
@@ -59,7 +58,7 @@ private class ListTypefaces(val fontAwesome: Typeface?) {
 private fun rememberTypefaces(): ListTypefaces {
     val context = LocalContext.current
     return remember(context) {
-        ListTypefaces(runCatching { ResourcesCompat.getFont(context, R.font.fontawesome) }.getOrNull())
+        ListTypefaces(runCatching { FontAwesome.typeface(context) }.getOrNull())
     }
 }
 
