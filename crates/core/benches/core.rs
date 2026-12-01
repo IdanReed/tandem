@@ -213,13 +213,24 @@ fn main() {
     if on("store") {
         let dir = std::env::temp_dir().join(format!("habits-bench-{}", std::process::id()));
         std::fs::create_dir_all(&dir).expect("temp dir");
-        let path = dir.join("device.db");
-        {
-            let mut db = DeviceStore::open(&path).expect("open");
-            let last = state.max_hlc();
-            db.apply_remote(&changes, 1, Hlc { node: 1, ..last })
-                .expect("write the dataset");
-        }
+        let last = Hlc {
+            node: 1,
+            ..state.max_hlc()
+        };
+        let mut run = 0;
+        report(
+            &format!(
+                "DeviceStore::apply_remote ({} changes, new file)",
+                changes.len()
+            ),
+            repeat(3, || {
+                run += 1;
+                let path = dir.join(format!("pull-{run}.db"));
+                let mut db = DeviceStore::open(&path).expect("open");
+                time(|| db.apply_remote(&changes, 1, last).expect("write"))
+            }),
+        );
+        let path = dir.join("pull-1.db");
         let db = DeviceStore::open(&path).expect("reopen");
         report(
             &format!("DeviceStore::load ({} changes on disk)", changes.len()),
