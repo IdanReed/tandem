@@ -13,7 +13,7 @@ use habits_domain::{
 use habits_store::{DeviceStore, ServerStore};
 use habits_sync::{
     API_VERSION, Change, HabitField, Hlc, HlcClock, ReplicaState, SyncRequest, habit_changes,
-    key_between,
+    plan_move,
 };
 use proptest::prelude::*;
 
@@ -83,7 +83,7 @@ pub fn edit_field() -> impl Strategy<Value = HabitField> {
             .prop_map(HabitField::HabitType),
         prop_oneof![Just(TargetType::AtLeast), Just(TargetType::AtMost)]
             .prop_map(HabitField::TargetType),
-        (-1.0e4f64..1.0e4).prop_map(HabitField::TargetValue),
+        (0.0f64..1.0e4).prop_map(HabitField::TargetValue),
         text().prop_map(HabitField::Unit),
         proptest::option::of((0i32..24, 0i32..60, 1i32..128).prop_map(|(hour, minute, d)| {
             Reminder {
@@ -136,18 +136,19 @@ pub fn op() -> impl Strategy<Value = Op> {
     ]
 }
 
-/// Picks a key for a habit moved between `prev` and `next` (display
-/// neighbours). Concurrent inserts can leave neighbours with equal keys (ties
-/// are broken by uuid), and a habit whose `OrderKey` has not arrived yet has
-/// the empty key; then the move lands just after `prev` (or before `next`).
-pub fn key_for_slot(prev: Option<&str>, next: Option<&str>) -> String {
-    let prev = prev.filter(|k| !k.is_empty());
-    let next = next.filter(|k| !k.is_empty());
-    match (prev, next) {
-        (Some(a), Some(b)) if a < b => key_between(Some(a), Some(b)),
-        (Some(a), _) => key_between(Some(a), None),
-        (None, b) => key_between(None, b),
-    }
+/// Order-key writes that put `uuid` (existing or new) at display slot `to`
+/// among the device's live habits, via `plan_move` (which re-spreads every
+/// key when neighbours tie or a key has not arrived yet).
+pub fn move_to(state: &ReplicaState, uuid: &str, to: usize) -> Vec<(String, String)> {
+    let ordered: Vec<(String, String)> = state
+        .habits()
+        .iter()
+        .map(|h| {
+            let key = state.habit(&h.uuid).unwrap().order_key.value.clone();
+            (h.uuid.clone(), key)
+        })
+        .collect();
+    plan_move(&ordered, uuid, to)
 }
 
 pub struct Device {
@@ -277,15 +278,24 @@ impl World {
             field,
             hlc,
         };
+        let order_writes = |writes: Vec<(String, String)>| -> Vec<Change> {
+            writes
+                .into_iter()
+                .map(|(habit, key)| Change::Habit {
+                    habit,
+                    field: HabitField::OrderKey(key),
+                    hlc,
+                })
+                .collect()
+        };
         let changes: Vec<Change> = match op {
             LocalOp::Create(name, habit_type) => {
                 dev.created += 1;
                 let mut h = Habit::new(format!("{:08x}{:024x}", dev.tag, dev.created));
                 h.name = name.clone();
                 h.habit_type = *habit_type;
-                let last = live.last().map(|h| dev.state.habit(&h.uuid).unwrap().order_key.value.clone());
                 let mut out = habit_changes(None, &h, hlc);
-                out.push(field(&h, HabitField::OrderKey(key_for_slot(last.as_deref(), None))));
+                out.extend(order_writes(move_to(&dev.state, &h.uuid, live.len())));
                 out
             }
             LocalOp::Edit(i, f) => pick(i).map(|h| vec![field(h, f.clone())]).unwrap_or_default(),
@@ -309,25 +319,18 @@ impl World {
                     }]
                 })
                 .unwrap_or_default(),
-            LocalOp::Reorder(i, to) => match pick(i) {
-                None => vec![],
-                Some(h) => {
-                    let mut order: Vec<&Habit> = live.iter().filter(|o| o.uuid != h.uuid).collect();
-                    let slot = to.index(order.len() + 1);
-                    let key = |o: Option<&&Habit>| {
-                        o.map(|o| dev.state.habit(&o.uuid).unwrap().order_key.value.clone())
-                    };
-                    let prev = key(slot.checked_sub(1).and_then(|s| order.get(s)));
-                    let next = key(order.get(slot));
-                    order.insert(slot, h);
-                    vec![field(h, HabitField::OrderKey(key_for_slot(prev.as_deref(), next.as_deref())))]
-                }
-            },
+            LocalOp::Reorder(i, to) => pick(i)
+                .map(|h| order_writes(move_to(&dev.state, &h.uuid, to.index(live.len()))))
+                .unwrap_or_default(),
             LocalOp::Archive(i, a) => pick(i).map(|h| vec![field(h, HabitField::Archived(*a))]).unwrap_or_default(),
             LocalOp::Delete(i) => pick(i).map(|h| vec![field(h, HabitField::Deleted(true))]).unwrap_or_default(),
         };
         if changes.is_empty() {
             return;
+        }
+        for c in &changes {
+            // What a device writes must pass the server's validation.
+            assert_eq!(c.validate(now + dev.skew), Ok(()), "{c:?}");
         }
         dev.state.apply_all(&changes);
         dev.store.apply_local(&changes, dev.clock.last()).unwrap();

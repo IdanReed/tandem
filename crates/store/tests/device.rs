@@ -39,7 +39,7 @@ fn sample_changes(node: u64) -> Vec<Change> {
     let mut out = habit_changes(None, &full_habit("aa"), hlc(100, 0, node));
     out.push(Change::Habit {
         habit: "aa".into(),
-        field: HabitField::OrderKey(key_between(None, None)),
+        field: HabitField::OrderKey(key_between(None, None).unwrap()),
         hlc: hlc(100, 0, node),
     });
     out.push(Change::EntryValue {
@@ -135,8 +135,8 @@ fn local_writes_merge_by_lww() {
         field: HabitField::Name("older".into()),
         hlc: hlc(10, 0, node),
     };
-    store.apply_local(&[newer.clone()], newer.hlc()).unwrap();
-    store.apply_local(&[older.clone()], newer.hlc()).unwrap();
+    store.apply_local(std::slice::from_ref(&newer), newer.hlc()).unwrap();
+    store.apply_local(std::slice::from_ref(&older), newer.hlc()).unwrap();
     let snap = store.load().unwrap();
     assert_eq!(snap.state.habit("aa").unwrap().name.value, "newer");
     // Both are in the outbox: the server applies the same LWW rule.
@@ -215,7 +215,7 @@ fn load_never_returns_a_clock_behind_the_state() {
         field: HabitField::Name("from the future".into()),
         hlc: hlc(9_000, 4, u64::MAX),
     };
-    store.apply_remote(&[remote.clone()], 1, hlc(10, 0, node)).unwrap();
+    store.apply_remote(std::slice::from_ref(&remote), 1, hlc(10, 0, node)).unwrap();
     let snap = store.load().unwrap();
     assert_eq!(snap.last_hlc, hlc(9_000, 4, node));
     let mut clock = HlcClock::restore(snap.last_hlc);

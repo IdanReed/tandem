@@ -31,6 +31,60 @@ proptest! {
     }
 }
 
+/// Two fresh devices create their first habits offline, so both pick the
+/// same order keys. After syncing, moves between the tied habits must still
+/// land exactly where they were dropped (`plan_move` re-spreads the keys),
+/// and concurrent moves must converge.
+#[test]
+fn offline_first_habits_then_reorders_converge() {
+    use common::{Fate, LocalOp, Op, Pick};
+    use habits_domain::HabitType;
+
+    let order = |w: &World, d: usize| -> Vec<String> {
+        w.devices[d].state.habits().into_iter().map(|h| h.uuid).collect()
+    };
+    let mut world = World::new(&[vec![0, 5_000]]);
+    for d in 0..2 {
+        for name in ["first", "second"] {
+            world.run(&Op::Local(Pick(d), LocalOp::Create(name.into(), HabitType::YesNo)));
+        }
+    }
+    let keys = |w: &World, d: usize| -> Vec<String> {
+        let s = &w.devices[d].state;
+        s.habits()
+            .iter()
+            .map(|h| s.habit(&h.uuid).unwrap().order_key.value.clone())
+            .collect()
+    };
+    assert_eq!(keys(&world, 0), keys(&world, 1), "both devices chose the same keys");
+    world.final_round();
+    world.assert_converged();
+    let before = order(&world, 0);
+    assert_eq!(before.len(), 4);
+
+    // Device 0 moves its last habit into every slot in turn, one sync each.
+    for slot in 0..4u32 {
+        let moved = order(&world, 0)[3].clone();
+        world.run(&Op::Local(Pick(0), LocalOp::Reorder(Pick(3), Pick(slot))));
+        let mine = order(&world, 0);
+        assert_eq!(mine[slot as usize], moved, "move landed at slot {slot}");
+        world.sync(0, Fate::Delivered, usize::MAX);
+        world.sync(1, Fate::Delivered, usize::MAX);
+        assert_eq!(order(&world, 1), mine, "the other device sees the same order");
+    }
+
+    // Concurrent moves of different habits on both devices, then sync.
+    world.run(&Op::Local(Pick(0), LocalOp::Reorder(Pick(0), Pick(3))));
+    world.run(&Op::Local(Pick(1), LocalOp::Reorder(Pick(1), Pick(0))));
+    world.final_round();
+    world.assert_converged();
+    let mut after = order(&world, 0);
+    after.sort();
+    let mut all = before;
+    all.sort();
+    assert_eq!(after, all, "every habit is still listed exactly once");
+}
+
 /// A deterministic history touching every op kind, so a regression in the
 /// simulation itself (not just in the store) shows up without proptest.
 #[test]
