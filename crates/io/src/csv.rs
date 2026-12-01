@@ -8,11 +8,12 @@
 use std::collections::HashMap;
 use std::io::{Cursor, Write};
 
+use habits_domain::models::PALETTE_SIZE;
 use habits_domain::{ComputedHabit, Entry, EntryList, Habit, HabitType, LocalDate, TargetType};
 use zip::ZipWriter;
 use zip::write::SimpleFileOptions;
 
-use crate::error::Result;
+use crate::error::{Error, Result};
 use crate::java_format::format_fixed;
 
 const DELIMITER: &str = ",";
@@ -70,10 +71,24 @@ fn format_index(n: usize) -> String {
     format!("{n:03}")
 }
 
+/// `PaletteColor.toCsvColor`, which upstream indexes into a 20-entry array:
+/// an out-of-range colour throws there and fails the export. Imports don't
+/// validate colours, so a hand-made `.db` can carry one.
+fn csv_color(habit: &Habit) -> Result<&'static str> {
+    if (0..PALETTE_SIZE as i32).contains(&habit.color.0) {
+        Ok(habit.color.to_csv_color())
+    } else {
+        Err(Error::InvalidColor {
+            habit: habit.name.clone(),
+            value: habit.color.0,
+        })
+    }
+}
+
 /// Upstream `HabitList.writeCSV`: `Habits.csv` for `habits` in list order
 /// (the "Position" column is the 1-based index in that order, not
 /// `Habit::position`).
-pub fn write_habits_csv<'a>(habits: impl IntoIterator<Item = &'a Habit>) -> String {
+pub fn write_habits_csv<'a>(habits: impl IntoIterator<Item = &'a Habit>) -> Result<String> {
     let mut sb = csv_line(&[
         "Position",
         "Name",
@@ -99,7 +114,7 @@ pub fn write_habits_csv<'a>(habits: impl IntoIterator<Item = &'a Habit>) -> Stri
             habit.description.clone(),
             habit.frequency.numerator.to_string(),
             habit.frequency.denominator.to_string(),
-            habit.color.to_csv_color().to_string(),
+            csv_color(habit)?.to_string(),
             if numerical {
                 habit.unit.clone()
             } else {
@@ -120,7 +135,7 @@ pub fn write_habits_csv<'a>(habits: impl IntoIterator<Item = &'a Habit>) -> Stri
         ];
         sb.push_str(&csv_line(&cols));
     }
-    sb
+    Ok(sb)
 }
 
 /// Upstream `sanitizeFilename`: drops every character outside
@@ -249,17 +264,19 @@ pub struct CsvFile {
 ///   order their columns appear in the combined files.
 /// - `today`: upstream `getToday()`.
 ///
+/// Fails with [`Error::InvalidColor`] when a habit's colour is outside the
+/// 20-colour palette (upstream throws there and reports a failed export).
+///
 /// # Panics
-/// If an index in `selected` is out of range, or a habit's colour is outside
-/// the 20-colour palette (upstream throws there too).
+/// If an index in `selected` is out of range.
 pub fn csv_export_files(
     all_habits: &[(Habit, ComputedHabit)],
     selected: &[usize],
     today: LocalDate,
-) -> Vec<CsvFile> {
+) -> Result<Vec<CsvFile>> {
     let mut files = vec![CsvFile {
         name: "Habits.csv".to_string(),
-        content: write_habits_csv(all_habits.iter().map(|(h, _)| h)),
+        content: write_habits_csv(all_habits.iter().map(|(h, _)| h))?,
     }];
     let chosen: Vec<&(Habit, ComputedHabit)> = selected.iter().map(|&i| &all_habits[i]).collect();
     for (&index, (habit, computed)) in selected.iter().zip(&chosen) {
@@ -286,7 +303,7 @@ pub fn csv_export_files(
             formatted_value(chosen[j].1.computed_entries.get(date).value)
         }),
     });
-    files
+    Ok(files)
 }
 
 /// Upstream `HabitsCSVExporter.writeArchive`: [`csv_export_files`] as a
@@ -298,7 +315,7 @@ pub fn write_csv_archive(
 ) -> Result<Vec<u8>> {
     let mut zip = ZipWriter::new(Cursor::new(Vec::new()));
     let options = SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated);
-    for file in csv_export_files(all_habits, selected, today) {
+    for file in csv_export_files(all_habits, selected, today)? {
         zip.start_file(file.name, options)?;
         zip.write_all(file.content.as_bytes())?;
     }

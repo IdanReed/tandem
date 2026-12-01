@@ -56,9 +56,9 @@ pub fn build_loop_db(habits: &[(Habit, EntryList)]) -> Result<rusqlite::Connecti
 ### CSV export (upstream `HabitsCSVExporter`, `HabitList.writeCSV`)
 
 ```rust
-pub fn csv_export_files(all_habits: &[(Habit, ComputedHabit)], selected: &[usize], today: LocalDate) -> Vec<CsvFile>;
+pub fn csv_export_files(all_habits: &[(Habit, ComputedHabit)], selected: &[usize], today: LocalDate) -> Result<Vec<CsvFile>>;
 pub fn write_csv_archive(all_habits: &[(Habit, ComputedHabit)], selected: &[usize], today: LocalDate) -> Result<Vec<u8>>;
-pub fn write_habits_csv<'a>(habits: impl IntoIterator<Item = &'a Habit>) -> String;
+pub fn write_habits_csv<'a>(habits: impl IntoIterator<Item = &'a Habit>) -> Result<String>;
 pub fn csv_archive_file_name(today: LocalDate) -> String; // "Loop Habits CSV YYYY-MM-DD.zip"
 ```
 
@@ -66,6 +66,7 @@ pub fn csv_archive_file_name(today: LocalDate) -> String; // "Loop Habits CSV YY
 - Each habit carries its `ComputedHabit` from `habits_domain::recompute`. The writer computes nothing.
 - `selected` holds indices into `all_habits`, in the order their columns appear in the combined files.
 - `today` stands in for upstream's `getToday()`.
+- `csv_export_files` fails only with `Error::InvalidColor`: a habit colour outside the 20-colour palette. Upstream's `toCsvColor` throws there and the export fails; a hand-made `.db` can import such a colour.
 
 ### Migrations
 

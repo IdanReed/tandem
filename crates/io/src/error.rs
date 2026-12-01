@@ -34,6 +34,11 @@ pub enum Error {
     #[error("habit {habit_id}: invalid target type {value}")]
     InvalidTargetType { habit_id: i64, value: i32 },
 
+    /// A habit colour outside the 20-colour palette, met by the CSV export
+    /// (upstream's `PaletteColor.toCsvColor` throws).
+    #[error("habit {habit:?}: colour {value} is outside the palette")]
+    InvalidColor { habit: String, value: i32 },
+
     /// A `Habits` row with a NULL `uuid` after migrating to v26. Upstream
     /// crashes with a NullPointerException in `HabitList.getByUUID`.
     #[error("habit {habit_id} has no uuid")]

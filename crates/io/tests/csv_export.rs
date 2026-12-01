@@ -96,7 +96,7 @@ fn file<'a>(files: &'a [CsvFile], name: &str) -> &'a str {
 fn writer_reproduces_upstream_csv_export() {
     let habits = fixture_habits();
     let selected: Vec<usize> = (0..habits.len()).collect();
-    let files = csv_export_files(&habits, &selected, today());
+    let files = csv_export_files(&habits, &selected, today()).unwrap();
     let names: Vec<&str> = files.iter().map(|f| f.name.as_str()).collect();
     assert_eq!(names, ARCHIVE_FILES);
     for f in &files {
@@ -159,7 +159,7 @@ fn habit_list_test_write_csv() {
         001,Meditate,YES_NO,Did you meditate this morning?,this is a test description,1,1,#FF8F00,,,,false,\n\
         002,Run,NUMERICAL,How many miles did you run today?,,1,1,#E64A19,miles,AT_LEAST,2.0,false,\n\
         003,Wake up early,YES_NO,Did you wake up before 6am?,,2,3,#AFB42B,,,,false,\n";
-    assert_eq!(write_habits_csv([&h1, &h3, &h2]), expected);
+    assert_eq!(write_habits_csv([&h1, &h3, &h2]).unwrap(), expected);
 }
 
 #[test]
@@ -183,7 +183,7 @@ fn habits_csv_numerical_and_archived_columns() {
     boolean.category = "Say \"hi\"".into();
 
     assert_eq!(
-        write_habits_csv([&run, &boolean]),
+        write_habits_csv([&run, &boolean]).unwrap(),
         "Position,Name,Type,Question,Description,FrequencyNumerator,FrequencyDenominator,Color,Unit,Target Type,Target Value,Archived?,Category\n\
          001,Run,NUMERICAL,How many miles did you run today?,\"line one\nline two\",3,7,#E64A19,miles,AT_MOST,2.3,true,\n\
          002,Yes/no,YES_NO,,,1,1,#aaaaaa,,,,false,\"Say \"\"hi\"\"\"\n"
@@ -196,7 +196,7 @@ fn habits_csv_lists_the_whole_list_even_when_one_is_selected() {
         (named("A"), ComputedHabit::default()),
         (named("B"), ComputedHabit::default()),
     ];
-    let files = csv_export_files(&habits, &[1], today());
+    let files = csv_export_files(&habits, &[1], today()).unwrap();
     assert_eq!(
         file(&files, "Habits.csv"),
         "Position,Name,Type,Question,Description,FrequencyNumerator,FrequencyDenominator,Color,Unit,Target Type,Target Value,Archived?,Category\n\
@@ -225,7 +225,7 @@ fn checkmarks_use_raw_values_and_quote_notes() {
         ],
         &[],
     );
-    let files = csv_export_files(&[(run, data)], &[0], t);
+    let files = csv_export_files(&[(run, data)], &[0], t).unwrap();
     assert_eq!(
         file(&files, "001 Run/Checkmarks.csv"),
         "Date,Value,Notes\n\
@@ -262,7 +262,7 @@ fn scores_span_oldest_entry_to_today_with_missing_days_at_zero() {
             (t.minus(4), 0.5),
         ],
     );
-    let files = csv_export_files(&[(named("A"), data)], &[0], t);
+    let files = csv_export_files(&[(named("A"), data)], &[0], t).unwrap();
     assert_eq!(
         file(&files, "001 A/Scores.csv"),
         "Date,Score\n\
@@ -285,7 +285,7 @@ fn scores_span_oldest_entry_to_today_with_missing_days_at_zero() {
 fn habit_without_entries_scores_only_today() {
     let t = today();
     let data = computed(&[], &[(t, 0.0), (t.minus(1), 0.7)]);
-    let files = csv_export_files(&[(named("Empty"), data)], &[0], t);
+    let files = csv_export_files(&[(named("Empty"), data)], &[0], t).unwrap();
     assert_eq!(
         file(&files, "001 Empty/Checkmarks.csv"),
         "Date,Value,Notes\n"
@@ -303,7 +303,7 @@ fn habit_without_entries_scores_only_today() {
 fn entries_only_after_today_export_no_score_rows() {
     let t = today();
     let data = computed(&[Entry::new(t.plus(2), Entry::YES_MANUAL)], &[(t, 0.3)]);
-    let files = csv_export_files(&[(named("Future"), data)], &[0], t);
+    let files = csv_export_files(&[(named("Future"), data)], &[0], t).unwrap();
     assert_eq!(
         file(&files, "001 Future/Checkmarks.csv"),
         "Date,Value,Notes\n2015-01-27,YES_MANUAL,\n"
@@ -324,7 +324,7 @@ fn selection_order_drives_columns_and_list_index_drives_folders() {
         (named("B"), ComputedHabit::default()),
         (named("C"), c),
     ];
-    let files = csv_export_files(&habits, &[2, 0], t);
+    let files = csv_export_files(&habits, &[2, 0], t).unwrap();
     let names: Vec<&str> = files.iter().map(|f| f.name.as_str()).collect();
     assert_eq!(
         names,
@@ -357,7 +357,7 @@ fn selection_order_drives_columns_and_list_index_drives_folders() {
 #[test]
 fn nothing_selected() {
     let habits = vec![(named("A"), ComputedHabit::default())];
-    let files = csv_export_files(&habits, &[], today());
+    let files = csv_export_files(&habits, &[], today()).unwrap();
     let names: Vec<&str> = files.iter().map(|f| f.name.as_str()).collect();
     assert_eq!(names, ["Habits.csv", "Scores.csv", "Checkmarks.csv"]);
     assert_eq!(file(&files, "Scores.csv"), "Date,\n");
@@ -394,8 +394,26 @@ fn header_names_are_quoted_like_any_field() {
         &[(named("Foo, Bar"), ComputedHabit::default())],
         &[0],
         today(),
-    );
+    )
+    .unwrap();
     assert_eq!(file(&files, "Scores.csv"), "Date,\"Foo, Bar\",\n");
+}
+
+/// Upstream's `toCsvColor` indexes a 20-entry array, so an out-of-range
+/// colour (possible after importing a hand-made `.db`) fails the export.
+#[test]
+fn colour_outside_the_palette_fails_the_export() {
+    let mut odd = named("Odd");
+    odd.color = PaletteColor(20);
+    let habits = vec![(odd, ComputedHabit::default())];
+    assert!(matches!(
+        csv_export_files(&habits, &[0], today()),
+        Err(habits_io::Error::InvalidColor { value: 20, .. })
+    ));
+    assert!(write_csv_archive(&habits, &[0], today()).is_err());
+    let mut negative = named("Negative");
+    negative.color = PaletteColor(-1);
+    assert!(write_habits_csv([&negative]).is_err());
 }
 
 // ---- Helpers ----------------------------------------------------------------
