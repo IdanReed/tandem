@@ -102,7 +102,9 @@ Gives the database at `HABITS_DB` a new server id and prints the old and new one
 
 ### Dashboard: `/`, `/u/{user}/h/{uuid}…`, `/static/…`
 
-`habits_dashboard::router` (track B3, see `docs/dashboard.md`) sets no fallback and is merged at the root. Each of its routes is wrapped in forward-auth: a request without a non-blank `HABITS_FORWARD_AUTH_HEADER` gets `401`; otherwise the value is inserted as a `habits_dashboard::Viewer` request extension. Paths that belong to neither the API nor the dashboard are a plain `404`. The router reads data through `StoreData` (a `DashboardData` over `ServerStore`) and dates through a `ClockFn` in `HABITS_TZ`.
+`habits_dashboard::router` (track B3, see `docs/dashboard.md`) sets no fallback and is merged at the root. Each of its routes is wrapped in forward-auth: a request without a non-blank `HABITS_FORWARD_AUTH_HEADER` gets `401`; otherwise the value is inserted as a `habits_dashboard::Viewer` request extension. The router reads data through `StoreData` (a `DashboardData` over `ServerStore`) and dates through a `ClockFn` in `HABITS_TZ`.
+
+**Unknown paths** outside `/api` and `/healthz` go through the same forward-auth, because the layer covers the router's fallback too. Without the header they get `401`, like a dashboard page, so an anonymous request learns nothing about which paths exist. With the header they get a plain `404`. This is deliberate: auth comes first. Unknown paths under `/api` are the JSON `404` above, since the bearer token is checked per route.
 
 ## Auth model
 

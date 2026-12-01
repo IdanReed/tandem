@@ -694,6 +694,32 @@ async fn forward_auth_header_name_is_configurable() {
     );
 }
 
+/// Outside `/api` and `/healthz`, forward-auth comes first, even for paths
+/// that don't exist: anonymous requests learn nothing about which do.
+#[tokio::test]
+async fn unknown_paths_need_a_viewer_before_they_404() {
+    let env = env().await;
+    for path in [
+        "/nope",
+        "/u/alice",
+        "/u/alice/h",
+        "/static/nope.css",
+        "/healthz/x",
+        "/robots.txt",
+    ] {
+        let anonymous = env.http.get(env.url(path)).send().await.unwrap();
+        assert_eq!(anonymous.status(), StatusCode::UNAUTHORIZED, "{path}");
+        let viewer = env
+            .http
+            .get(env.url(path))
+            .header("X-Authentik-Username", "alice")
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(viewer.status(), StatusCode::NOT_FOUND, "{path}");
+    }
+}
+
 #[tokio::test]
 async fn unknown_api_route_is_a_json_404() {
     let env = env().await;
