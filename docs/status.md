@@ -10,10 +10,13 @@ The orchestrator keeps this file up to date. It's the resume point after compact
 | S2 Crux+BoltFFI → Android | agent | worktree | in progress | |
 | S3 iOS on Linux | agent | worktree | in progress | needs user `xtool setup` (Apple ID) for SDK steps |
 | S4 oracle harness | agent | worktree | in progress | |
-| M1 domain contract | orchestrator | main | next | |
+| M1 domain contract | orchestrator | main | done | f383fb8: time, models, EntryList container, recompute signature |
+| M1 A-algo (crates/domain) | agent | worktree | in progress | started early: does not depend on spikes |
+| M1 A-io (crates/io) | agent | worktree | in progress | CSV golden test kept uncommitted until A-algo merges |
 
 ## Blocked on user
 - Arm the deadman watchdog (the auto-mode classifier blocked the assistant from doing it).
 
 ## Log
+- 2026-11-30: M1 started in parallel with M0 spikes (domain has no dependency on Crux/iOS). Store schema moved to M2-B2.
 - 2026-11-30: plan approved; repo initialised; flake skeleton; T1 green.
