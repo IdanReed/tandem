@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Merged into the app: the six widget providers (upstream's labels, sizes
+     and update period), the habit picker, and the tap handlers. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application>
+        <receiver
+            android:name="com.idanreed.habits.widgets.CheckmarkWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widgets_checkmark">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widgets_checkmark_info" />
+        </receiver>
+
+        <receiver
+            android:name="com.idanreed.habits.widgets.HistoryWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widgets_history">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widgets_history_info" />
+        </receiver>
+
+        <receiver
+            android:name="com.idanreed.habits.widgets.ScoreWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widgets_score">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widgets_score_info" />
+        </receiver>
+
+        <receiver
+            android:name="com.idanreed.habits.widgets.StreakWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widgets_streaks">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widgets_streak_info" />
+        </receiver>
+
+        <receiver
+            android:name="com.idanreed.habits.widgets.FrequencyWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widgets_frequency">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widgets_frequency_info" />
+        </receiver>
+
+        <receiver
+            android:name="com.idanreed.habits.widgets.TargetWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widgets_target">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widgets_target_info" />
+        </receiver>
+
+        <receiver
+            android:name="com.idanreed.habits.widgets.WidgetActionReceiver"
+            android:exported="false" />
+
+        <activity
+            android:name="com.idanreed.habits.widgets.WidgetConfigureActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:theme="@style/Widgets.Picker">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+
+        <activity
+            android:name="com.idanreed.habits.widgets.WidgetActionActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@style/Widgets.Trampoline" />
+    </application>
+</manifest>
