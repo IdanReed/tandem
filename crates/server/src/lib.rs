@@ -4,7 +4,7 @@
 //! - `GET /healthz`: liveness (database answers), no auth.
 //! - `POST /api/v1/sync`: bearer JWT from the OIDC issuer ([`auth`]); body
 //!   size limited; changes validated against the server clock.
-//! - everything else: the read-only dashboard (`habits_dashboard::router`),
+//! - the read-only dashboard (`habits_dashboard::router`, merged at `/`),
 //!   behind forward-auth ([`web::forward_auth`]).
 //!
 //! Configuration comes from the environment ([`Config`]); `docs/server.md`
@@ -25,7 +25,6 @@ use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use habits_store::ServerStore;
-use tower::Layer;
 
 pub use auth::{AuthError, Identity, Verifier};
 pub use config::{Config, ConfigError, OidcConfig};
@@ -43,21 +42,22 @@ pub fn app(store: Arc<ServerStore>, verifier: Arc<Verifier>, config: &Config) ->
             verifier,
         });
 
+    // The dashboard sets no fallback (its contract), so it merges at the root;
+    // the layer puts each of its routes behind forward-auth.
     let dashboard = habits_dashboard::router(
         Arc::new(web::StoreData(store.clone())),
         web::clock_fn(config.time_zone.clone(), config.first_weekday),
-    );
-    // Wrapping the router as a service (rather than `Router::layer`) puts
-    // every dashboard request, including its 404s, behind forward-auth.
-    let dashboard =
-        axum::middleware::from_fn_with_state(config.forward_auth_header.clone(), web::forward_auth)
-            .layer(dashboard);
+    )
+    .layer(axum::middleware::from_fn_with_state(
+        config.forward_auth_header.clone(),
+        web::forward_auth,
+    ));
 
     Router::new()
         .route("/healthz", get(healthz))
         .with_state(store)
         .nest("/api", api)
-        .fallback_service(dashboard)
+        .merge(dashboard)
 }
 
 async fn healthz(State(store): State<Arc<ServerStore>>) -> Response {

@@ -94,9 +94,9 @@ No auth. `200 ok` when the database answers a query, `503` otherwise.
 
 Exits 0 iff `GET /healthz` returns 200. `ADDR` defaults to `HABITS_LISTEN` (a wildcard address probes loopback). The image has no shell or curl, so this is its container healthcheck (also baked into the image config).
 
-### Dashboard: every other path
+### Dashboard: `/`, `/u/{user}/h/{uuid}…`, `/static/…`
 
-Everything outside `/healthz` and `/api/` goes to `habits_dashboard::router` (track B3), wrapped in forward-auth: a request without a non-blank `HABITS_FORWARD_AUTH_HEADER` gets `401`; otherwise the value is inserted as a `habits_dashboard::Viewer` request extension. The router reads data through `StoreData` (a `DashboardData` over `ServerStore`) and dates through a `ClockFn` in `HABITS_TZ`.
+`habits_dashboard::router` (track B3, see `docs/dashboard.md`) sets no fallback and is merged at the root. Each of its routes is wrapped in forward-auth: a request without a non-blank `HABITS_FORWARD_AUTH_HEADER` gets `401`; otherwise the value is inserted as a `habits_dashboard::Viewer` request extension. Paths that belong to neither the API nor the dashboard are a plain `404`. The router reads data through `StoreData` (a `DashboardData` over `ServerStore`) and dates through a `ClockFn` in `HABITS_TZ`.
 
 ## Auth model
 
@@ -156,7 +156,7 @@ Both databases are SQLite (rusqlite, bundled) in WAL mode, versioned with `PRAGM
 | `crates/store/tests/convergence.rs` | Multi-replica simulation (proptest): 2–4 devices (real files on tmpfs, skewed and jumping clocks), random creates, edits, toggles, notes, `plan_move` reorders, archives, deletes, restarts and re-logins; syncs with lost requests, lost responses and small batches. After a final round, server = every device in memory = every device on disk = a full pull = the union of all writes. Also scripted runs, including two offline devices' first habits reordered after sync. |
 | `crates/store/tests/isolation.rs` | Two accounts with colliding habit uuids: no response ever carries the other account's writes, and each state is exactly its own writes |
 | `crates/sync/tests/*` | `ReplicaState` commutativity, associativity, idempotence under permutation and duplication; tombstones under concurrent edits; HLC monotonicity; `key_between` and `plan_move` order properties; exact JSON round-trips |
-| `crates/server/tests/api.rs` | In-process server + dev-oidc over HTTP: valid, malformed, forged (`none`, HS256 confusion, foreign key, tampered payload), wrong-audience, wrong-issuer, expired and not-yet-valid tokens; JWKS discovery, refetch on unknown `kid`, rate limiting, stale keys through an outage, 503 with no keys; 413, wrong `api_version`, `invalid_change` cases; isolation; forward-auth |
+| `crates/server/tests/api.rs` | In-process server + dev-oidc over HTTP (and the real dashboard): valid, malformed, forged (`none`, HS256 confusion, foreign key, tampered payload), wrong-audience, wrong-issuer, expired and not-yet-valid tokens; JWKS discovery, refetch on unknown `kid`, rate limiting, stale keys through an outage, 503 with no keys; 413, wrong `api_version`, `invalid_change` cases; isolation; forward-auth; synced habits rendered on the dashboard |
 | `crates/testkit/tests/scenarios.rs` | `SimDevice`s over HTTP: two users with two devices each, offline edits, LWW under clock skew, delete racing an edit, reorder racing a reorder, lost response and retry, a late device, rejected tokens |
 
 Proptests run 256 cases by default. The M2 gate uses 10 000:

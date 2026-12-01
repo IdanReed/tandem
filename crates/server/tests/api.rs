@@ -583,7 +583,12 @@ async fn users_never_see_each_others_data() {
 #[tokio::test]
 async fn dashboard_requires_forward_auth() {
     let env = env().await;
-    for path in ["/", "/users/1", "/static/app.css"] {
+    for path in [
+        "/",
+        "/u/1/h/0123abcd",
+        "/u/1/h/0123abcd/score",
+        "/static/app.css",
+    ] {
         let resp = env.http.get(env.url(path)).send().await.unwrap();
         assert_eq!(resp.status(), StatusCode::UNAUTHORIZED, "{path}");
         let resp = env
@@ -616,6 +621,59 @@ async fn dashboard_requires_forward_auth() {
         .await
         .unwrap();
     assert_eq!(resp.status(), StatusCode::UNAUTHORIZED);
+}
+
+#[tokio::test]
+async fn synced_habits_show_on_the_dashboard() {
+    let env = env().await;
+    let token = env
+        .oidc
+        .issuer
+        .mint(&TokenSpec::new("sub-a").username("alice"));
+    env.sync_ok(
+        &token,
+        &request(0, vec![rename("0123abcd", "Meditate daily")]),
+    )
+    .await;
+    let bob = env
+        .oidc
+        .issuer
+        .mint(&TokenSpec::new("sub-b").username("bob"));
+    env.sync_ok(&bob, &request(0, vec![rename("0123abcd", "Bob's run")]))
+        .await;
+    let resp = env
+        .http
+        .get(env.url("/"))
+        .header("X-Authentik-Username", "alice")
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), StatusCode::OK);
+    let html = resp.text().await.unwrap();
+    for text in ["alice", "Meditate daily", "bob", "Bob&#39;s run"] {
+        assert!(
+            html.contains(text) || html.contains(&text.replace("&#39;", "'")),
+            "{text} missing from the overview"
+        );
+    }
+    // Users are addressed by (unique) username in dashboard URLs.
+    let resp = env
+        .http
+        .get(env.url("/u/alice/h/0123abcd"))
+        .header("X-Authentik-Username", "bob")
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), StatusCode::OK);
+    assert!(resp.text().await.unwrap().contains("Meditate daily"));
+    let css = env
+        .http
+        .get(env.url("/static/app.css"))
+        .header("X-Authentik-Username", "bob")
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(css.status(), StatusCode::OK);
 }
 
 #[tokio::test]
