@@ -105,7 +105,7 @@ private fun SettingRow(item: SettingItemVm, onClick: () -> Unit) {
             }
         }
         val kind = item.kind
-        if (kind is SettingKind.Switch) {
+        if (kind is SettingKind.Toggle) {
             Spacer(Modifier.width(8.dp))
             CompatSwitch(
                 checked = kind.checked,

@@ -43,7 +43,7 @@ class ListFlowsTest {
     fun close() = scenario.close()
 
     private fun switchOn(key: SettingKey): Boolean =
-        vm.settings?.sections?.flatMap { it.items }?.first { it.key == key }?.kind.let { it is SettingKind.Switch && it.checked }
+        vm.settings?.sections?.flatMap { it.items }?.first { it.key == key }?.kind.let { it is SettingKind.Toggle && it.checked }
 
     private fun habitNames(): List<String> = vm.list.rows.filterIsInstance<ListRowVm.Habit>().map { it.value.name }
 

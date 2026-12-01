@@ -105,13 +105,13 @@ final class AppModel: ObservableObject, PlatformUI {
     /// The document picker's answer: copy the file where the core's
     /// importer can read it.
     func filePicked(_ url: URL?) {
-        guard let url else { return send(.import(.filePicked(path: nil))) }
+        guard let url else { return send(.importData(.filePicked(path: nil))) }
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
         do {
-            send(.import(.filePicked(path: try ImportedFile.copy(url, toCacheDir: environment.cacheDir))))
+            send(.importData(.filePicked(path: try ImportedFile.copy(url, toCacheDir: environment.cacheDir))))
         } catch {
-            send(.import(.filePicked(path: nil)))
+            send(.importData(.filePicked(path: nil)))
             showMessage(error.localizedDescription)
         }
     }

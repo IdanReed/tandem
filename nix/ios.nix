@@ -234,18 +234,9 @@ let
     cargo run --locked --quiet --manifest-path "$root/Cargo.toml" \
       -p habits-ffi --features codegen --bin codegen -- swift "$gen"
     # facet_generate writes a standalone package; its targets are ours instead.
+    # (It doesn't escape Swift keywords, so no shell-visible variant or field
+    # may be named like one: docs/core.md, "Types".)
     rm -f "$gen/SharedTypes/Package.swift"
-    # facet_generate 0.19.1 doesn't escape Swift keywords used as enum case
-    # names (Event::Import, SettingKind::Switch). Only the declaration needs
-    # backticks; `.import(…)` after a dot is fine (docs/ios.md, "Core gaps").
-    keywords="import|switch|default|in|is|as|do|for|if|else|while|repeat|return|throw|try|let|var"
-    keywords="$keywords|func|class|struct|enum|protocol|extension|static|self|super|true|false|nil"
-    keywords="$keywords|where|break|continue|fallthrough|guard|defer|catch|init|deinit|subscript"
-    keywords="$keywords|operator|typealias|associatedtype|inout|internal|private|public|fileprivate"
-    keywords="$keywords|open|rethrows|throws|case"
-    bt=$(printf '\140')
-    sed -i -E "s/^(    case )($keywords)([(]|\$)/\1$bt\2$bt\3/" \
-      "$gen/SharedTypes/Sources/SharedTypes/SharedTypes.swift"
 
     echo "::: boltffi generate swift"
     rm -rf "$gen/HabitsFFI"

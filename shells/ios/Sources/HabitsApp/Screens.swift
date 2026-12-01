@@ -61,7 +61,7 @@ struct SettingsScreen: View {
     @ViewBuilder
     private func row(_ item: SettingItemVm) -> some View {
         switch item.kind {
-        case .switch(let checked):
+        case .toggle(let checked):
             Toggle(isOn: Binding(get: { checked }, set: { _ in tap(item.key) })) {
                 titled(item)
             }

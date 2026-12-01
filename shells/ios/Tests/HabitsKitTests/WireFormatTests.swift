@@ -69,7 +69,7 @@ final class WireFormatTests: XCTestCase {
             (.detail(.historyLongPressed(date: 5000)), #"{"Detail":{"HistoryLongPressed":{"date":5000}}}"#),
             (.detail(.barSpinnerChanged(position: 3)), #"{"Detail":{"BarSpinnerChanged":{"position":3}}}"#),
             (.settings(.tapped(key: .syncNow)), #"{"Settings":{"Tapped":{"key":"SyncNow"}}}"#),
-            (.import(.filePicked(path: nil)), #"{"Import":{"FilePicked":{"path":null}}}"#),
+            (.importData(.filePicked(path: nil)), #"{"ImportData":{"FilePicked":{"path":null}}}"#),
             (.notification(.enter(habit: "h", date: 7)), #"{"Notification":{"Enter":{"habit":"h","date":7}}}"#),
             (.notification(.dismissed(habit: "h")), #"{"Notification":{"Dismissed":{"habit":"h"}}}"#),
             (.widget(.configure(widgetId: 1011, kind: .target)), #"{"Widget":{"Configure":{"widget_id":1011,"kind":"Target"}}}"#),

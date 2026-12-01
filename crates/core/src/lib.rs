@@ -79,7 +79,7 @@ fn dispatch(event: Event, model: &mut Model) -> Command<Effect, Event> {
             }
             // Actions that can arrive on a cold start (a widget tap, a
             // notification button, a picked file) wait for the load.
-            e @ (Event::Notification(_) | Event::Widget(_) | Event::Import(_)) => {
+            e @ (Event::Notification(_) | Event::Widget(_) | Event::ImportData(_)) => {
                 model.queued.push(e);
                 return Command::done();
             }
@@ -95,7 +95,7 @@ fn dispatch(event: Event, model: &mut Model) -> Command<Effect, Event> {
         Event::Edit(e) => screens::edit::update(e, model),
         Event::Detail(e) => screens::detail::update(e, model),
         Event::Settings(e) => screens::settings::update(e, model),
-        Event::Import(e) => io_flows::on_import_event(e, model),
+        Event::ImportData(e) => io_flows::on_import_event(e, model),
         Event::Notification(e) => reminders::update(e, model),
         Event::Widget(e) => widgets::update(e, model),
         Event::Intro(e) => screens::intro::update(e, model),

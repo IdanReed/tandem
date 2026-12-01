@@ -77,7 +77,7 @@ final class FixtureTests: XCTestCase {
         let account = settings.sections.first { $0.items.contains { $0.key == .signOut } }
         XCTAssertNotNil(account)
         XCTAssertEqual(
-            settings.sections.first?.items.first?.kind, .switch(checked: false), "SettingKind::Switch (a keyword)")
+            settings.sections.first?.items.first?.kind, .toggle(checked: false), "SettingKind::Toggle")
 
         let sync = try t.decode(SyncVm.self, from: Repo.fixture("sync__idle"))
         XCTAssertEqual(sync.state, .idle)

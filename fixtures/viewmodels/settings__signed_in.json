@@ -9,7 +9,7 @@
           "title": "Toggle with short press",
           "summary": "Put checkmarks with a single tap instead of press-and-hold.",
           "kind": {
-            "Switch": {
+            "Toggle": {
               "checked": false
             }
           },
@@ -20,7 +20,7 @@
           "title": "Extend day a few hours past midnight",
           "summary": "Wait until 3:00 AM to show a new day. Useful if you typically go to sleep after midnight. Requires app restart.",
           "kind": {
-            "Switch": {
+            "Toggle": {
               "checked": false
             }
           },
@@ -31,7 +31,7 @@
           "title": "Enable skip days",
           "summary": "Toggle twice to add a skip instead of a checkmark. Skips keep your score unchanged and don't break your streak.",
           "kind": {
-            "Switch": {
+            "Toggle": {
               "checked": false
             }
           },
@@ -42,7 +42,7 @@
           "title": "Show question marks for missing data",
           "summary": "Differentiate days without data from actual lapses. To enter a lapse, toggle twice.",
           "kind": {
-            "Switch": {
+            "Toggle": {
               "checked": false
             }
           },
@@ -53,7 +53,7 @@
           "title": "Reverse order of days",
           "summary": "Show days in reverse order on the main screen.",
           "kind": {
-            "Switch": {
+            "Toggle": {
               "checked": false
             }
           },
@@ -75,7 +75,7 @@
           "title": "Use pure black in dark theme",
           "summary": "Replaces gray backgrounds with pure black in dark theme. Reduces battery usage in phones with AMOLED display.",
           "kind": {
-            "Switch": {
+            "Toggle": {
               "checked": false
             }
           },
@@ -86,7 +86,7 @@
           "title": "Disable animations",
           "summary": "Disable confetti animation after adding a checkmark.",
           "kind": {
-            "Switch": {
+            "Toggle": {
               "checked": false
             }
           },
@@ -124,7 +124,7 @@
           "title": "Make notifications sticky",
           "summary": "Prevents notifications from being swiped away.",
           "kind": {
-            "Switch": {
+            "Toggle": {
               "checked": false
             }
           },

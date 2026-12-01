@@ -51,12 +51,12 @@ fn switches_toggle_and_persist() {
     for (key, pref) in switches {
         assert_eq!(
             item_kind(&shell, key),
-            SettingKind::Switch { checked: false }
+            SettingKind::Toggle { checked: false }
         );
         tap(&mut shell, key);
         assert_eq!(
             item_kind(&shell, key),
-            SettingKind::Switch { checked: true }
+            SettingKind::Toggle { checked: true }
         );
         assert_eq!(
             shell.store.prefs.get(pref).map(String::as_str),
@@ -73,7 +73,7 @@ fn switches_toggle_and_persist() {
     for (key, _) in switches {
         assert_eq!(
             item_kind(&restarted, key),
-            SettingKind::Switch { checked: true }
+            SettingKind::Toggle { checked: true }
         );
     }
     assert!(restarted.view().list.reverse_days);

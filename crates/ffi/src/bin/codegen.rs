@@ -7,10 +7,15 @@
 //! It registers `habits_ffi::Effect` (what crosses the FFI), not
 //! `habits_core::Effect`, so Rust-handled effects such as `Store` get no
 //! foreign type at all.
+//!
+//! facet_generate doesn't escape Swift keywords, so `swift` refuses to write
+//! types whose case or field names would be one (`Event::Import` would become
+//! `case import(…)`, which doesn't compile).
 
 use std::{env, error::Error, path::PathBuf, process::ExitCode};
 
-use crux_core::type_generation::facet::{Config, Export as _, TypeRegistry};
+use crux_core::type_generation::facet::{CodeGenerator, Config, Export as _, TypeRegistry};
+use facet_generate::reflection::format::{ContainerFormat, VariantFormat};
 
 /// Kotlin package / Swift module of the generated types.
 const KOTLIN_PACKAGE: &str = "com.idanreed.habits.shared";
@@ -31,17 +36,172 @@ fn main() -> ExitCode {
     }
 }
 
-fn generate(language: &str, out_dir: PathBuf) -> Result<(), Box<dyn Error>> {
+/// The shell-visible types.
+fn types() -> Result<CodeGenerator, Box<dyn Error>> {
     let mut registry = TypeRegistry::new();
     habits_ffi::Effect::register_types(&mut registry)?
         .register_type::<habits_core::Event>()?
         .register_type::<habits_core::ViewModel>()?;
-    let typegen = registry.build()?;
+    Ok(registry.build()?)
+}
 
+fn generate(language: &str, out_dir: PathBuf) -> Result<(), Box<dyn Error>> {
     match language {
-        "kotlin" => typegen.kotlin(&Config::builder(KOTLIN_PACKAGE, out_dir).build())?,
-        "swift" => typegen.swift(&Config::builder(SWIFT_MODULE, out_dir).build())?,
+        "kotlin" => types()?.kotlin(&Config::builder(KOTLIN_PACKAGE, out_dir).build())?,
+        "swift" => {
+            let clashes = swift_keyword_clashes(types()?.registry().iter());
+            if !clashes.is_empty() {
+                return Err(format!(
+                    "these names are Swift keywords once generated; rename them in the core: {}",
+                    clashes.join(", ")
+                )
+                .into());
+            }
+            types()?.swift(&Config::builder(SWIFT_MODULE, out_dir).build())?;
+        }
         other => return Err(format!("unsupported language {other:?}").into()),
     }
     Ok(())
+}
+
+/// Swift's reserved words (The Swift Programming Language, "Lexical
+/// Structure": keywords used in declarations, statements, expressions and
+/// types, plus `Any`/`Self`-style ones that are lowercase).
+const SWIFT_KEYWORDS: [&str; 46] = [
+    "associatedtype",
+    "class",
+    "deinit",
+    "enum",
+    "extension",
+    "fileprivate",
+    "func",
+    "import",
+    "init",
+    "inout",
+    "internal",
+    "let",
+    "open",
+    "operator",
+    "private",
+    "precedencegroup",
+    "protocol",
+    "public",
+    "rethrows",
+    "static",
+    "struct",
+    "subscript",
+    "typealias",
+    "var",
+    "break",
+    "case",
+    "catch",
+    "continue",
+    "default",
+    "defer",
+    "do",
+    "else",
+    "fallthrough",
+    "for",
+    "guard",
+    "if",
+    "in",
+    "repeat",
+    "return",
+    "throw",
+    "switch",
+    "where",
+    "while",
+    "as",
+    "is",
+    "try",
+];
+
+/// More keywords that can't name a case or a stored property unescaped.
+const SWIFT_KEYWORDS_EXPRESSIONS: [&str; 6] = ["false", "nil", "self", "super", "throws", "true"];
+
+/// How facet_generate spells a Rust name in Swift: `ImportData` →
+/// `importData`, `widget_id` → `widgetId`.
+fn swift_name(rust: &str) -> String {
+    let mut out = String::new();
+    for (i, part) in rust.split('_').filter(|p| !p.is_empty()).enumerate() {
+        let mut chars = part.chars();
+        if let Some(first) = chars.next() {
+            if i == 0 {
+                out.extend(first.to_lowercase());
+            } else {
+                out.extend(first.to_uppercase());
+            }
+            out.push_str(chars.as_str());
+        }
+    }
+    out
+}
+
+fn is_swift_keyword(name: &str) -> bool {
+    SWIFT_KEYWORDS.contains(&name) || SWIFT_KEYWORDS_EXPRESSIONS.contains(&name)
+}
+
+/// `Type::Variant` / `Type.field` for every enum case and field whose Swift
+/// name is a keyword.
+fn swift_keyword_clashes<'a, K: std::fmt::Display + 'a>(
+    registry: impl Iterator<Item = (&'a K, &'a ContainerFormat)>,
+) -> Vec<String> {
+    // (what to report, the Rust name)
+    let mut names: Vec<(String, &str)> = Vec::new();
+    for (qualified, format) in registry {
+        match format {
+            ContainerFormat::Struct(fields, _) => {
+                for f in fields {
+                    names.push((format!("{qualified}.{}", f.name), &f.name));
+                }
+            }
+            ContainerFormat::Enum(variants, _, _) => {
+                for variant in variants.values() {
+                    let owner = format!("{qualified}::{}", variant.name);
+                    if let VariantFormat::Struct(fields) = &variant.value {
+                        for f in fields {
+                            names.push((format!("{owner}.{}", f.name), &f.name));
+                        }
+                    }
+                    names.push((owner, &variant.name));
+                }
+            }
+            ContainerFormat::UnitStruct(_)
+            | ContainerFormat::NewTypeStruct(..)
+            | ContainerFormat::TupleStruct(..) => {}
+        }
+    }
+    names
+        .into_iter()
+        .filter(|(_, name)| is_swift_keyword(&swift_name(name)))
+        .map(|(what, _)| what)
+        .collect()
+}
+
+// `cargo test -p habits-ffi --features codegen --bin codegen`
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn swift_names_follow_facet_generate() {
+        assert_eq!(swift_name("ImportData"), "importData");
+        assert_eq!(swift_name("widget_id"), "widgetId");
+        assert_eq!(swift_name("XTimesPerYDays"), "xTimesPerYDays");
+    }
+
+    #[test]
+    fn keywords_are_recognised() {
+        assert!(is_swift_keyword(&swift_name("Import")));
+        assert!(is_swift_keyword(&swift_name("Switch")));
+        assert!(is_swift_keyword(&swift_name("default")));
+        assert!(!is_swift_keyword(&swift_name("ImportData")));
+        assert!(!is_swift_keyword(&swift_name("Toggle")));
+    }
+
+    #[test]
+    fn the_shell_types_have_no_swift_keywords() {
+        let registry = types().expect("types register").registry();
+        assert_eq!(swift_keyword_clashes(registry.iter()), Vec::<String>::new());
+    }
 }

@@ -313,7 +313,8 @@ pub struct SettingItemVm {
 #[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[repr(C)]
 pub enum SettingKind {
-    Switch {
+    /// A switch (`Switch` is a Swift keyword).
+    Toggle {
         checked: bool,
     },
     /// Opens a choice dialog; `value` is the current choice.

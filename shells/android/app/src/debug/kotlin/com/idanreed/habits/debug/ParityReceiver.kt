@@ -65,7 +65,7 @@ class ParityReceiver : BroadcastReceiver() {
         val copy = File(app.cacheDir, "parity-import-${System.nanoTime()}.db")
         File(path).copyTo(copy, overwrite = true)
         val before = app.effects.platform.messages.value.size
-        app.core.update(Event.Import(ImportEvent.FilePicked(copy.absolutePath)))
+        app.core.update(Event.ImportData(ImportEvent.FilePicked(copy.absolutePath)))
         val messages = withTimeoutOrNull(30_000) { app.effects.platform.messages.first { it.size > before } }
             ?: error("no import result")
         return messages.last()

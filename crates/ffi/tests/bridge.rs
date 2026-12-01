@@ -238,7 +238,7 @@ fn export_then_import_through_the_io_worker() {
     std::fs::copy(&path, &copy).unwrap();
     let mut b = Shell::open(&dir.path().join("b.db"), &dir.path().join("b"));
     b.start();
-    b.send(&Event::Import(ImportEvent::FilePicked {
+    b.send(&Event::ImportData(ImportEvent::FilePicked {
         path: Some(copy.to_str().unwrap().to_owned()),
     }));
     assert_eq!(b.names(), ["Read", "Run"]);
@@ -250,7 +250,7 @@ fn export_then_import_through_the_io_worker() {
     // Not a Loop database.
     let junk = dir.path().join("junk");
     std::fs::write(&junk, "nope").unwrap();
-    b.send(&Event::Import(ImportEvent::FilePicked {
+    b.send(&Event::ImportData(ImportEvent::FilePicked {
         path: Some(junk.to_str().unwrap().to_owned()),
     }));
     assert!(b.platform.contains(&PlatformOperation::ShowMessage {

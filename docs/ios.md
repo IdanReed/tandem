@@ -46,7 +46,7 @@ Every target uses Swift 5 language mode: the generated code isn't Swift 6 clean 
 
 `nix run .#ios-codegen` writes three things, all git-ignored like `shells/android/generated/`:
 
-1. **Types:** the repo's codegen binary, `cargo run -p habits-ffi --features codegen --bin codegen -- swift Generated`, as for Kotlin. facet_generate 0.19.1 doesn't escape Swift keywords used as enum cases (`Event::Import`, `SettingKind::Switch`), so the script backticks those declarations. The generated `Package.swift` is dropped; `Serde` and `SharedTypes` are targets of ours.
+1. **Types:** the repo's codegen binary, `cargo run -p habits-ffi --features codegen --bin codegen -- swift Generated`, as for Kotlin. facet_generate 0.19.1 doesn't escape Swift keywords, so the binary refuses to generate when a case or field name would be one (rename it in the core). The generated `Package.swift` is dropped; `Serde` and `SharedTypes` are targets of ours.
 2. **Bindings:** `boltffi generate swift --overlay shells/ios/boltffi.apple.toml`, run in `crates/ffi` (its `boltffi.toml` keeps Apple disabled; the overlay enables it without touching the crate). It writes `HabitsFfiBoltFFI.swift` (`CoreFfi`, the `CruxShell` protocol) and `boltffi.h`, which moves next to the `CHabitsFFI` module map. `boltffi pack apple` needs macOS (S3).
 3. **Schema:** `shells/ios/tools/schema` registers exactly what the codegen binary registers and writes the facet registry as JSON. The generated Swift types only speak bincode; with field and variant names from the schema, `HabitsKit.Transcoder` turns the core's serde-JSON fixtures into bincode and back, so tests (and later, previews and Mac snapshot tests) read `fixtures/viewmodels/*.json` straight into the generated types.
 
@@ -112,7 +112,7 @@ Build with `nix run .#ios-build` (after the one-time `nix run .#ios-sdk-setup`),
 
 Found while building the shell; each is worked around here.
 
-1. **Swift keywords as enum cases.** `Event::Import` and `SettingKind::Switch` generate `case import(…)` / `case switch(…)`, which don't compile. Worked around by a `sed` in `ios-codegen`. Proposal: backtick-escape in facet_generate, or rename the variants (`ImportFile`, `Toggle`) in the core.
+1. ~~**Swift keywords as enum cases.**~~ Fixed (F3): the variants are `Event::ImportData` and `SettingKind::Toggle`, and the codegen binary rejects keyword names.
 2. **No schema output from the codegen binary.** The fixture tests need field and variant names; `shells/ios/tools/schema` is a standalone crate (own `Cargo.lock`) duplicating `codegen.rs`'s registration. Proposal: `codegen schema <file>` in `crates/ffi/src/bin/codegen.rs` (`serde_json` of `CodeGenerator::registry()`), then delete the tool. facet_generate 0.19.1's Swift JSON plugin references a `JsonSerializer` its runtime doesn't ship, so it isn't an option.
 3. **BoltFFI symbol names.** `boltffi generate swift` binds to the expansion-build exports; documented above, but it means any non-BoltFFI build of the crate links no shell. Proposal: note it in `docs/core.md` ("build the staticlib with `boltffi build` or its cfg/env").
 4. **No auth issuer setting.** The core sends `prefs.auth_issuer()` (Authentik by default) and has no event to change it; the debug override lives in the shell. Proposal: a `SettingKey::AuthIssuer` text dialog in debug builds, or derive the issuer from the server URL.

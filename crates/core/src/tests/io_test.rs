@@ -25,7 +25,7 @@ fn pick(shell: &mut Shell, path: &str) {
     shell.send(Event::Settings(SettingsEvent::Tapped {
         key: SettingKey::ImportData,
     }));
-    shell.send(Event::Import(ImportEvent::FilePicked {
+    shell.send(Event::ImportData(ImportEvent::FilePicked {
         path: Some(path.to_owned()),
     }));
 }
@@ -176,7 +176,7 @@ fn import_errors() {
     );
     // A cancelled picker does nothing.
     let requests = shell.io_log.len();
-    shell.send(Event::Import(ImportEvent::FilePicked { path: None }));
+    shell.send(Event::ImportData(ImportEvent::FilePicked { path: None }));
     assert_eq!(shell.io_log.len(), requests);
 }
 

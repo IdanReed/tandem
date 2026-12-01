@@ -36,7 +36,7 @@ crates/ffi/src/
 
 `CoreFfi::new(shell, db_path)`, then send `Event::App(AppEvent::Start { platform })` once. `update(event)` and `resolve(id, output)` take bincode; `view()` returns the bincode `ViewModel`. Every effect arrives through `CruxShell.process_effects(bytes)` (a bincode `Vec<Request<Effect>>`), possibly on a Rust worker thread: hop to the UI thread. On `Render`, re-read `view()`. Close the core (`close()` in Kotlin) to finish pending writes. The Android reference is `shells/android/app/src/main/kotlin/com/idanreed/habits/core/Core.kt`.
 
-Types come from `cargo run -p habits-ffi --features codegen --bin codegen -- <kotlin|swift> <dir>`; the BoltFFI bindings from `boltffi pack` in `crates/ffi` (S2 report).
+Types come from `cargo run -p habits-ffi --features codegen --bin codegen -- <kotlin|swift> <dir>`; the BoltFFI bindings from `boltffi pack` in `crates/ffi` (S2 report). facet_generate doesn't escape Swift keywords, so no shell-visible variant or field may be named like one once camel-cased (`Import`, `Switch`, `default`, …): `codegen swift` lists any it finds and fails.
 
 ### Effects the shell performs
 
@@ -60,7 +60,7 @@ Types come from `cargo run -p habits-ffi --features codegen --bin codegen -- <ko
 
 ### Events
 
-`Event` groups events per screen: `App` (start, foreground, back, system theme, sync), `List`, `Dialog` (answers to `ViewModel.dialog`), `Edit`, `Detail`, `Settings` (`Tapped { key }` for every row), `Import`, `Notification`, `Widget`, `Intro`. Dates are days since 2000-01-01, habits are uuids.
+`Event` groups events per screen: `App` (start, foreground, back, system theme, sync), `List`, `Dialog` (answers to `ViewModel.dialog`), `Edit`, `Detail`, `Settings` (`Tapped { key }` for every row), `ImportData` (the file picker's answer), `Notification`, `Widget`, `Intro`. Dates are days since 2000-01-01, habits are uuids.
 
 Text stays in the shell until submitted: the edit form sends every field with `EditEvent::Save`; text dialogs answer with `TextConfirmed`; the checkmark and number popups send their notes with the button (and with `Dismissed` so edited notes are kept, as upstream does). Search is the exception (`SearchChanged` per keystroke). Reset local text state whenever `EditVm.form_id` changes.
 

@@ -23,7 +23,8 @@ pub enum Event {
     Edit(EditEvent),
     Detail(DetailEvent),
     Settings(SettingsEvent),
-    Import(ImportEvent),
+    /// The file picker's answer (`Import` is a Swift keyword).
+    ImportData(ImportEvent),
     Notification(NotificationEvent),
     Widget(WidgetEvent),
     Intro(IntroEvent),

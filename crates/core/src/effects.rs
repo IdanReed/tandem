@@ -255,7 +255,7 @@ impl Operation for NotifyOperation {
 #[repr(C)]
 pub enum PlatformOperation {
     /// Let the user pick a file to import; the shell copies it to a readable
-    /// path and answers with `Event::Import(ImportEvent::FilePicked)`.
+    /// path and answers with `Event::ImportData(ImportEvent::FilePicked)`.
     PickFile {
         mime_types: Vec<String>,
     },

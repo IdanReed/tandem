@@ -186,7 +186,7 @@ pub fn view(model: &Model) -> SettingsVm {
         key,
         title: title.to_owned(),
         summary: summary.to_owned(),
-        kind: SettingKind::Switch { checked },
+        kind: SettingKind::Toggle { checked },
         enabled: true,
     };
     let action = |key, title: &str, summary: &str| SettingItemVm {

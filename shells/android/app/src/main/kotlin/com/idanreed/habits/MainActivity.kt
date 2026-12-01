@@ -151,7 +151,7 @@ class MainActivity : ComponentActivity() {
                         }.getOrNull()
                     }
                 }
-            app.core.update(Event.Import(ImportEvent.FilePicked(path)))
+            app.core.update(Event.ImportData(ImportEvent.FilePicked(path)))
         }
     }
 
