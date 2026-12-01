@@ -3,12 +3,20 @@ package com.idanreed.habits.charts
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.filterToOne
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -28,6 +36,7 @@ import com.idanreed.habits.shared.ShowMenuAction
 import com.idanreed.habits.testing.Fixtures
 import androidx.compose.ui.geometry.Offset
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -47,6 +56,47 @@ class ShowHabitEventsTest {
     private fun showYesNoDaily() {
         val vm = Fixtures.load<ShowHabitViewModel>("show__yes_no_daily")
         compose.setContent { ShowHabitScreen(vm, onEvent = { events += it }) }
+    }
+
+    @Test
+    fun parity_tags_mark_the_cards_shown_without_their_margins() {
+        showYesNoDaily()
+        val shown =
+            listOf(
+                ShowHabitTags.SUBTITLE, ShowHabitTags.OVERVIEW, ShowHabitTags.SCORE, ShowHabitTags.BAR,
+                ShowHabitTags.HISTORY, ShowHabitTags.STREAK, ShowHabitTags.FREQUENCY,
+            )
+        for (tag in shown) compose.onNodeWithTag(tag).assertExists()
+        // A yes/no habit without a description: no target, no notes (parity records them absent).
+        compose.onNodeWithTag(ShowHabitTags.TARGET).assertDoesNotExist()
+        compose.onNodeWithTag(ShowHabitTags.NOTES).assertDoesNotExist()
+        // @style/Card's 3dp side margins are outside the view's bounds.
+        val score = compose.onNodeWithTag(ShowHabitTags.SCORE).getBoundsInRoot()
+        assertEquals(3f, score.left.value, 1 / 2.625f) // within a pixel
+        assertEquals(411f - 3f, score.right.value, 1 / 2.625f)
+        assertEquals(0f, compose.onNodeWithTag(ShowHabitTags.SUBTITLE).getBoundsInRoot().left.value, 0.01f)
+    }
+
+    /**
+     * `detail.scroll` is a vertical scroll container (uiautomator's
+     * `scrollable`; Compose's `verticalScroll` also takes mouse-wheel
+     * steps on the device, which T5 uses). Robolectric can't inject wheel
+     * events, so this scrolls through the container's semantics.
+     */
+    @Test
+    fun the_tagged_container_scrolls_the_cards() {
+        val vm = Fixtures.load<ShowHabitViewModel>("show__long_history")
+        // A phone-height window, so the cards overflow.
+        compose.setContent { Box(Modifier.height(800.dp)) { ShowHabitScreen(vm, onEvent = { events += it }) } }
+        val scroll = compose.onNodeWithTag(ShowHabitTags.SCROLL)
+        scroll.assert(hasScrollAction())
+        val range = scroll.fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange]
+        assertTrue("room to scroll", range.maxValue() > 0f)
+        val before = compose.onNodeWithTag(ShowHabitTags.SCORE).getUnclippedBoundsInRoot().top
+        scroll.performScrollToNode(hasTestTag(ShowHabitTags.FREQUENCY))
+        val after = compose.onNodeWithTag(ShowHabitTags.SCORE).getUnclippedBoundsInRoot().top
+        assertTrue("the cards moved up: $before → $after", after < before)
+        assertEquals(emptyList<Event>(), events)
     }
 
     @Test

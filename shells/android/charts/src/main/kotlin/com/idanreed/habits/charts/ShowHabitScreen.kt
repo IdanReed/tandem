@@ -84,7 +84,7 @@ fun ShowHabitScreen(
             Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .testTag("show-habit-cards"),
+                .testTag(ShowHabitTags.SCROLL),
         ) {
             SubtitleCard(vm.subtitle, colors, habitColor)
             vm.notes?.let { NotesCard(it, colors) }

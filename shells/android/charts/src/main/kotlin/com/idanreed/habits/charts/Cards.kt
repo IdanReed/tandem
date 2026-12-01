@@ -28,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -50,10 +51,31 @@ import com.idanreed.habits.shared.TargetCardViewModel
 private val SMALL_TEXT = 14.sp
 private val REGULAR_TEXT = 16.sp
 
-/** `@style/Card`: 3dp side margins, 1dp apart, elevation 1dp, `cardBgColor`. */
+/**
+ * Test tags of the screen's parts, as `tools/parity/screens.json` names them
+ * (T5 crops each card by its tag, exposed as a resource id).
+ */
+object ShowHabitTags {
+    const val SCROLL = "detail.scroll"
+    const val SUBTITLE = "card.subtitle"
+    const val NOTES = "card.notes"
+    const val OVERVIEW = "card.overview"
+    const val TARGET = "card.target"
+    const val SCORE = "card.score"
+    const val BAR = "card.bar"
+    const val HISTORY = "card.history"
+    const val STREAK = "card.streak"
+    const val FREQUENCY = "card.frequency"
+}
+
+/**
+ * `@style/Card`: 3dp side margins, 1dp apart, elevation 1dp, `cardBgColor`.
+ * `tag` marks the card's bounds without its margins, like upstream's view.
+ */
 @Composable
 internal fun Card(
     colors: ChartColors,
+    tag: String,
     modifier: Modifier = Modifier,
     paddingTop: Dp = 16.dp,
     paddingBottom: Dp = 16.dp,
@@ -63,6 +85,7 @@ internal fun Card(
     Column(
         modifier
             .padding(start = 3.dp, end = 3.dp, bottom = 1.dp)
+            .testTag(tag)
             .fillMaxWidth()
             .shadow(1.dp)
             .background(Color(colors.cardBackground))
@@ -83,6 +106,7 @@ internal fun CardHeader(title: String, color: Int, modifier: Modifier = Modifier
 fun SubtitleCard(card: SubtitleCardViewModel, colors: ChartColors, habitColor: Int, modifier: Modifier = Modifier) {
     Column(
         modifier
+            .testTag(ShowHabitTags.SUBTITLE)
             .fillMaxWidth()
             .shadow(2.dp)
             .background(Color(colors.headerBackground))
@@ -127,7 +151,7 @@ fun SubtitleCard(card: SubtitleCardViewModel, colors: ChartColors, habitColor: I
 /** `show_habit_notes.xml`. */
 @Composable
 fun NotesCard(card: NotesCardViewModel, colors: ChartColors, modifier: Modifier = Modifier) {
-    Card(colors, modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+    Card(colors, ShowHabitTags.NOTES, modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         ViewText(card.text, SMALL_TEXT, colors.contrast100, Modifier.fillMaxWidth())
     }
 }
@@ -135,7 +159,7 @@ fun NotesCard(card: NotesCardViewModel, colors: ChartColors, modifier: Modifier 
 /** `show_habit_overview.xml`: the ring and four figures (weights 5:4:4:4:4). */
 @Composable
 fun OverviewCard(card: OverviewCardViewModel, colors: ChartColors, habitColor: Int, modifier: Modifier = Modifier) {
-    Card(colors, modifier, paddingTop = 12.dp) {
+    Card(colors, ShowHabitTags.OVERVIEW, modifier, paddingTop = 12.dp) {
         CardHeader(card.title, habitColor)
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(5f), contentAlignment = Alignment.Center) {
@@ -173,7 +197,7 @@ private fun Figure(value: String, color: Int, caption: String, colors: ChartColo
 /** `show_habit_target.xml`. */
 @Composable
 fun TargetCard(card: TargetCardViewModel, colors: ChartColors, habitColor: Int, modifier: Modifier = Modifier) {
-    Card(colors, modifier, paddingTop = 12.dp) {
+    Card(colors, ShowHabitTags.TARGET, modifier, paddingTop = 12.dp) {
         CardHeader(card.title, habitColor)
         TargetChart(card.chart, colors, habitColor, Modifier.fillMaxWidth())
     }
@@ -239,7 +263,7 @@ fun ScoreCard(
     onBucketSelected: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Card(colors, modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+    Card(colors, ShowHabitTags.SCORE, modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         HeaderWithSpinner(card.title, card.bucket, colors, habitColor, onBucketSelected)
         ScoreChart(card.chart, colors, habitColor, Modifier.fillMaxWidth().height(220.dp))
     }
@@ -254,7 +278,7 @@ fun BarCard(
     onBucketSelected: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Card(colors, modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+    Card(colors, ShowHabitTags.BAR, modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         HeaderWithSpinner(card.title, card.bucket, colors, habitColor, onBucketSelected)
         BarChart(card.chart, colors, habitColor, Modifier.fillMaxWidth().height(220.dp))
     }
@@ -269,7 +293,7 @@ fun HistoryCard(
     onEdit: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Card(colors, modifier, paddingBottom = 0.dp, horizontalAlignment = Alignment.CenterHorizontally) {
+    Card(colors, ShowHabitTags.HISTORY, modifier, paddingBottom = 0.dp, horizontalAlignment = Alignment.CenterHorizontally) {
         CardHeader(card.title, habitColor, Modifier.fillMaxWidth())
         HistoryChart(card.chart, colors, habitColor, Modifier.fillMaxWidth().height(160.dp))
         Box(
@@ -295,7 +319,7 @@ fun HistoryCard(
 /** `show_habit_streak.xml`. */
 @Composable
 fun StreakCard(card: StreakCardViewModel, colors: ChartColors, habitColor: Int, modifier: Modifier = Modifier) {
-    Card(colors, modifier) {
+    Card(colors, ShowHabitTags.STREAK, modifier) {
         CardHeader(card.title, habitColor)
         StreakChart(card.chart, colors, habitColor, Modifier.fillMaxWidth())
     }
@@ -304,7 +328,7 @@ fun StreakCard(card: StreakCardViewModel, colors: ChartColors, habitColor: Int, 
 /** `show_habit_frequency.xml`: chart 200dp. */
 @Composable
 fun FrequencyCard(card: FrequencyCardViewModel, colors: ChartColors, habitColor: Int, modifier: Modifier = Modifier) {
-    Card(colors, modifier) {
+    Card(colors, ShowHabitTags.FREQUENCY, modifier) {
         CardHeader(card.title, habitColor)
         FrequencyChart(card.chart, colors, habitColor, Modifier.fillMaxWidth().height(200.dp))
     }

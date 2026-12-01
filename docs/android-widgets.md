@@ -73,6 +73,8 @@ Draw it when `ViewModel.stack.last() == RouteVm.DETAIL`. It sends:
 | History editor: tap / long press on a day | `DetailEvent.HistoryTapped(day)` / `HistoryLongPressed(day)` |
 | History editor dismissed | `Event.App(AppEvent.Back)` |
 
+For T5 (`docs/parity.md`), the vertical scroll container carries the test tag `detail.scroll` and each card `card.<name>` (`ShowHabitTags`, the names in `tools/parity/screens.json`), on the card's bounds without `@style/Card`'s margins, like upstream's views. `:app` exposes them as resource ids with `testTagsAsResourceId` at its root.
+
 While `historyEditor` is set, the editor shows as a `Dialog` over the screen. The core then opens its popups (`ViewModel.dialog`: checkmark, number, delete confirmation) for those presses; compose your dialog host **after** `ShowHabitScreen` so they stack above the editor. `HistoryEditorScreen(vm, onEvent, theme)` is public too if you would rather host it yourself. The screen draws its own toolbar (habit colour in the light theme, `colorPrimary` in dark ones) and handles the status and navigation bar insets; it has no `BackHandler` (the app's root one sends `AppEvent.Back`).
 
 ### 2. `WidgetActionSink`
