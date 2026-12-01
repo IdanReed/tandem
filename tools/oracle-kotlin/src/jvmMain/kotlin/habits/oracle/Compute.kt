@@ -80,19 +80,16 @@ fun habitResult(habit: Habit, s: Scenario): JsonObject {
             put("totalCount", overview.totalCount)
         }
 
+        // Card series are emitted column-wise: (days[i], values[i]) is element i of
+        // ScoreCardState.scores / BarCardState.entries (newest first). Same data as
+        // a list of {day, value}, but it keeps the committed corpus small.
         putJsonArray("scoreCard") {
             for (pos in ScoreCardPresenter.BUCKET_SIZES.indices) {
                 val state = ScoreCardPresenter.buildState(habit, s.firstWeekdayInt, pos, theme)
                 addJsonObject {
                     put("bucketSize", state.bucketSize)
-                    putJsonArray("scores") {
-                        for (score in state.scores) {
-                            addJsonObject {
-                                put("day", score.date.daysSince2000)
-                                put("value", score.value)
-                            }
-                        }
-                    }
+                    put("days", JsonArray(state.scores.map { JsonPrimitive(it.date.daysSince2000) }))
+                    put("values", JsonArray(state.scores.map { JsonPrimitive(it.value) }))
                 }
             }
         }
@@ -109,14 +106,8 @@ fun habitResult(habit: Habit, s: Scenario): JsonObject {
                 )
                 addJsonObject {
                     put("bucketSize", state.bucketSize)
-                    putJsonArray("entries") {
-                        for (e in state.entries) {
-                            addJsonObject {
-                                put("day", e.date.daysSince2000)
-                                put("value", e.value)
-                            }
-                        }
-                    }
+                    put("days", JsonArray(state.entries.map { JsonPrimitive(it.date.daysSince2000) }))
+                    put("values", JsonArray(state.entries.map { JsonPrimitive(it.value) }))
                 }
             }
         }

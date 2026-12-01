@@ -13,7 +13,6 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
 import org.isoron.platform.io.Database
-import org.isoron.platform.io.JavaDatabaseOpener
 import org.isoron.platform.io.JavaUserFile
 import org.isoron.platform.io.migrateTo
 import org.isoron.platform.io.setVersion
@@ -98,11 +97,10 @@ fun dbImport(s: Scenario): JsonObject {
         conn.createStatement().use { st -> st.executeQuery("PRAGMA user_version").use { it.next(); it.getInt(1) } }
     }
     val copy = Files.createTempFile("oracle-import-", ".db")
-    val app = Files.createTempFile("oracle-app-", ".db")
-    Files.delete(app)
     try {
         Files.copy(source, copy, StandardCopyOption.REPLACE_EXISTING)
-        val db = openAppDatabase(app.toString())
+        // The app database only lives for this request.
+        val db = openAppDatabase(":memory:")
         try {
             val factory = SQLModelFactory(db)
             val list = factory.buildHabitList()
@@ -111,7 +109,7 @@ fun dbImport(s: Scenario): JsonObject {
             val importer = LoopDBImporter(
                 list,
                 factory,
-                JavaDatabaseOpener(),
+                HarnessDatabaseOpener,
                 CommandRunner(taskRunner),
                 StderrLogging,
                 HarnessFileOpener
@@ -131,7 +129,6 @@ fun dbImport(s: Scenario): JsonObject {
         }
     } finally {
         Files.deleteIfExists(copy)
-        Files.deleteIfExists(app)
     }
 }
 
@@ -143,7 +140,7 @@ fun dbDump(s: Scenario): JsonObject {
 }
 
 private fun openAppDatabase(path: String): Database {
-    val db = JavaDatabaseOpener().open(path)
+    val db = HarnessDatabaseOpener.open(path)
     db.setVersion(8)
     runBlocking { db.migrateTo(DATABASE_VERSION) { v -> loadMigration(v) } }
     return db

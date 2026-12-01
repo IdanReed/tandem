@@ -2,7 +2,10 @@
 package habits.oracle
 
 import org.isoron.platform.gui.Image
+import org.isoron.platform.io.Database
+import org.isoron.platform.io.DatabaseOpener
 import org.isoron.platform.io.FileOpener
+import org.isoron.platform.io.JavaDatabase
 import org.isoron.platform.io.JavaUserFile
 import org.isoron.platform.io.ResourceFile
 import org.isoron.platform.io.UserFile
@@ -11,6 +14,8 @@ import org.isoron.uhabits.core.io.Logging
 import java.nio.file.Files
 import java.nio.file.Paths
 import java.nio.file.StandardCopyOption
+import java.sql.DriverManager
+import java.util.Properties
 
 /**
  * Resources come from the classpath (the build packs uhabits-core/assets/main/migrations
@@ -37,6 +42,21 @@ class ClasspathResourceFile(private val path: String) : ResourceFile {
     }
 
     override suspend fun toImage(): Image = throw UnsupportedOperationException("images are not needed by the oracle")
+}
+
+/**
+ * Upstream's JavaDatabaseOpener with durability off. Every SQLiteEntryList.add is
+ * its own autocommit transaction; with fsync each, one 1000-entry import took
+ * minutes. Only durability changes: the statements and the stored rows are
+ * exactly upstream's.
+ */
+object HarnessDatabaseOpener : DatabaseOpener {
+    override fun open(path: String): Database {
+        val props = Properties()
+        props.setProperty("synchronous", "OFF")
+        props.setProperty("journal_mode", "MEMORY")
+        return JavaDatabase(DriverManager.getConnection("jdbc:sqlite:$path", props))
+    }
 }
 
 /** Upstream's StandardLogging prints to stdout, which carries the JSON responses. */
