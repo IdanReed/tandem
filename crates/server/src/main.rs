@@ -7,19 +7,22 @@
 //! habits-server rotate-server-id  # after restoring HABITS_DB from a copy
 //! ```
 
+use std::io::IsTerminal;
 use std::net::SocketAddr;
 use std::path::PathBuf;
 use std::process::ExitCode;
 
 use habits_server::Config;
 use habits_server::config::{DEFAULT_DB, DEFAULT_LISTEN};
+use habits_server::logging::LogConfig;
 use habits_store::ServerStore;
 
 const USAGE: &str =
     "usage: habits-server [serve | healthcheck [ADDR] | rotate-server-id | --version | --help]
 
 Configuration is read from the environment (HABITS_DB, HABITS_LISTEN,
-HABITS_OIDC_ISSUER, HABITS_OIDC_AUDIENCE, ...); see docs/server.md.
+HABITS_OIDC_ISSUER, HABITS_OIDC_AUDIENCE, ...); see docs/server.md. Logs go
+to stderr (RUST_LOG, HABITS_LOG_FORMAT=text|json, HABITS_LOG_COLOR=auto|always|never).
 
 rotate-server-id gives the database at HABITS_DB a new identity, so every
 device re-sends its whole state on its next sync. Run it (with the server
@@ -47,12 +50,13 @@ fn main() -> ExitCode {
 }
 
 fn serve() -> ExitCode {
-    tracing_subscriber::fmt()
-        .with_env_filter(
-            tracing_subscriber::EnvFilter::try_from_default_env()
-                .unwrap_or_else(|_| tracing_subscriber::EnvFilter::new("info")),
-        )
-        .init();
+    match LogConfig::from_env(std::io::stderr().is_terminal()) {
+        Ok(log) => log.init(),
+        Err(e) => {
+            eprintln!("habits-server: configuration error: {e}");
+            return ExitCode::from(2);
+        }
+    }
     let config = match Config::from_env() {
         Ok(c) => c,
         Err(e) => {

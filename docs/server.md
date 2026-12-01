@@ -47,7 +47,9 @@ Everything comes from the environment. Empty values count as unset. A bad value 
 | `HABITS_JWT_LEEWAY_SECS` | `60` | Clock skew tolerated on `exp`/`nbf`. |
 | `HABITS_JWKS_REFRESH_COOLDOWN_SECS` | `30` | Minimum time between JWKS fetch attempts caused by an unknown `kid` (or by a failed fetch). |
 | `HABITS_JWKS_TTL_SECS` | `3600` | Cached keys are refetched (lazily, on the next request) after this long. |
-| `RUST_LOG` | `info` | tracing filter, e.g. `habits_server=debug`. |
+| `RUST_LOG` | `info` | tracing filter, e.g. `habits_server=debug`. Logs go to **stderr**. |
+| `HABITS_LOG_FORMAT` | `text` | `json`: one object per line, event fields flattened next to `timestamp`, `level`, `target` and `message` (for Loki and similar). |
+| `HABITS_LOG_COLOR` | `auto` | ANSI colour in text logs. `auto` colours only when stderr is a terminal and `NO_COLOR` is unset or empty, so `docker logs`, CI and `2>file` get plain text. `always` and `never` override that, including `NO_COLOR`. JSON is never coloured. |
 
 ## HTTP API
 
