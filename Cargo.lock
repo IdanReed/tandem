@@ -1321,6 +1321,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "habits-testkit"
+version = "0.1.0"
+dependencies = [
+ "habits-dev-oidc",
+ "habits-domain",
+ "habits-server",
+ "habits-store",
+ "habits-sync",
+ "reqwest",
+ "serde_json",
+ "tempfile",
+ "thiserror",
+ "tokio",
+]
+
+[[package]]
 name = "hashbrown"
 version = "0.17.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
