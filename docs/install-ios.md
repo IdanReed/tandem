@@ -64,8 +64,9 @@ Apple's sign-in changes broke third-party sideloading tools several times in 202
 3. In SideStore, go to **My Apps → +** and pick `Habits.ipa`. When asked about app extensions, choose **Keep app extensions (register App ID for each extension)**. Habits then uses 2 App IDs: the app and its widget.
 4. Disconnect LocalDevVPN and turn **Tailscale** back on. Tailscale's On Demand setting may need re-enabling in the Tailscale app.
 5. **Check the install:**
-   - Habits opens and shows **Hello from Rust: 42**.
-   - Add the **Habits** widget to the home screen. It should show the same text. If it shows "No App Group data", App Groups aren't working under this signing setup; please report that back.
+   - Habits opens on the habit list, or the intro on first launch. Create a habit and tick today.
+   - Add a **Habits** widget to the home screen and pick the habit. It should show today's state. If it stays empty after you tick the habit in the app, App Groups aren't working under this signing setup; please report that back (see `docs/ios.md`).
+   - Sign in (Settings → Account). Sync needs Tailscale connected.
 
 ## 4. Every 7 days: refresh
 

@@ -15,7 +15,7 @@ The orchestrator keeps this file up to date. It's the resume point after compact
 | M2 review (security + sync) | agent | read-only | done | 4 findings: stale sync response leaks across accounts; the edit form clobbers remote edits; popup notes-dismiss re-asserts a stale value; worker panic hangs effects. Clean: JWT/JWKS, isolation, XSS, server txn |
 | F2 M2 review fixes (core/ffi) | agent | merged | done | RoundTag on all 6 sync continuations (+2 extra holes: late token refresh, sign-in during sign-out); edit form diffs vs baseline; SetEntryNotes; worker catch_unwind (Store → error state, Io keeps serving); 11 regression tests fail-before/pass-after |
 | H1 M4 hardening backlog (a–e) | agent | worktree | in progress | server-epoch re-upload, docs, ID tokens, dashboard clipping, plain logs |
-| M3 C3 iOS shell (Linux-verified parts; SwiftUI unbuilt until SDK) | agent | worktree | in progress | |
+| M3 C3 iOS shell (Linux-verified parts; SwiftUI unbuilt until SDK) | agent | merged | done | HabitsKit/HabitsCore/HabitsApp/HabitsWidget; 56 Swift tests on Linux incl. real core over FFI + dev-oidc/server sync; ios-codegen; SwiftUI is parse-checked only |
 | M3 C2 Android detail/charts/widgets | agent | worktree | in progress | :charts + :widgets modules; WidgetDataStore / WidgetActionSink contract |
 | M3 C1 Android infra + list/edit/settings/account | agent | worktree | in progress | detail screen/charts/widgets are C2 (:charts, :widgets modules) |
 | M2 B2 store/server/auth/testkit | agent | merged | done | 474 tests; PROPTEST_CASES=10000 67/67; 8 HTTP scenarios; image 21.8MB; fixed serde_json float round-trip bug in sync |
@@ -33,6 +33,14 @@ The orchestrator keeps this file up to date. It's the resume point after compact
 - Arm the deadman watchdog (the auto-mode classifier blocked the assistant from doing it).
 
 ## Log
+- 2026-12-01: C3 merged; T2 green. Core-gap backlog from C3, held until C1/C2 merge because renames change the generated Kotlin:
+  (1) `Event::Import` / `SettingKind::Switch` are Swift keywords (codegen sed-patches them; rename);
+  (2) a `codegen schema` mode;
+  (3) an event to set the auth issuer;
+  (4) SyncRequested dropped before load, and SyncVm can't express "loading";
+  (5) `NotificationEvent::EnterValue { text }`;
+  (6) list overflow/selection menu labels in the VM;
+  (7) docs/core.md: the staticlib build flags (`--cfg boltffi_binding_expansion`).
 - 2026-12-01 ~13:30: second usage-limit stop (C1, C2, C3, P1, H1). Resumed C1/C2/C3/P1 with worktrees intact, telling them to commit often. H1's worktree was gone (uncommitted work lost) → H1 respawned fresh. Lesson: agent briefs now say to commit after each item.
 - 2026-12-01: F2 merged; T1 671/671, T2 green → tag m2. (T3 deferred to the M3 merge: the shared emulator is in use by C1/C2.)
 - 2026-12-01: D1 merged. Orchestrator fixed the image (binary on PATH=/bin; the compose healthcheck names it). M4 backlog:

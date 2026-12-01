@@ -1,6 +1,6 @@
 # ADR 0003: Build and install the iOS app from Linux
 
-Status: proposed (2026-11-30, spike S3). Evidence: [docs/spikes/s3-ios.md](../spikes/s3-ios.md).
+Status: accepted (2026-11-30, spike S3; implemented by M3-C3, see [docs/ios.md](../ios.md)). Evidence: [docs/spikes/s3-ios.md](../spikes/s3-ios.md).
 
 ## Context
 
@@ -37,7 +37,7 @@ Status: proposed (2026-11-30, spike S3). Evidence: [docs/spikes/s3-ios.md](../sp
    - Swift 5 language mode for the UI targets until their first real compile.
    - A PNG icon via `iconPath`, with no asset catalogs.
    - Read-only widgets, with no App Intents.
-   - The App Group is requested as `group.com.idanreed.habits` and resolved at run time (`HabitsCore/AppGroup.swift`), because free-account signers rewrite it.
+   - The App Group is requested as `group.com.idanreed.habits` and resolved at run time (`HabitsKit`'s App Group resolver; see `docs/ios.md`), because free-account signers rewrite it.
 
 ## Fallbacks, in order
 
