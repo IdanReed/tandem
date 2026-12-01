@@ -1,0 +1,17 @@
+# xtool project config (schema: xtool 1.24.0 Sources/PackLib/PackSchema.swift).
+# `xtool dev build --ipa` merges the plists below over xtool's defaults and
+# writes xtool/Habits.ipa; `nix run .#ios-build` wraps it.
+version: 1
+bundleID: com.idanreed.habits
+# Library product in Package.swift that becomes the app executable.
+product: Habits
+infoPath: Support/Habits-Info.plist
+entitlementsPath: Support/Habits.entitlements
+# No asset catalogs in xtool: a single PNG, copied to the bundle root and named
+# by CFBundleIconFile.
+iconPath: Resources/AppIcon.png
+extensions:
+  - product: HabitsWidget
+    bundleID: com.idanreed.habits.widget
+    infoPath: Support/HabitsWidget-Info.plist
+    entitlementsPath: Support/HabitsWidget.entitlements
