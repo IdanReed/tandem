@@ -51,7 +51,8 @@ impl StateBuilder {
     /// Appends a habit (at the end of the manual order) and its entries.
     pub fn habit(&mut self, habit: &Habit, entries: &EntryList) -> &mut Self {
         let hlc = self.tick();
-        let key = key_between(self.last_key.as_deref(), None);
+        let key = key_between(self.last_key.as_deref(), None)
+            .expect("appending after the last key always has room");
         let mut changes = habit_changes(None, habit, hlc);
         changes.push(Change::Habit {
             habit: habit.uuid.clone(),
@@ -76,8 +77,18 @@ impl StateBuilder {
                 });
             }
         }
-        self.state.apply_all(&changes);
+        self.apply(&changes);
         self
+    }
+
+    /// Applies changes the way the server does: each must pass
+    /// `Change::validate`, so the fixtures are data a device could sync.
+    fn apply(&mut self, changes: &[Change]) {
+        for c in changes {
+            c.validate(self.wall_ms)
+                .unwrap_or_else(|e| panic!("invalid fixture change {c:?}: {e:?}"));
+        }
+        self.state.apply_all(changes);
     }
 
     pub fn fixture(&mut self, f: &FixtureHabit) -> &mut Self {
@@ -87,11 +98,11 @@ impl StateBuilder {
     /// Tombstones a habit.
     pub fn delete(&mut self, uuid: &str) -> &mut Self {
         let hlc = self.tick();
-        self.state.apply(&Change::Habit {
+        self.apply(&[Change::Habit {
             habit: uuid.to_owned(),
             field: HabitField::Deleted(true),
             hlc,
-        });
+        }]);
         self
     }
 
