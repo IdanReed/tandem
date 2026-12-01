@@ -1,11 +1,14 @@
 package com.idanreed.habits
 
+import com.idanreed.habits.shared.AppEvent
+import com.idanreed.habits.shared.AuthResult
 import com.idanreed.habits.shared.Effect
 import com.idanreed.habits.shared.Event
-import com.idanreed.habits.shared.RenderOperation
+import com.idanreed.habits.shared.ListEvent
 import com.idanreed.habits.shared.Request
 import com.idanreed.habits.shared.Requests
-import com.idanreed.habits.shared.ViewModel
+import com.idanreed.habits.shared.TimeOperation
+import com.idanreed.habits.shared.TimeResult
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -20,26 +23,29 @@ class WireFormatTest {
     private fun bytes(vararg b: Int) = ByteArray(b.size) { b[it].toByte() }
 
     @Test
-    fun eventsEncodeAsVariantIndex() {
-        assertArrayEquals(bytes(0, 0, 0, 0), Event.START.bincodeSerialize())
-        assertArrayEquals(bytes(1, 0, 0, 0), Event.INCREMENT.bincodeSerialize())
-        assertArrayEquals(bytes(2, 0, 0, 0), Event.DECREMENT.bincodeSerialize())
-        assertArrayEquals(bytes(3, 0, 0, 0), Event.RESET.bincodeSerialize())
+    fun eventsEncodeAsNestedVariantIndices() {
+        // Event::App = 0, AppEvent::Foreground = 1
+        assertArrayEquals(bytes(0, 0, 0, 0, 1, 0, 0, 0), Event.App(AppEvent.Foreground).bincodeSerialize())
+        // Event::List = 1, ListEvent::CreateHabit = 6
+        assertArrayEquals(bytes(1, 0, 0, 0, 6, 0, 0, 0), Event.List(ListEvent.CreateHabit).bincodeSerialize())
     }
 
     @Test
-    fun viewModelDecodes() {
-        // u64 length 2, then UTF-8 "-7"
-        val wire = bytes(2, 0, 0, 0, 0, 0, 0, 0, '-'.code, '7'.code)
-        assertEquals(ViewModel("-7"), ViewModel.bincodeDeserialize(wire))
-        assertArrayEquals(wire, ViewModel("-7").bincodeSerialize())
+    fun effectOutputsEncode() {
+        // TimeResult::Now = 0, epoch_ms i64, utc_offset_ms i32
+        assertArrayEquals(
+            bytes(0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0),
+            TimeResult.Now(1, 2).bincodeSerialize(),
+        )
+        // AuthResult::Session = 0, Option::None = 0
+        assertArrayEquals(bytes(0, 0, 0, 0, 0), AuthResult.Session(null).bincodeSerialize())
     }
 
     @Test
-    fun renderRequestBatchDecodes() {
-        // Vec len 1 (u64), id 7 (u32), Effect variant 0 = Render (unit payload)
-        val wire = bytes(1, 0, 0, 0, 0, 0, 0, 0, 7, 0, 0, 0, 0, 0, 0, 0)
+    fun timeRequestBatchDecodes() {
+        // Vec len 1 (u64), id 7 (u32), Effect variant 2 = Time, TimeOperation::Now = 0
+        val wire = bytes(1, 0, 0, 0, 0, 0, 0, 0, 7, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0)
         val requests = Requests.bincodeDeserialize(wire).value
-        assertEquals(listOf(Request(7u, Effect.Render(RenderOperation))), requests)
+        assertEquals(listOf(Request(7u, Effect.Time(TimeOperation.Now))), requests)
     }
 }

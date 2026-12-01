@@ -1,11 +1,10 @@
 package com.idanreed.habits
 
-import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasTestTag
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -16,8 +15,10 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * The S2 walking skeleton end to end: Compose → Kotlin bridge → BoltFFI/JNI →
- * Crux core → EffectRouter → Rust SQLite store, and back.
+ * End to end on a device: Compose → Kotlin bridge → BoltFFI/JNI → Crux core
+ * → EffectRouter → Rust `DeviceStore` (SQLite), and back. A habit created in
+ * the UI is still listed after a configuration change and after a relaunch,
+ * where a new Rust core can only have it from the database.
  */
 @RunWith(AndroidJUnit4::class)
 class PersistenceTest {
@@ -30,39 +31,49 @@ class PersistenceTest {
     }
 
     @Test
-    fun countSurvivesRecreationAndRelaunch() {
+    fun createdHabitSurvivesRecreationAndRelaunch() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-            awaitCount("0")
-            compose.onNodeWithTag("increment").performClick()
-            compose.onNodeWithTag("increment").performClick()
-            awaitCount("2")
+            // First run: the intro, then the empty list.
+            awaitTag("intro-done")
+            compose.onNodeWithTag("intro-done").performClick()
+            awaitTag("empty")
+
+            compose.onNodeWithTag("add").performClick()
+            awaitTag("type-yes-no")
+            compose.onNodeWithTag("type-yes-no").performClick()
+            awaitTag("name")
+            compose.onNodeWithTag("name").performTextInput("Meditate")
+            compose.onNodeWithTag("save").performClick()
+            awaitTag("habit:Meditate")
 
             // Configuration change: same Rust core, re-rendered.
             scenario.recreate()
-            awaitCount("2")
+            awaitTag("habit:Meditate")
         }
 
         // The activity finished, so its ViewModel was cleared and the Rust
         // core closed. A new launch builds a new core whose only source for
-        // the count is the SQLite file.
+        // the habit (and for "not the first run") is the SQLite file.
         ActivityScenario.launch(MainActivity::class.java).use {
-            awaitCount("2")
-            compose.onNodeWithTag("decrement").performClick()
-            awaitCount("1")
-            compose.onNodeWithTag("reset").performClick()
-            awaitCount("0")
+            awaitTag("habit:Meditate")
+            compose.onNodeWithTag("add").performClick()
+            awaitTag("type-yes-no")
+            compose.onNodeWithTag("type-yes-no").performClick()
+            awaitTag("name")
+            compose.onNodeWithTag("name").performTextInput("Read")
+            compose.onNodeWithTag("save").performClick()
+            awaitTag("habit:Read")
         }
 
-        ActivityScenario.launch(MainActivity::class.java).use { awaitCount("0") }
+        ActivityScenario.launch(MainActivity::class.java).use {
+            awaitTag("habit:Meditate")
+            awaitTag("habit:Read")
+        }
     }
 
-    private fun awaitCount(expected: String) {
+    private fun awaitTag(tag: String) {
         compose.waitUntil(timeoutMillis = 15_000) {
-            compose
-                .onAllNodes(hasTestTag("count") and hasText(expected))
-                .fetchSemanticsNodes()
-                .isNotEmpty()
+            compose.onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().isNotEmpty()
         }
-        compose.onNodeWithTag("count").assertTextEquals(expected)
     }
 }
