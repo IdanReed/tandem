@@ -9,6 +9,7 @@ import android.os.SystemClock
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
+import android.widget.StackView
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.idanreed.habits.shared.CheckmarkLabel
@@ -16,9 +17,11 @@ import com.idanreed.habits.shared.CheckmarkWidgetContent
 import com.idanreed.habits.shared.Event
 import com.idanreed.habits.shared.Glyph
 import com.idanreed.habits.shared.HabitWidgetViewModel
+import com.idanreed.habits.shared.StackWidgetViewModel
 import com.idanreed.habits.shared.ViewModel
 import com.idanreed.habits.shared.WidgetContent
 import com.idanreed.habits.shared.WidgetEvent
+import com.idanreed.habits.shared.WidgetKind
 import com.idanreed.habits.shared.WidgetTap
 import com.idanreed.habits.shared.WidgetViewModel
 import java.util.concurrent.CopyOnWriteArrayList
@@ -117,6 +120,32 @@ class WidgetPlacementTest {
             find(hostView) { it is android.widget.TextView && it.text.toString() == "Habit deleted / not found" }
         }
         assertEquals(WidgetViewModel.Error("Habit deleted / not found"), WidgetDataStore.get(context, widgetId))
+    }
+
+    @Test
+    fun a_stack_lists_one_card_per_habit() {
+        val provider = ComponentName(context, CheckmarkWidgetReceiver::class.java)
+        assertTrue(manager.bindAppWidgetIdIfAllowed(widgetId, provider))
+        lateinit var hostView: AppWidgetHostView
+        instrumentation.runOnMainSync {
+            hostView = host.createView(context, widgetId, manager.getAppWidgetInfo(widgetId))
+            hostView.measure(exactly(300), exactly(380))
+            hostView.layout(0, 0, 300, 380)
+        }
+        val cards = listOf(meditate, meditate.copy(uuid = "00000000000000000000000000000002", title = "Gym"))
+        WidgetDataStore.put(context, widgetId, WidgetViewModel.Stack(StackWidgetViewModel(WidgetKind.CHECKMARK, cards, "Checkmark Stack Widget")))
+
+        // The launcher-side StackView gets the cards through the in-memory collection adapter.
+        val stack = waitFor("the stack's adapter") { find(hostView) { it is StackView && it.adapter?.count == 2 } as StackView? }
+        var titles = emptyList<CharSequence?>()
+        instrumentation.runOnMainSync {
+            titles =
+                (0 until 2).map { i ->
+                    val card = stack.adapter.getView(i, null, stack)
+                    findIn(card) { it is ImageView && it.drawable != null }?.contentDescription
+                }
+        }
+        assertEquals(listOf<CharSequence?>("Meditate", "Gym"), titles)
     }
 
     private fun shell(command: String) {

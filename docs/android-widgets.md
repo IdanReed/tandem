@@ -104,6 +104,8 @@ What reaches the sink:
 
 The configure activity shows `viewModel.widgetConfig` once its `widgetId` matches. A tap picks one habit, as upstream; a long press starts a multi-selection with an OK button, which makes a stack.
 
+`Configure` pushes `RouteVm.WIDGETCONFIG` onto the core's one navigation stack, and `Picked` or `Back` pops it. That route belongs to `WidgetConfigureActivity`: if `MainActivity` is alive meanwhile, it should keep drawing the route below it (and not treat `WIDGETCONFIG` as a screen of its own).
+
 ### 3. `WidgetDataStore`
 
 ```kotlin

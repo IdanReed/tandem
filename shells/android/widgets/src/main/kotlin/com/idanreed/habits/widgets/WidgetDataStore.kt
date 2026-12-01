@@ -44,7 +44,10 @@ object WidgetDataStore {
     /** Stores what widget `widgetId` shows, then redraws it. */
     fun put(context: Context, widgetId: Int, view: WidgetViewModel) {
         val app = context.applicationContext
-        flowOf(app, widgetId).value = view
+        // No disk read: the put replaces whatever the file held.
+        flows.compute(widgetId) { _, flow ->
+            (flow ?: MutableStateFlow<WidgetViewModel?>(null)).also { it.value = view }
+        }
         val bytes = view.bincodeSerialize()
         scope.launch {
             write(app, widgetId, bytes)
