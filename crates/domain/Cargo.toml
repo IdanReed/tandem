@@ -16,5 +16,9 @@ serde = { version = "1", features = ["derive"] }
 # Integration tests under tests/ use the fixtures.
 habits-domain = { path = ".", features = ["testing"] }
 
+[[bench]]
+name = "recompute"
+harness = false
+
 [lints]
 workspace = true
