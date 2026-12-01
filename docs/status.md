@@ -13,7 +13,7 @@ The orchestrator keeps this file up to date. It's the resume point after compact
 | M2 contract | orchestrator | main | done | fa62cd2 habits-sync implemented (13 tests); store/dashboard signatures; ADR 0004 |
 | M2 B1 core app + ffi | agent | worktree | in progress | integrates B4 + B2 when they merge (orchestrator notifies) |
 | M2 B2 store/server/auth/testkit | agent | worktree | in progress | also property-tests habits-sync |
-| M2 B3 dashboard | agent | worktree | in progress | Playwright t2 step via nix/dashboard.nix |
+| M2 B3 dashboard | agent | merged | done | overview + detail pages, uPlot 1.6.32/htmx 2.0.11 vendored; 26 tests + insta; 12 Playwright shots reviewed by the orchestrator; T2 green on main |
 | M2 B4 core views (show/widgets/reminders) | agent | merged | done | 86 view tests; fixtures/viewmodels/{show,widget,notification}__*; docs/core-views.md; T1 360/360, T2 green |
 | M1 domain contract | orchestrator | main | done | f383fb8: time, models, EntryList container, recompute signature |
 | M1 A-algo (crates/domain) | agent | worktree | in progress | started early: does not depend on spikes |
@@ -24,6 +24,7 @@ The orchestrator keeps this file up to date. It's the resume point after compact
 - Arm the deadman watchdog (the auto-mode classifier blocked the assistant from doing it).
 
 ## Log
+- 2026-12-01: B3 merged (T2 green, incl. dashboard-shots). Polish list: the calendar card's leftmost column and the frequency chart's first axis label are clipped (dashboard, M4).
 - 2026-12-01 ~08:50: session limit hit (reset 03:10) and stopped B1–B4 mid-task. User asked to arm deadman: done (claude-deadman-e0fab671, hourly; cancel when goal done). B4 verified and merged by the orchestrator. B1, B2, B3 resumed via SendMessage with their worktrees intact. Killed two orphaned waiter shells (`until ! pgrep -f "nix flake check"` matches itself).
 - 2026-12-01: M1 review: 5 findings (import date OOM, key_between tie panic, unvalidated order keys, HLC counter overflow, O(n) max_hlc) all fixed in 7331a8a with regression tests; added Change::validate + plan_move. Tag m1. T1 275/275. B1/B2 notified of the API changes.
 - 2026-12-01: S4 merged. M0 gate met → tag m0. M1 gate (ported tests, T4 0/10k, CSV golden, .db round-trips) met; /code-review pass on domain+io+sync before tag m1. T1 264/264.
