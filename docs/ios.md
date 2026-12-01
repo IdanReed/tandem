@@ -35,7 +35,6 @@ shells/ios/
     HabitsTestSupport/   fakes of every handler protocol, a test executor, a FakeBridge
     HabitsKitTests/      fixtures, wire format, Core, handlers, palette, packaging
     HabitsCoreTests/     the real core over FFI: end to end, and sync through dev-oidc + habits-server
-  tools/schema/          dumps the facet registry (standalone Cargo workspace, see Core gaps)
   Support/               Info.plists and entitlements (App Group group.com.idanreed.habits)
   Resources/AppIcon.png  xtool iconPath (no asset catalogs)
 ```
@@ -48,7 +47,7 @@ Every target uses Swift 5 language mode: the generated code isn't Swift 6 clean 
 
 1. **Types:** the repo's codegen binary, `cargo run -p habits-ffi --features codegen --bin codegen -- swift Generated`, as for Kotlin. facet_generate 0.19.1 doesn't escape Swift keywords, so the binary refuses to generate when a case or field name would be one (rename it in the core). The generated `Package.swift` is dropped; `Serde` and `SharedTypes` are targets of ours.
 2. **Bindings:** `boltffi generate swift --overlay shells/ios/boltffi.apple.toml`, run in `crates/ffi` (its `boltffi.toml` keeps Apple disabled; the overlay enables it without touching the crate). It writes `HabitsFfiBoltFFI.swift` (`CoreFfi`, the `CruxShell` protocol) and `boltffi.h`, which moves next to the `CHabitsFFI` module map. `boltffi pack apple` needs macOS (S3).
-3. **Schema:** `shells/ios/tools/schema` registers exactly what the codegen binary registers and writes the facet registry as JSON. The generated Swift types only speak bincode; with field and variant names from the schema, `HabitsKit.Transcoder` turns the core's serde-JSON fixtures into bincode and back, so tests (and later, previews and Mac snapshot tests) read `fixtures/viewmodels/*.json` straight into the generated types.
+3. **Schema:** `cargo run -p habits-ffi --features codegen --bin codegen -- schema Generated/schema.json` writes the facet registry behind those types as JSON. The generated Swift types only speak bincode; with field and variant names from the schema, `HabitsKit.Transcoder` turns the core's serde-JSON fixtures into bincode and back, so tests (and later, previews and Mac snapshot tests) read `fixtures/viewmodels/*.json` straight into the generated types.
 
 **Building habits-ffi.** The Swift bindings call BoltFFI's newer export names (`boltffi_init_class_habits_ffi_core_ffi_new`); a plain `cargo build` of the crate exports the older ones (`boltffi_core_ffi_new`). The scripts therefore build it as `boltffi build` does: `cargo rustc -p habits-ffi --lib --crate-type staticlib … -- --cfg boltffi_binding_expansion` with the `BOLTFFI_BINDING_EXPANSION*` environment (`ffiStaticlib` in `nix/ios.nix`). Only the staticlib is built: the crate's cdylib would need Apple's linker for iOS.
 
@@ -113,7 +112,7 @@ Build with `nix run .#ios-build` (after the one-time `nix run .#ios-sdk-setup`),
 Found while building the shell; each is worked around here.
 
 1. ~~**Swift keywords as enum cases.**~~ Fixed (F3): the variants are `Event::ImportData` and `SettingKind::Toggle`, and the codegen binary rejects keyword names.
-2. **No schema output from the codegen binary.** The fixture tests need field and variant names; `shells/ios/tools/schema` is a standalone crate (own `Cargo.lock`) duplicating `codegen.rs`'s registration. Proposal: `codegen schema <file>` in `crates/ffi/src/bin/codegen.rs` (`serde_json` of `CodeGenerator::registry()`), then delete the tool. facet_generate 0.19.1's Swift JSON plugin references a `JsonSerializer` its runtime doesn't ship, so it isn't an option.
+2. ~~**No schema output from the codegen binary.**~~ Fixed (F3): `codegen schema <file>`; the standalone `tools/schema` crate is gone. (facet_generate 0.19.1's Swift JSON plugin references a `JsonSerializer` its runtime doesn't ship, so the schema is still how fixtures reach the generated types.)
 3. **BoltFFI symbol names.** `boltffi generate swift` binds to the expansion-build exports; documented above, but it means any non-BoltFFI build of the crate links no shell. Proposal: note it in `docs/core.md` ("build the staticlib with `boltffi build` or its cfg/env").
 4. **No auth issuer setting.** The core sends `prefs.auth_issuer()` (Authentik by default) and has no event to change it; the debug override lives in the shell. Proposal: a `SettingKey::AuthIssuer` text dialog in debug builds, or derive the issuer from the server URL.
 5. **`SyncRequested` before the core has loaded is dropped,** and `SyncVm` can't tell "signed out" from "account not loaded yet". `BackgroundSync` waits a short settle time. Proposal: queue `SyncRequested` like notification/widget events, and add a `Loading` sync state (or `account_loaded`).

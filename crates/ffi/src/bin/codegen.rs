@@ -3,6 +3,12 @@
 //!
 //!   cargo run -p habits-ffi --features codegen --bin codegen -- kotlin <out-dir>
 //!   cargo run -p habits-ffi --features codegen --bin codegen -- swift  <out-dir>
+//!   cargo run -p habits-ffi --features codegen --bin codegen -- schema <out.json>
+//!
+//! `schema` writes the facet registry behind those types as JSON,
+//! `[{"name": "<type>", "format": <facet_generate ContainerFormat>}, …]` sorted
+//! by name: the generated Swift types only speak bincode, and the iOS shell's
+//! fixture tests read field and variant names from it (docs/ios.md, "Codegen").
 //!
 //! It registers `habits_ffi::Effect` (what crosses the FFI), not
 //! `habits_core::Effect`, so Rust-handled effects such as `Store` get no
@@ -24,7 +30,7 @@ const SWIFT_MODULE: &str = "SharedTypes";
 fn main() -> ExitCode {
     let args: Vec<String> = env::args().skip(1).collect();
     let [language, out_dir] = args.as_slice() else {
-        eprintln!("usage: codegen <kotlin|swift> <out-dir>");
+        eprintln!("usage: codegen <kotlin|swift> <out-dir> | codegen schema <out.json>");
         return ExitCode::from(2);
     };
     match generate(language, PathBuf::from(out_dir)) {
@@ -59,8 +65,39 @@ fn generate(language: &str, out_dir: PathBuf) -> Result<(), Box<dyn Error>> {
             }
             types()?.swift(&Config::builder(SWIFT_MODULE, out_dir).build())?;
         }
+        "schema" => schema(&out_dir)?,
         other => return Err(format!("unsupported language {other:?}").into()),
     }
+    Ok(())
+}
+
+#[derive(serde::Serialize)]
+struct SchemaEntry<'a> {
+    name: &'a str,
+    format: &'a ContainerFormat,
+}
+
+/// The registry as JSON. Swift puts every type in one module, so type names
+/// must be unique across namespaces.
+fn schema(out: &std::path::Path) -> Result<(), Box<dyn Error>> {
+    let registry = types()?.registry();
+    let mut names = std::collections::BTreeSet::new();
+    for qualified in registry.keys() {
+        if !names.insert(qualified.name.as_str()) {
+            return Err(format!("type name {} appears in two namespaces", qualified.name).into());
+        }
+    }
+    let mut entries: Vec<SchemaEntry<'_>> = registry
+        .iter()
+        .map(|(qualified, format)| SchemaEntry {
+            name: qualified.name.as_str(),
+            format,
+        })
+        .collect();
+    entries.sort_by_key(|e| e.name);
+    let file = std::io::BufWriter::new(std::fs::File::create(out)?);
+    serde_json::to_writer_pretty(file, &entries)?;
+    eprintln!("wrote {} types to {}", entries.len(), out.display());
     Ok(())
 }
 

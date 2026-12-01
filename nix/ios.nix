@@ -220,8 +220,8 @@ let
   #   Generated/HabitsFFI/     BoltFFI bindings (`boltffi generate swift`; `pack
   #                            apple` needs macOS, S3), header moved next to the
   #                            CHabitsFFI module map
-  #   Generated/schema.json    the facet registry behind those types
-  #                            (shells/ios/tools/schema), read by the fixture tests
+  #   Generated/schema.json    the facet registry behind those types (the
+  #                            codegen binary's `schema`), read by the fixture tests
   codegen = mkApp "ios-codegen" [ toolchain boltffi pkgs.stdenv.cc ] ''
     ${helpers}
     root=$(repo_root)
@@ -245,8 +245,8 @@ let
     mv "$gen/HabitsFFI/boltffi.h" "$shell/Sources/CHabitsFFI/boltffi.h"
 
     echo "::: type schema"
-    cargo run --quiet --manifest-path "$shell/tools/schema/Cargo.toml" \
-      --target-dir "$cache/target" -- "$gen/schema.json"
+    cargo run --locked --quiet --manifest-path "$root/Cargo.toml" \
+      -p habits-ffi --features codegen --bin codegen -- schema "$gen/schema.json"
   '';
 
   # habits-ffi as BoltFFI's own `build` compiles it: with the

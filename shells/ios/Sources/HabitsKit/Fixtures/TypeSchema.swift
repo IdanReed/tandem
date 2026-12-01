@@ -2,7 +2,7 @@ import Foundation
 
 /// The facet registry behind the generated Swift types
 /// (`Generated/schema.json`, written by `nix run .#ios-codegen` from
-/// `shells/ios/tools/schema`). It knows field and variant *names*, which
+/// `codegen schema`). It knows field and variant *names*, which
 /// the generated bincode code doesn't, so serde-JSON can be transcoded to
 /// bincode and read with the generated decoders.
 public struct TypeSchema {

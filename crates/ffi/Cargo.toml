@@ -11,8 +11,10 @@ license.workspace = true
 crate-type = ["cdylib", "staticlib", "lib"]
 
 [[bin]]
-# Foreign type generation (Kotlin/Swift) for the shell-visible types.
+# Foreign type generation (Kotlin/Swift) for the shell-visible types, and
+# their facet registry as JSON.
 #   cargo run -p habits-ffi --features codegen --bin codegen -- kotlin <out-dir>
+#   cargo run -p habits-ffi --features codegen --bin codegen -- schema <out.json>
 name = "codegen"
 required-features = ["codegen"]
 
@@ -24,7 +26,7 @@ facet_typegen = [
   "crux_http/facet_typegen",
   "habits-core/facet_typegen",
 ]
-codegen = ["facet_typegen", "dep:facet_generate"]
+codegen = ["facet_typegen", "dep:facet_generate", "dep:serde_json"]
 
 [dependencies]
 habits-core = { path = "../core" }
@@ -42,6 +44,8 @@ facet = "=0.46.5"
 # can't move it (crux_core 0.20.0 asks for ^0.19).
 facet_generate = { version = "=0.19.1", optional = true }
 serde = { version = "1.0", features = ["derive"] }
+# codegen's `schema` mode (the facet registry as JSON, for the iOS fixture tests).
+serde_json = { version = "1.0", optional = true }
 
 [dev-dependencies]
 crux_core = { version = "=0.20.0", features = ["testing"] }

@@ -11,4 +11,3 @@
 /.build/
 /.bsp/
 /.sourcekit-lsp/
-/tools/schema/target/

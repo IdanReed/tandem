@@ -1290,6 +1290,7 @@ dependencies = [
  "habits-testkit",
  "reqwest",
  "serde",
+ "serde_json",
  "tempfile",
  "tokio",
 ]
