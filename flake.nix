@@ -57,6 +57,7 @@
         ./nix/oracle.nix
         ./nix/server.nix
         ./nix/dashboard.nix
+        ./nix/parity.nix
       ];
       merge = attr: lib.foldl' (acc: m: acc // (m.${attr} or { })) { } modules;
       verify = import ./nix/verify.nix (ctx // { inherit modules; });
