@@ -90,7 +90,7 @@ Emulator instances run `-read-only`, so several tracks can share the AVD on diff
 - **JVM** (`app/src/test`, part of T2):
   - `FixtureDecodeTest` decodes every `fixtures/viewmodels/*.json` into the generated Kotlin type its prefix names. `FixtureJson` is a reflective decoder for serde's conventions: snake_case, externally tagged enums, newtype variants. It fails on unknown fields and round-trips bincode.
   - `FixtureScreenshotTest` renders every `{app,list,edit,settings,dialog,intro,about}__` fixture, plus dark and pure-black variants, at 1080×1920/420 dpi (upstream's screenshot size). `TallFixtureScreenshotTest` renders Settings with each `sync__` state on a tall screen.
-  - Dialogs render inline (`LocalInlineDialogs`) so a single capture holds them. Goldens live in `app/src/test/screenshots/` and change only with a viewed diff: `android-screenshots record`, then look at every changed image.
+  - Dialogs render inline (`LocalInlineDialogs`) so a single capture holds them. Goldens live in `app/src/test/screenshots/` and change only with a viewed diff: `android-screenshots record`, then look at every changed image. (Roborazzi copies its cache, `build/intermediates/roborazzi`, back into the golden dir when the test task is up to date, so `record` clears that cache first; after removing a case by hand, clear it too.)
   - `WireFormatTest` covers the Kotlin side of the bincode wire fixtures.
 - **Instrumented** (`app/src/androidTest`, T3, real Rust core on the emulator):
   - `PersistenceTest`: data survives recreation and a new core.

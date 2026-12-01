@@ -365,7 +365,13 @@ let
     ${gradleRun}
     case "''${1:-verify}" in
       verify) gradle_run verifyRoborazziDebug ;;
-      record) gradle_run recordRoborazziDebug ;;
+      record)
+        # Roborazzi copies build/intermediates/roborazzi back into the golden
+        # dir whenever the test task is up to date, so images of removed
+        # cases would come back: start from an empty cache.
+        rm -rf "$repo/shells/android/app/build/intermediates/roborazzi"
+        gradle_run recordRoborazziDebug --rerun-tasks
+        ;;
       compare)
         gradle_run compareRoborazziDebug
         echo "::: diffs: $repo/shells/android/app/build/outputs/roborazzi/"
