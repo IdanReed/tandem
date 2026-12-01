@@ -93,11 +93,12 @@ class WidgetPlacementTest {
         assertNotNull("a clickable view around the bitmap", clickable)
         instrumentation.runOnMainSync { clickable!!.performClick() }
 
-        waitFor("the toggle at the sink") { events.firstOrNull() }
-        assertEquals(
-            listOf<Event>(Event.Widget(WidgetEvent.ToggleRepetition(meditate.uuid, meditate.day))),
-            events.toList(),
-        )
+        val toggle = Event.Widget(WidgetEvent.ToggleRepetition(meditate.uuid, meditate.day))
+        val refresh = Event.Widget(WidgetEvent.Refresh)
+        waitFor("the toggle at the sink") { events.firstOrNull { it == toggle } }
+        // Binding ran the provider's onUpdate, which asks the core for fresh data.
+        waitFor("the refresh at the sink") { events.firstOrNull { it == refresh } }
+        assertEquals(listOf<Event>(toggle), events.filter { it != refresh })
     }
 
     @Test
