@@ -42,6 +42,8 @@ android {
 
 dependencies {
     implementation(project(":shared"))
+    implementation(project(":charts"))
+    implementation(project(":widgets"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)

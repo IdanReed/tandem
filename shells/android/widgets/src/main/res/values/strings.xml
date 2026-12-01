@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The launcher's widget names (upstream's receiver labels). -->
+    <string name="widgets_checkmark">Checkmark</string>
+    <string name="widgets_history">History</string>
+    <string name="widgets_score">Score</string>
+    <string name="widgets_streaks">Streaks</string>
+    <string name="widgets_frequency">Frequency</string>
+    <string name="widgets_target">Target</string>
+</resources>
