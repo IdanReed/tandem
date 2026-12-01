@@ -32,7 +32,16 @@
 		<string>com.idanreed.habits.sync</string>
 	</array>
 	<!-- Local notifications need no usage-description key; permission is asked at
-	     runtime through UNUserNotificationCenter. -->
+	     runtime through UNUserNotificationCenter, when the first reminder is
+	     scheduled. -->
+	<!-- Plain HTTP only to local addresses (dev-oidc and a dev server on the
+	     LAN, docs/dev-oidc.md); the production issuer and server are https.
+	     The app accepts an http issuer only in debug builds (AppModel.authConfig). -->
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 </dict>
