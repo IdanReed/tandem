@@ -382,6 +382,15 @@ pub enum DialogVm {
         confirm_label: String,
         cancel_label: String,
     },
+    /// Debug builds: the OIDC issuer and client id used to sign in. Answer
+    /// with `AuthServerSaved`.
+    AuthServer {
+        title: String,
+        issuer: TextFieldVm,
+        client_id: TextFieldVm,
+        confirm_label: String,
+        cancel_label: String,
+    },
     /// `ConfirmDeleteDialog` and other yes/no questions.
     Confirm {
         title: String,

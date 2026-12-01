@@ -225,6 +225,99 @@ fn server_url() {
     );
 }
 
+fn item(shell: &Shell, key: SettingKey) -> Option<crate::view_model::SettingItemVm> {
+    shell
+        .view()
+        .settings
+        .unwrap()
+        .sections
+        .into_iter()
+        .flat_map(|s| s.items)
+        .find(|i| i.key == key)
+}
+
+#[test]
+fn the_sign_in_server_is_a_debug_build_setting() {
+    // Release builds: no row, and the key does nothing.
+    let mut shell = settings_shell();
+    assert!(item(&shell, SettingKey::AuthServer).is_none());
+    tap(&mut shell, SettingKey::AuthServer);
+    assert!(shell.view().dialog.is_none());
+
+    let mut shell = Shell::new().not_first_run();
+    shell.platform.debug_build = true;
+    let mut shell = shell.start();
+    shell.send(Event::List(ListEvent::OpenSettings));
+    let row = item(&shell, SettingKey::AuthServer).expect("the sign-in server row");
+    assert_eq!(row.title, "Sign-in server");
+    assert_eq!(
+        row.kind,
+        SettingKind::Choice {
+            value: crate::prefs::DEFAULT_AUTH_ISSUER.to_owned()
+        }
+    );
+    assert!(row.enabled);
+    tap(&mut shell, SettingKey::AuthServer);
+    match shell.view().dialog {
+        Some(DialogVm::AuthServer {
+            issuer, client_id, ..
+        }) => {
+            assert_eq!(issuer.text, crate::prefs::DEFAULT_AUTH_ISSUER);
+            assert_eq!(client_id.text, "habits");
+        }
+        other => panic!("expected the sign-in server dialog, got {other:?}"),
+    }
+    shell.send(Event::Dialog(DialogEvent::AuthServerSaved {
+        issuer: " http://127.0.0.1:10411/application/o/habits/ ".to_owned(),
+        client_id: "habits-dev".to_owned(),
+    }));
+    assert!(shell.view().dialog.is_none());
+    assert_eq!(
+        shell.store.prefs.get(keys::AUTH_ISSUER).unwrap(),
+        "http://127.0.0.1:10411/application/o/habits/"
+    );
+    // Signing in uses it.
+    tap(&mut shell, SettingKey::SignIn);
+    assert!(shell.auth_log.iter().any(|op| matches!(
+        op,
+        crate::effects::AuthOperation::SignIn { issuer, client_id, .. }
+            if issuer == "http://127.0.0.1:10411/application/o/habits/" && client_id == "habits-dev"
+    )));
+    // A blank field restores the default.
+    tap(&mut shell, SettingKey::AuthServer);
+    shell.send(Event::Dialog(DialogEvent::AuthServerSaved {
+        issuer: String::new(),
+        client_id: " ".to_owned(),
+    }));
+    assert_eq!(
+        shell.store.prefs.get(keys::AUTH_ISSUER).unwrap(),
+        crate::prefs::DEFAULT_AUTH_ISSUER
+    );
+    assert_eq!(
+        shell.store.prefs.get(keys::AUTH_CLIENT_ID).unwrap(),
+        "habits"
+    );
+}
+
+#[test]
+fn the_sign_in_server_is_fixed_while_signed_in() {
+    let mut shell = Shell::new().not_first_run();
+    shell.platform.debug_build = true;
+    shell.stored_session = Some(crate::effects::AuthSession {
+        access_token: "a".to_owned(),
+        refresh_token: "r".to_owned(),
+        expires_at_ms: i64::MAX / 2,
+        token_endpoint: "https://auth.example/token".to_owned(),
+        username: "idan".to_owned(),
+        email: "idan@example.com".to_owned(),
+    });
+    let mut shell = shell.start();
+    shell.send(Event::List(ListEvent::OpenSettings));
+    assert!(!item(&shell, SettingKey::AuthServer).unwrap().enabled);
+    tap(&mut shell, SettingKey::AuthServer);
+    assert!(shell.view().dialog.is_none());
+}
+
 #[test]
 fn back_leaves_settings() {
     let mut shell = settings_shell();

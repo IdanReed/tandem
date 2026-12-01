@@ -22,8 +22,9 @@ import org.junit.runner.RunWith
  * ports with `adb reverse`, passes `devOidcIssuer` and `syncServer`, and
  * afterwards checks the server holds the habit.
  *
- * The browser leg runs in [com.idanreed.habits.e2e.TestBrowserActivity] (the
- * test APK's browser, picked through the debug build's browser override):
+ * The issuer is dev-oidc's, set through the debug build's "Sign-in server"
+ * setting. The browser leg runs in [com.idanreed.habits.e2e.TestBrowserActivity]
+ * (the test APK's browser, picked through the debug build's test browser):
  * dev-oidc answers the authorize request for `login_hint=alice` with an
  * immediate redirect, which the test browser hands to AppAuth's redirect
  * receiver, as a browser would.
@@ -41,9 +42,8 @@ class SignInSyncTest {
     fun launch() {
         assumeTrue("needs devOidcIssuer and syncServer (nix run .#android-test-e2e)", issuer != null && server != null)
         resetApp()
-        app.effects.auth.debugOverride =
-            AuthEffects.DebugOverride(
-                issuer = issuer,
+        app.effects.auth.testBrowser =
+            AuthEffects.TestBrowser(
                 loginHint = "alice",
                 browserPackage = InstrumentationRegistry.getInstrumentation().context.packageName,
             )
@@ -54,7 +54,7 @@ class SignInSyncTest {
     @After
     fun close() {
         scenario?.close()
-        if (issuer != null) app.effects.auth.debugOverride = null
+        if (issuer != null) app.effects.auth.testBrowser = null
     }
 
     @Test
@@ -66,6 +66,13 @@ class SignInSyncTest {
         compose.type("text-input", server!!)
         compose.tap("dialog-confirm")
         compose.awaitCondition { vm.settings!!.sections.flatMap { it.items }.any { it.summary == server } }
+        // The sign-in server: dev-oidc (a debug build's setting).
+        compose.tapSetting("AUTHSERVER")
+        compose.type("auth-issuer", issuer!!)
+        compose.tap("dialog-confirm")
+        compose.awaitCondition {
+            vm.settings!!.sections.flatMap { it.items }.any { it.key.name == "AUTHSERVER" && it.summary == issuer }
+        }
 
         compose.tapSetting("SIGNIN")
         compose.awaitTag("setting:SIGNOUT", timeout = 30_000)

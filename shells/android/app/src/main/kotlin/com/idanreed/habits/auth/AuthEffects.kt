@@ -33,17 +33,18 @@ class AuthEffects(
     private val store: SessionStore = SessionStore(context),
 ) {
     /**
-     * Debug builds only: e2e tests point sign-in at dev-oidc (PLAN §4, "a
-     * debug-build issuer override"), pick the user with a `login_hint`, and
-     * may name the browser package to use (a test browser instead of a
-     * first-run Chrome).
+     * Debug builds only: e2e tests pick the dev-oidc user with a `login_hint`
+     * and may name the browser package to use (a test browser instead of a
+     * first-run Chrome). The issuer and client id are the core's: a debug
+     * build's Settings has the sign-in server (PLAN §4's debug issuer
+     * override, docs/core.md).
      */
-    data class DebugOverride(val issuer: String?, val loginHint: String?, val browserPackage: String? = null)
+    data class TestBrowser(val loginHint: String?, val browserPackage: String? = null)
 
     @Volatile
-    var debugOverride: DebugOverride? = null
+    var testBrowser: TestBrowser? = null
         set(value) {
-            check(BuildConfig.DEBUG) { "the issuer override is debug-only" }
+            check(BuildConfig.DEBUG) { "the test browser is debug-only" }
             field = value
         }
 
@@ -78,8 +79,7 @@ class AuthEffects(
         // A newer sign-in supersedes one whose browser never came back.
         pending?.resolve?.invoke(AuthResult.Cancelled.bincodeSerialize())
         pending = null
-        val override = if (BuildConfig.DEBUG) debugOverride else null
-        val issuer = override?.issuer ?: op.issuer
+        val override = if (BuildConfig.DEBUG) testBrowser else null
         service =
             override?.browserPackage?.let { pkg ->
                 AuthorizationService(
@@ -92,7 +92,7 @@ class AuthEffects(
                 )
             } ?: defaultService
         AuthorizationServiceConfiguration.fetchFromIssuer(
-            Uri.parse(issuer),
+            Uri.parse(op.issuer),
             { config, ex ->
                 if (config == null) {
                     resolve(failed("discovery failed: ${ex?.errorDescription ?: ex?.message}"))

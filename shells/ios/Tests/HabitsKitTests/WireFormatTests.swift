@@ -36,9 +36,9 @@ final class WireFormatTests: XCTestCase {
         let transcoder = try Repo.transcoder()
         let platform = PlatformInfo(
             kind: .ios, filesDir: "/files", cacheDir: "/cache", systemDark: true, is24Hour: false,
-            localeFirstWeekday: 1, appVersion: "0.1.0")
+            localeFirstWeekday: 1, appVersion: "0.1.0", debugBuild: true)
         let events: [(Event, String)] = [
-            (.app(.start(platform: platform)), #"{"App":{"Start":{"platform":{"kind":"Ios","files_dir":"/files","cache_dir":"/cache","system_dark":true,"is_24_hour":false,"locale_first_weekday":1,"app_version":"0.1.0"}}}}"#),
+            (.app(.start(platform: platform)), #"{"App":{"Start":{"platform":{"kind":"Ios","files_dir":"/files","cache_dir":"/cache","system_dark":true,"is_24_hour":false,"locale_first_weekday":1,"app_version":"0.1.0","debug_build":true}}}}"#),
             (.app(.foreground), #"{"App":"Foreground"}"#),
             (.app(.systemThemeChanged(dark: false)), #"{"App":{"SystemThemeChanged":{"dark":false}}}"#),
             (.app(.back), #"{"App":"Back"}"#),
@@ -62,6 +62,7 @@ final class WireFormatTests: XCTestCase {
             (.dialog(.timeSet(hour: 8, minute: 30)), #"{"Dialog":{"TimeSet":{"hour":8,"minute":30}}}"#),
             (.dialog(.weekdaysPicked(days: [true, false, true, false, true, false, true])), #"{"Dialog":{"WeekdaysPicked":{"days":[true,false,true,false,true,false,true]}}}"#),
             (.dialog(.snoozePicked(minutes: -1)), #"{"Dialog":{"SnoozePicked":{"minutes":-1}}}"#),
+            (.dialog(.authServerSaved(issuer: "http://i/", clientId: "c")), #"{"Dialog":{"AuthServerSaved":{"issuer":"http://i/","client_id":"c"}}}"#),
             (.edit(.save(name: "Run", question: "q", notes: "n", category: "c", unit: "km", target: "5")),
              #"{"Edit":{"Save":{"name":"Run","question":"q","notes":"n","category":"c","unit":"km","target":"5"}}}"#),
             (.edit(.pickReminderDays), #"{"Edit":"PickReminderDays"}"#),

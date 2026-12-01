@@ -15,7 +15,9 @@ use crate::prefs;
 use crate::screens::list::HELP_URL;
 use crate::strings;
 use crate::sync;
-use crate::view_model::{DialogVm, SettingItemVm, SettingKind, SettingsSectionVm, SettingsVm};
+use crate::view_model::{
+    DialogVm, SettingItemVm, SettingKind, SettingsSectionVm, SettingsVm, TextFieldVm,
+};
 use crate::{is_android, widgets};
 
 /// `SettingsFragment.updateWeekdayPreference`: entry values, Saturday first.
@@ -75,6 +77,11 @@ pub fn update(event: SettingsEvent, model: &mut Model) -> Cmd {
             });
         }
         SettingKey::ServerUrl => model.dialog = Some(Dialog::ServerUrl),
+        SettingKey::AuthServer => {
+            if auth_server_editable(model) {
+                model.dialog = Some(Dialog::AuthServer);
+            }
+        }
         SettingKey::SignIn => return sync::sign_in(model),
         SettingKey::SignOut => {
             if model.account.session.is_some() {
@@ -113,6 +120,62 @@ pub fn option_picked(setting: SettingKey, index: u32, model: &mut Model) -> Cmd 
             Command::done()
         }
         _ => Command::done(),
+    }
+}
+
+/// The sign-in server can change only in a debug build, and only while
+/// signed out: a session's token refresh uses the client id it signed in
+/// with, and sign-in must not race a change.
+fn auth_server_editable(model: &Model) -> bool {
+    model.is_debug_build()
+        && model.account.session.is_none()
+        && !model.account.signing_in
+        && !model.account.signing_out
+}
+
+/// `DialogEvent::AuthServerSaved`: trimmed; a blank field restores the
+/// default.
+pub fn auth_server_set(issuer: &str, client_id: &str, model: &mut Model) -> Cmd {
+    if !auth_server_editable(model) {
+        return Command::done();
+    }
+    let issuer = habits_domain::jvm::trim(issuer);
+    let client_id = habits_domain::jvm::trim(client_id);
+    model.prefs.set_auth_issuer(if issuer.is_empty() {
+        prefs::DEFAULT_AUTH_ISSUER
+    } else {
+        issuer
+    });
+    model.prefs.set_auth_client_id(if client_id.is_empty() {
+        prefs::DEFAULT_AUTH_CLIENT_ID
+    } else {
+        client_id
+    });
+    Command::done()
+}
+
+/// The sign-in server dialog, prefilled.
+pub fn auth_server_dialog(model: &Model) -> DialogVm {
+    let field = |label: &str, text: String, hint: &str| TextFieldVm {
+        label: label.to_owned(),
+        text,
+        hint: hint.to_owned(),
+        error: None,
+    };
+    DialogVm::AuthServer {
+        title: strings::AUTH_SERVER.to_owned(),
+        issuer: field(
+            strings::AUTH_ISSUER,
+            model.prefs.auth_issuer(),
+            prefs::DEFAULT_AUTH_ISSUER,
+        ),
+        client_id: field(
+            strings::AUTH_CLIENT_ID,
+            model.prefs.auth_client_id(),
+            prefs::DEFAULT_AUTH_CLIENT_ID,
+        ),
+        confirm_label: strings::SAVE.to_owned(),
+        cancel_label: strings::CANCEL.to_owned(),
     }
 }
 
@@ -318,6 +381,17 @@ pub fn view(model: &Model) -> SettingsVm {
         prefs.sync_server_url(),
         prefs.sync_server_url(),
     )];
+    if model.is_debug_build() {
+        account.push(SettingItemVm {
+            enabled: auth_server_editable(model),
+            ..choice(
+                SettingKey::AuthServer,
+                strings::AUTH_SERVER,
+                prefs.auth_issuer(),
+                prefs.auth_issuer(),
+            )
+        });
+    }
     match &model.account.session {
         Some(session) => {
             account.push(action(

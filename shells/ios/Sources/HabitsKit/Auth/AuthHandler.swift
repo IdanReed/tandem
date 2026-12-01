@@ -56,11 +56,9 @@ public protocol WebAuthenticator {
         completion: @escaping (Result<URL, WebAuthenticationError>) -> Void)
 }
 
+/// How the handler signs in. The issuer and client id are the core's (a
+/// debug build's Settings can point them at dev-oidc).
 public struct AuthConfig {
-    /// Replaces the core's issuer (the core has no setting for it yet; see
-    /// docs/ios.md "Core gaps"). Debug builds read `HABITS_OIDC_ISSUER` from
-    /// the environment or the Info.plist.
-    public var issuerOverride: String?
     /// Accept an `http://` issuer (dev-oidc). Debug builds only.
     public var allowInsecureIssuer: Bool
     /// Sent as `login_hint` (dev-oidc picks that user without a page).
@@ -68,11 +66,7 @@ public struct AuthConfig {
     /// `prefersEphemeralWebBrowserSession`.
     public var ephemeralBrowserSession: Bool
 
-    public init(
-        issuerOverride: String? = nil, allowInsecureIssuer: Bool = false, loginHint: String? = nil,
-        ephemeralBrowserSession: Bool = false
-    ) {
-        self.issuerOverride = issuerOverride
+    public init(allowInsecureIssuer: Bool = false, loginHint: String? = nil, ephemeralBrowserSession: Bool = false) {
         self.allowInsecureIssuer = allowInsecureIssuer
         self.loginHint = loginHint
         self.ephemeralBrowserSession = ephemeralBrowserSession
@@ -224,7 +218,7 @@ public final class AuthHandler {
             waiters.forEach { $0(result) }
         }
 
-        let issuer = config.issuerOverride ?? coreIssuer
+        let issuer = coreIssuer
         guard let discoveryURL = OIDCDiscovery.url(issuer: issuer), allowed(discoveryURL) else {
             return finish(.failed(message: "The sign-in server must use https: \(issuer)"))
         }

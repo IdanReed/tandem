@@ -180,18 +180,21 @@ final class AuthHandlerTests: XCTestCase {
     func testPlainHTTPIssuerOnlyWhenAllowed() {
         let browser = ScriptedBrowser(answer: ScriptedBrowser.redirect())
         let devIssuer = "http://127.0.0.1:10311/application/o/habits/"
+        // The core's issuer, as a debug build's Settings would set it.
+        let devSignIn = AuthOperation.signIn(
+            issuer: devIssuer, clientId: "habits", redirectUri: "com.idanreed.habits:/oauth2redirect",
+            scopes: ["openid", "profile", "email", "offline_access"])
         let transport = FakeTransport { request in .failure(URLError(.cannotConnectToHost)) }
         let strict = AuthHandler(
-            store: InMemorySecureStore(), browser: browser, transport: transport, clock: clock,
-            config: AuthConfig(issuerOverride: devIssuer))
-        guard case .failed(let message) = run(strict, signIn) else { return XCTFail("http refused") }
+            store: InMemorySecureStore(), browser: browser, transport: transport, clock: clock, config: AuthConfig())
+        guard case .failed(let message) = run(strict, devSignIn) else { return XCTFail("http refused") }
         XCTAssertTrue(message.contains("https"), message)
         XCTAssertTrue(transport.requests.isEmpty, "nothing sent to an http issuer")
 
         let debug = AuthHandler(
             store: InMemorySecureStore(), browser: browser, transport: transport, clock: clock,
-            config: AuthConfig(issuerOverride: devIssuer, allowInsecureIssuer: true))
-        _ = run(debug, signIn)
+            config: AuthConfig(allowInsecureIssuer: true))
+        _ = run(debug, devSignIn)
         XCTAssertEqual(transport.requests.first?.url?.absoluteString, devIssuer + ".well-known/openid-configuration")
     }
 

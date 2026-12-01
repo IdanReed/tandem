@@ -236,6 +236,9 @@ pub fn format_d(template: &str, args: &[i32]) -> String {
 
 pub const ACCOUNT: &str = "Account";
 pub const SYNC_SERVER: &str = "Sync server";
+pub const AUTH_SERVER: &str = "Sign-in server";
+pub const AUTH_ISSUER: &str = "Issuer URL";
+pub const AUTH_CLIENT_ID: &str = "Client ID";
 pub const SIGN_IN: &str = "Sign in";
 pub const SIGN_IN_SUMMARY: &str = "Sign in to sync your habits with the server.";
 pub const SIGN_OUT: &str = "Sign out";

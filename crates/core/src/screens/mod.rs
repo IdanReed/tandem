@@ -210,6 +210,7 @@ fn dialog_view(dialog: &Dialog, model: &Model) -> DialogVm {
             confirm_label: strings::SAVE.to_owned(),
             cancel_label: strings::CANCEL.to_owned(),
         },
+        Dialog::AuthServer => settings::auth_server_dialog(model),
         Dialog::SnoozePicker { habit } => match model.cache.habit(habit) {
             Some(h) => DialogVm::SnoozePicker(crate::views::reminders::build_snooze_picker(h)),
             None => DialogVm::Options {

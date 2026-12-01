@@ -292,6 +292,8 @@ pub enum Dialog {
         setting: SettingKey,
     },
     ServerUrl,
+    /// Debug builds: the sign-in server.
+    AuthServer,
     ConfirmSignOut,
     /// `SnoozeDelayPickerActivity`.
     SnoozePicker {
@@ -577,6 +579,11 @@ impl Model {
         self.platform
             .as_ref()
             .map_or(PlatformKind::Other, |p| p.kind)
+    }
+
+    /// A debug build of the shell (`PlatformInfo::debug_build`).
+    pub fn is_debug_build(&self) -> bool {
+        self.platform.as_ref().is_some_and(|p| p.debug_build)
     }
 
     pub fn is_24_hour(&self) -> bool {

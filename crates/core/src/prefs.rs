@@ -34,7 +34,8 @@ pub const THEME_LIGHT: i32 = 2;
 pub const MIDNIGHT_DELAY_HOURS: i32 = 3;
 
 /// Defaults for the sync and sign-in configuration (beyond upstream). The
-/// debug override of PLAN §4 is just a different value for these keys.
+/// debug override of PLAN §4 is just a different value for these keys, set
+/// in a debug build's Settings (`SettingKey::AuthServer`).
 pub const DEFAULT_SERVER_URL: &str = "https://habits.svc.idanreed.com";
 pub const DEFAULT_AUTH_ISSUER: &str = "https://auth.idanreed.com/application/o/habits/";
 pub const DEFAULT_AUTH_CLIENT_ID: &str = "habits";
@@ -495,8 +496,16 @@ impl Prefs {
         self.get_string(keys::AUTH_ISSUER, DEFAULT_AUTH_ISSUER)
     }
 
+    pub fn set_auth_issuer(&mut self, issuer: &str) {
+        self.put_string(keys::AUTH_ISSUER, issuer);
+    }
+
     pub fn auth_client_id(&self) -> String {
         self.get_string(keys::AUTH_CLIENT_ID, DEFAULT_AUTH_CLIENT_ID)
+    }
+
+    pub fn set_auth_client_id(&mut self, client_id: &str) {
+        self.put_string(keys::AUTH_CLIENT_ID, client_id);
     }
 
     /// When the last sync finished (epoch ms), if ever.

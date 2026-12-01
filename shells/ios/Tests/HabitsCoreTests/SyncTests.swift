@@ -31,11 +31,11 @@ final class SyncTests: XCTestCase {
         if !dirs.contains(where: { $0.path == dir.path }) { dirs.append(dir) }
         let environment = AppEnvironment(
             databasePath: dir.path + "/habits.db", filesDir: dir.path + "/files", cacheDir: dir.path + "/cache",
-            appVersion: "0.1.0")
+            appVersion: "0.1.0", debugBuild: true)
         let shell = TestShell(
             transport: URLSessionTransport(),
             browser: DirectAuthorizeAuthenticator(),
-            authConfig: AuthConfig(issuerOverride: issuer, allowInsecureIssuer: true, loginHint: user),
+            authConfig: AuthConfig(allowInsecureIssuer: true, loginHint: user),
             secureStore: secureStore
         ) { processEffects in
             FfiBridge(databasePath: environment.databasePath, processEffects: processEffects)
@@ -54,6 +54,11 @@ final class SyncTests: XCTestCase {
         shell.send(.settings(.tapped(key: .serverUrl)))
         XCTAssertTrue(shell.wait { if case .textInput? = $0.dialog { return true } else { return false } })
         shell.send(.dialog(.textConfirmed(text: server)))
+        XCTAssertTrue(shell.wait { $0.dialog == nil })
+        // dev-oidc as the sign-in server (a debug build's setting).
+        shell.send(.settings(.tapped(key: .authServer)))
+        XCTAssertTrue(shell.wait { if case .authServer? = $0.dialog { return true } else { return false } })
+        shell.send(.dialog(.authServerSaved(issuer: issuer, clientId: "")))
         XCTAssertTrue(shell.wait { $0.dialog == nil })
         shell.send(.settings(.tapped(key: .signIn)))
     }

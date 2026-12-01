@@ -83,6 +83,7 @@ fun DialogHost(dialog: DialogVm, onEvent: (Event) -> Unit) {
         is DialogVm.Number -> NumberPopup(dialog, onEvent)
         is DialogVm.ColorPicker -> ColorPickerDialog(dialog, onEvent, dismiss)
         is DialogVm.TextInput -> TextInputDialog(dialog, onEvent, dismiss)
+        is DialogVm.AuthServer -> AuthServerDialog(dialog, onEvent, dismiss)
         is DialogVm.Confirm -> ConfirmDialog(dialog, onEvent, dismiss)
         is DialogVm.Frequency -> FrequencyDialog(dialog.value, onEvent, dismiss)
         is DialogVm.Options -> OptionsDialog(dialog, onEvent, dismiss)
@@ -204,6 +205,60 @@ fun TextInputDialog(d: DialogVm.TextInput, onEvent: (Event) -> Unit, dismiss: ()
             )
         }
     }
+}
+
+/** Debug builds: the sign-in server (issuer URL and client id, beyond upstream). */
+@Composable
+fun AuthServerDialog(d: DialogVm.AuthServer, onEvent: (Event) -> Unit, dismiss: () -> Unit) {
+    var issuer by remember(d) { mutableStateOf(d.issuer.text) }
+    var clientId by remember(d) { mutableStateOf(d.clientId.text) }
+    val confirm = { onEvent(Event.Dialog(DialogEvent.AuthServerSaved(issuer, clientId))) }
+    HabitsDialog(onDismissRequest = dismiss) {
+        AlertFrame(
+            d.title,
+            buttons =
+                listOf(
+                    DialogButton(d.cancelLabel, "dialog-cancel", dismiss),
+                    DialogButton(d.confirmLabel, "dialog-confirm", confirm),
+                ),
+        ) {
+            Column(Modifier.padding(horizontal = 20.dp, vertical = 12.dp)) {
+                LabelledField(d.issuer.label, d.issuer.hint, issuer, { issuer = it }, KeyboardType.Uri, "auth-issuer")
+                LabelledField(d.clientId.label, d.clientId.hint, clientId, { clientId = it }, KeyboardType.Ascii, "auth-client-id")
+            }
+        }
+    }
+}
+
+@Composable
+private fun LabelledField(
+    label: String,
+    hint: String,
+    value: String,
+    onChange: (String) -> Unit,
+    keyboard: KeyboardType,
+    tag: String,
+) {
+    val colors = LocalHabitsColors.current
+    TextField(
+        value = value,
+        onValueChange = onChange,
+        singleLine = true,
+        label = { Text(label) },
+        placeholder = { Text(hint, color = colors.contrast60) },
+        keyboardOptions = KeyboardOptions(keyboardType = keyboard, imeAction = ImeAction.Next),
+        colors =
+            TextFieldDefaults.colors(
+                focusedContainerColor = Color.Transparent,
+                unfocusedContainerColor = Color.Transparent,
+                focusedIndicatorColor = colors.accent,
+                focusedLabelColor = colors.accent,
+                cursorColor = colors.accent,
+                focusedTextColor = colors.dialogText,
+                unfocusedTextColor = colors.dialogText,
+            ),
+        modifier = Modifier.fillMaxWidth().testTag(tag),
+    )
 }
 
 /** Upstream `ConfirmDeleteDialog` and other yes/no questions. */

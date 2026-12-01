@@ -123,6 +123,7 @@ class Core(context: Context, dbPath: String, private val effects: Effects) {
                 is24Hour = DateFormat.is24HourFormat(context),
                 localeFirstWeekday = Calendar.getInstance().firstDayOfWeek,
                 appVersion = BuildConfig.VERSION_NAME,
+                debugBuild = BuildConfig.DEBUG,
             )
         }
     }

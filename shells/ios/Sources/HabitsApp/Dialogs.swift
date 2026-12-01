@@ -53,6 +53,23 @@ struct DialogPresenter: ViewModifier {
                     Button(cancel, role: .cancel) { send(.dismissed(notes: nil)) }
                 }
             }
+            .alert(authServerTitle, isPresented: alertShown(.authServer)) {
+                if case .authServer(_, let issuer, let clientId, let confirm, let cancel)? = dialog {
+                    TextField(issuer.hint, text: $draft.text)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                        .keyboardType(.URL)
+                    TextField(clientId.hint, text: $draft.notes)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                    Button(confirm) { send(.authServerSaved(issuer: draft.text, clientId: draft.notes)) }
+                    Button(cancel, role: .cancel) { send(.dismissed(notes: nil)) }
+                }
+            } message: {
+                if case .authServer(_, let issuer, let clientId, _, _)? = dialog {
+                    Text("\(issuer.label) · \(clientId.label)")
+                }
+            }
             .alert(confirmTitle, isPresented: alertShown(.confirm)) {
                 if case .confirm(_, _, let confirm, let cancel)? = dialog {
                     Button(confirm, role: .destructive) { send(.confirmed) }
@@ -66,6 +83,11 @@ struct DialogPresenter: ViewModifier {
 
     private var textInputTitle: String {
         if case .textInput(let title, _, _, _, _)? = dialog { return title }
+        return ""
+    }
+
+    private var authServerTitle: String {
+        if case .authServer(let title, _, _, _, _)? = dialog { return title }
         return ""
     }
 
@@ -158,11 +180,12 @@ struct DialogPresenter: ViewModifier {
 
 /// Which presentation a dialog uses; its identity for the sheet.
 enum DialogKind: String, Identifiable {
-    case habitType, checkmark, number, colorPicker, textInput, confirm, frequency, options, time, weekdays, snoozePicker
+    case habitType, checkmark, number, colorPicker, textInput, authServer, confirm, frequency, options, time, weekdays
+    case snoozePicker
 
     var id: String { rawValue }
 
-    var isSheet: Bool { self != .textInput && self != .confirm }
+    var isSheet: Bool { self != .textInput && self != .authServer && self != .confirm }
 
     init?(_ dialog: DialogVm) {
         switch dialog {
@@ -171,6 +194,7 @@ enum DialogKind: String, Identifiable {
         case .number: self = .number
         case .colorPicker: self = .colorPicker
         case .textInput: self = .textInput
+        case .authServer: self = .authServer
         case .confirm: self = .confirm
         case .frequency: self = .frequency
         case .options: self = .options
@@ -199,6 +223,10 @@ final class DialogDraft: ObservableObject {
             hasNotes = true
         case .textInput(_, let text, _, _, _)?:
             self.text = text
+        case .authServer(_, let issuer, let clientId, _, _)?:
+            // The issuer in `text`, the client id in `notes`.
+            text = issuer.text
+            notes = clientId.text
         default:
             break
         }

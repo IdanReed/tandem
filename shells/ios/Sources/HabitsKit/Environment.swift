@@ -9,17 +9,21 @@ public struct AppEnvironment {
     /// Import copies, shared exports.
     public var cacheDir: String
     public var appVersion: String
+    /// A debug build (`PlatformInfo.debugBuild`: Settings offers the sign-in
+    /// server).
+    public var debugBuild: Bool
 
-    public init(databasePath: String, filesDir: String, cacheDir: String, appVersion: String) {
+    public init(databasePath: String, filesDir: String, cacheDir: String, appVersion: String, debugBuild: Bool = false) {
         self.databasePath = databasePath
         self.filesDir = filesDir
         self.cacheDir = cacheDir
         self.appVersion = appVersion
+        self.debugBuild = debugBuild
     }
 
     /// Application Support for the database and backups (backed up, not
     /// user-visible), Caches for the rest.
-    public static func standard(appVersion: String) -> AppEnvironment {
+    public static func standard(appVersion: String, debugBuild: Bool) -> AppEnvironment {
         let fm = FileManager.default
         let support = fm.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("Habits", isDirectory: true)
@@ -31,7 +35,8 @@ public struct AppEnvironment {
             databasePath: support.appendingPathComponent("habits.db").path,
             filesDir: support.path,
             cacheDir: caches.path,
-            appVersion: appVersion)
+            appVersion: appVersion,
+            debugBuild: debugBuild)
     }
 
     public func platformInfo(
@@ -44,7 +49,8 @@ public struct AppEnvironment {
             systemDark: systemDark,
             is24Hour: Self.uses24HourClock(locale),
             localeFirstWeekday: Int32(calendar.firstWeekday),
-            appVersion: appVersion)
+            appVersion: appVersion,
+            debugBuild: debugBuild)
     }
 
     /// The locale's clock: its "j" skeleton has no AM/PM marker.

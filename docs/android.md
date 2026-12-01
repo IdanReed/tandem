@@ -69,7 +69,7 @@ The core syncs on start, foreground, after edits and every 15 minutes while runn
 | `RECEIVE_BOOT_COMPLETED` | Replan after a reboot. |
 | `VIBRATE` | Haptic feedback on toggles. |
 
-Release builds allow HTTPS only. Debug builds allow cleartext to `127.0.0.1`, `10.0.2.2` and `localhost` (dev-oidc and the dev server), and AppAuth's plain-HTTP connection builder and issuer check bypass (`src/debug/.../AuthConnections.kt`, docs/dev-oidc.md). Tests can point sign-in elsewhere through `AuthEffects.debugOverride` (issuer, `login_hint`, browser package), which throws in release builds.
+Release builds allow HTTPS only. Debug builds allow cleartext to `127.0.0.1`, `10.0.2.2` and `localhost` (dev-oidc and the dev server), and AppAuth's plain-HTTP connection builder and issuer check bypass (`src/debug/.../AuthConnections.kt`, docs/dev-oidc.md). The issuer and client id are the core's: a debug build (`PlatformInfo.debugBuild = BuildConfig.DEBUG`) has Settings → Sign-in server. Tests pick the dev-oidc user and the browser through `AuthEffects.testBrowser` (`login_hint`, browser package), which throws in release builds.
 
 ## Running things
 
@@ -97,7 +97,7 @@ Emulator instances run `-read-only`, so several tracks can share the AVD on diff
   - `ListFlowsTest`: both habit types; long press toggles and short press opens the popup, then the reverse with "toggle with short press"; number entry; edit and archive through the selection; drag reorder; sort, hide completed and search; a setting across a relaunch.
   - `ImportExportTest`: `.db` export written and shared; import of upstream's `fixtures/upstream/loop.db`, which Gradle copies into the test APK's assets.
   - `ReminderTest`: exact alarms at 8:00 for the next week, each held by AlarmManager; a fired alarm posts the notification; "Yes" marks the day and clears it; "Later" opens the snooze picker.
-  - `SignInSyncTest`: Settings → server URL → Sign in against dev-oidc. The browser leg runs in `TestBrowserActivity`, a test-APK browser in Java that GETs the authorize URL and forwards the redirect; dev-oidc's `login_hint` answers at once. The test then creates a habit and waits for the synced status, and the e2e script checks the server holds the habit for alice. It is skipped outside `android-test-e2e`, which passes `devOidcIssuer` and `syncServer`.
+  - `SignInSyncTest`: Settings → server URL → sign-in server (dev-oidc's issuer) → Sign in. The browser leg runs in `TestBrowserActivity`, a test-APK browser in Java that GETs the authorize URL and forwards the redirect; dev-oidc's `login_hint` answers at once. The test then creates a habit and waits for the synced status, and the e2e script checks the server holds the habit for alice. It is skipped outside `android-test-e2e`, which passes `devOidcIssuer` and `syncServer`.
 
 ## Parity shots (T5)
 

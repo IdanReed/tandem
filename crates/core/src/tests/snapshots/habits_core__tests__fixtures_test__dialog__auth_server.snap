@@ -1,0 +1,23 @@
+---
+source: crates/core/src/tests/fixtures_test.rs
+expression: json
+---
+{
+  "AuthServer": {
+    "title": "Sign-in server",
+    "issuer": {
+      "label": "Issuer URL",
+      "text": "https://auth.idanreed.com/application/o/habits/",
+      "hint": "https://auth.idanreed.com/application/o/habits/",
+      "error": null
+    },
+    "client_id": {
+      "label": "Client ID",
+      "text": "habits",
+      "hint": "habits",
+      "error": null
+    },
+    "confirm_label": "Save",
+    "cancel_label": "Cancel"
+  }
+}

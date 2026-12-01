@@ -56,6 +56,9 @@ pub struct PlatformInfo {
     pub locale_first_weekday: i32,
     /// The app's version name, for the About screen.
     pub app_version: String,
+    /// A debug build: Settings offers the sign-in server (for dev-oidc and
+    /// the end-to-end tests, PLAN §4's debug issuer override).
+    pub debug_build: bool,
 }
 
 #[derive(Facet, Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
@@ -228,6 +231,12 @@ pub enum DialogEvent {
     TextConfirmed {
         text: String,
     },
+    /// `DialogVm::AuthServer`'s save button: the issuer URL and client id
+    /// as typed (blank: the default).
+    AuthServerSaved {
+        issuer: String,
+        client_id: String,
+    },
     /// A snooze picker option's `minutes` (`-1`: pick a time).
     SnoozePicked {
         minutes: i32,
@@ -298,6 +307,8 @@ pub enum SettingKey {
     ImportData,
     Help,
     ServerUrl,
+    /// Debug builds: the OIDC issuer and client id (`DialogVm::AuthServer`).
+    AuthServer,
     SignIn,
     SignOut,
     SyncNow,

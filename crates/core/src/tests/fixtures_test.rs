@@ -261,6 +261,15 @@ fn cases() -> Vec<(String, String)> {
     }));
     c.add("dialog__first_weekday", &shell.view().dialog);
     shell.send(Event::App(crate::event::AppEvent::Back));
+    // Debug builds: the sign-in server.
+    let mut debug = Shell::new().not_first_run();
+    debug.platform.debug_build = true;
+    let mut debug = debug.start();
+    debug.send(Event::List(ListEvent::OpenSettings));
+    debug.send(Event::Settings(SettingsEvent::Tapped {
+        key: SettingKey::AuthServer,
+    }));
+    c.add("dialog__auth_server", &debug.view().dialog);
 
     let mut signed_in = Shell::new().not_first_run();
     signed_in.stored_session = Some(session());

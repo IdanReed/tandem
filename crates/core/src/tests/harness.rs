@@ -257,6 +257,7 @@ impl Shell {
                 is_24_hour: false,
                 locale_first_weekday: 1,
                 app_version: "0.1.0".to_owned(),
+                debug_build: false,
             },
             store: FakeStore::default(),
             store_log: Vec::new(),

@@ -110,6 +110,7 @@ final class TimeTests: XCTestCase {
         XCTAssertTrue(info.is24Hour)
         XCTAssertFalse(AppEnvironment.uses24HourClock(Locale(identifier: "en_US")))
         XCTAssertEqual([info.filesDir, info.cacheDir, info.appVersion], ["/f", "/c", "0.1.0"])
+        XCTAssertFalse(info.debugBuild)
     }
 
     func testImportedFileIsCopiedIntoTheCache() throws {

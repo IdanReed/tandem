@@ -240,6 +240,12 @@ pub fn update(event: DialogEvent, model: &mut Model) -> Cmd {
         (Dialog::ServerUrl, DialogEvent::TextConfirmed { text }) => {
             settings::server_url_set(&text, model)
         }
+        (
+            Dialog::AuthServer,
+            DialogEvent::AuthServerSaved {
+                issuer, client_id, ..
+            },
+        ) => settings::auth_server_set(&issuer, &client_id, model),
         (Dialog::ConfirmSignOut, DialogEvent::Confirmed) => sync::sign_out(model),
 
         // ── reminders ──

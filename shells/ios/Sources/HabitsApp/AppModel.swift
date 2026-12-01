@@ -27,7 +27,11 @@ final class AppModel: ObservableObject, PlatformUI {
 
     private init() {
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
-        environment = AppEnvironment.standard(appVersion: version)
+        #if DEBUG
+        environment = AppEnvironment.standard(appVersion: version, debugBuild: true)
+        #else
+        environment = AppEnvironment.standard(appVersion: version, debugBuild: false)
+        #endif
         notifications = UserNotifications()
         lastSystemDark = AppModel.systemIsDark()
 
@@ -57,14 +61,12 @@ final class AppModel: ObservableObject, PlatformUI {
         core.start(environment: environment, systemDark: lastSystemDark)
     }
 
-    /// Debug builds may sign in to dev-oidc over plain HTTP; the issuer comes
-    /// from `HABITS_OIDC_ISSUER` (environment) or `HabitsOIDCIssuer`
-    /// (Info.plist). Release builds use the core's https issuer only.
+    /// Debug builds may sign in to dev-oidc over plain HTTP; its issuer is
+    /// set in the debug build's Settings (the core's sign-in server). Release
+    /// builds accept https issuers only.
     static var authConfig: AuthConfig {
         #if DEBUG
-        let issuer = ProcessInfo.processInfo.environment["HABITS_OIDC_ISSUER"]
-            ?? (Bundle.main.object(forInfoDictionaryKey: "HabitsOIDCIssuer") as? String)
-        return AuthConfig(issuerOverride: issuer?.isEmpty == false ? issuer : nil, allowInsecureIssuer: true)
+        return AuthConfig(allowInsecureIssuer: true)
         #else
         return AuthConfig()
         #endif

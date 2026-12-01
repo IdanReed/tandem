@@ -125,6 +125,7 @@ impl Shell {
             is_24_hour: true,
             locale_first_weekday: 2,
             app_version: "0.1.0".to_owned(),
+            debug_build: false,
         };
         self.send(&Event::App(AppEvent::Start { platform }));
         assert!(!self.view().loading, "loaded");
