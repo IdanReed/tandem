@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex">
+<title>{{ chrome.title }}</title>
+<link rel="icon" href="{{ chrome.favicon }}" type="image/svg+xml">
+{%- for href in chrome.styles %}
+<link rel="stylesheet" href="{{ href }}">
+{%- endfor %}
+<link rel="stylesheet" href="{{ chrome.css }}">
+{%- for src in chrome.scripts %}
+<script src="{{ src }}" defer></script>
+{%- endfor %}
+</head>
+<body class="tv {{ chrome.body_class }}" style="{{ chrome.body_style }}">
+<svg class="sprite" aria-hidden="true" focusable="false">
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M4.5 12.5l5 5L19.5 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-auto" viewBox="0 0 24 24"><path d="M4.5 12.5l5 5L19.5 7" fill="none" stroke="currentColor" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4.5 12.5l5 5L19.5 7" fill="none" stroke="var(--card)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-times" viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></symbol>
+<symbol id="i-skip" viewBox="0 0 24 24"><path d="M6 12h12" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></symbol>
+<symbol id="i-back" viewBox="0 0 24 24"><path d="M20 11H7.8l5.6-5.6L12 4l-8 8 8 8 1.4-1.4L7.8 13H20z"/></symbol>
+<symbol id="i-cal" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M5 4h14a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm0 6v9h14v-9zM7 1.5h2V6H7zm8 0h2V6h-2zM7 12h3v3H7zm4.5 0h3v3h-3z"/></symbol>
+<symbol id="i-bell" viewBox="0 0 24 24"><path d="M12 2.5a1.5 1.5 0 0 1 1.5 1.5v.7A6 6 0 0 1 18 10.5v4.8l2 2.2v1H4v-1l2-2.2v-4.8a6 6 0 0 1 4.5-5.8V4A1.5 1.5 0 0 1 12 2.5zM10 19.5h4a2 2 0 0 1-4 0z"/></symbol>
+<symbol id="i-tag" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M3 4.5A1.5 1.5 0 0 1 4.5 3h6.8l9.9 9.9-8.3 8.3L3 11.3zM7.5 6a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z"/></symbol>
+<symbol id="i-up" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm0 4.5L6.5 12h3.8v5.5h3.4V12h3.8z"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm0 15l5.5-5.5h-3.8V6h-3.4v5.5H6.5z"/></symbol>
+</svg>
+<header class="toolbar">
+{%- if chrome.back %}
+<a class="back" href="/" aria-label="All habits" title="All habits"><svg class="ic"><use href="#i-back"/></svg></a>
+{%- endif %}
+<div class="titles"><h1>{{ chrome.heading }}</h1>{% if !chrome.subheading.is_empty() %}<p>{{ chrome.subheading }}</p>{% endif %}</div>
+{%- if let Some(viewer) = chrome.viewer %}
+<div class="viewer" title="Signed in as {{ viewer }}"><span class="avatar">{{ chrome.viewer_initial }}</span><span class="vname">{{ viewer }}</span></div>
+{%- endif %}
+</header>
+{% block content %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block content %}
+<main class="home">
+{%- if columns.is_empty() %}
+<p class="empty">Nobody has synced any habits yet.</p>
+{%- else %}
+{%- for col in columns %}
+<input class="tab-radio" type="radio" name="tab" id="tab{{ col.index }}"{% if col.index == 0 %} checked{% endif %}>
+{%- endfor %}
+<nav class="tabs" aria-label="Users">
+{%- for col in columns %}
+<label for="tab{{ col.index }}" class="tab" data-i="{{ col.index }}">{{ col.name }}</label>
+{%- endfor %}
+</nav>
+<div class="cols">
+{%- for col in columns %}
+<section class="ucol" data-i="{{ col.index }}" aria-label="{{ col.name }}">
+<header class="ucol-head">
+<span class="avatar">{{ col.initial }}</span>
+<h2>{{ col.name }}</h2>
+<span class="count">{{ col.active_count }} habit{% if col.active_count != 1 %}s{% endif %}</span>
+{%- if col.archived_count > 0 %}
+<label class="toggle"><input type="checkbox" class="show-archived"><span>Archived ({{ col.archived_count }})</span></label>
+{%- endif %}
+</header>
+<div class="list">
+<div class="list-head" aria-hidden="true"><span></span><span></span><span class="days">
+{%- for d in days %}<span class="dh" title="{{ d.title }}">{{ d.weekday }}<b>{{ d.day }}</b></span>{% endfor -%}
+</span></div>
+{%- for row in col.rows %}
+{%- if let Some(h) = row.header %}
+<div class="cat">{{ h }}</div>
+{%- endif %}
+{%- if let Some(h) = row.header_all_only %}
+<div class="cat all-only">{{ h }}</div>
+{%- endif %}
+{%- if let Some(h) = row.header_active_only %}
+<div class="cat active-only">{{ h }}</div>
+{%- endif %}
+<a class="row tv{% if row.archived %} archived{% endif %}" href="{{ row.href }}" style="{{ row.style }}">
+<span class="ring-wrap" title="Score {{ row.score }}">{{ row.ring|safe }}</span>
+<span class="name">{{ row.name }}</span>
+<span class="cells">
+{%- for c in row.cells %}
+<span class="cell {{ c.class }}" title="{{ c.title }}">
+{%- if !c.icon.is_empty() %}<svg class="ic"><use href="#i-{{ c.icon }}"/></svg>
+{%- else %}<span class="v">{{ c.label }}</span>{% if !row.unit.is_empty() %}<span class="u">{{ row.unit }}</span>{% endif %}
+{%- endif %}
+{%- if c.notes %}<i class="dot"></i>{% endif -%}
+</span>
+{%- endfor %}
+</span>
+</a>
+{%- endfor %}
+{%- if col.rows.is_empty() %}
+<p class="empty">No habits yet.</p>
+{%- else if col.active_count == 0 %}
+<p class="empty active-only">Every habit is archived.</p>
+{%- endif %}
+</div>
+</section>
+{%- endfor %}
+</div>
+{%- endif %}
+</main>
+{% endblock %}

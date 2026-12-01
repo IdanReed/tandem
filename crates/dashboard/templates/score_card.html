@@ -1,0 +1,19 @@
+<section class="card chart-card" id="score-card">
+<div class="card-head">
+<h3>Score</h3>
+<form class="bucket" method="get" action="{{ path }}" hx-get="{{ path }}/score" hx-trigger="change" hx-target="#score-card" hx-swap="outerHTML">
+<input type="hidden" name="bar" value="{{ bar }}">
+<select name="score" aria-label="Score chart bucket">
+{%- for o in options %}
+<option value="{{ o.value }}"{% if o.selected %} selected{% endif %}>{{ o.label }}</option>
+{%- endfor %}
+</select>
+<noscript><button type="submit">Show</button></noscript>
+</form>
+</div>
+{%- if empty %}
+<p class="empty">No data yet.</p>
+{%- else %}
+<div class="chart" data-chart="score"><script type="application/json">{{ json|safe }}</script></div>
+{%- endif %}
+</section>

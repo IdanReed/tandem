@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="subtitle" aria-label="About this habit">
+<div class="inner">
+{%- if !subtitle.question.is_empty() %}
+<p class="question">{{ subtitle.question }}</p>
+{%- endif %}
+<p class="meta">
+{%- if let Some((at_least, text)) = subtitle.target %}
+<span id="sub-target"><svg class="ic"><use href="#i-{% if at_least %}up{% else %}down{% endif %}"/></svg>{{ text }}</span>
+{%- endif %}
+<span id="sub-frequency"><svg class="ic"><use href="#i-cal"/></svg>{{ subtitle.frequency }}</span>
+<span id="sub-reminder"><svg class="ic"><use href="#i-bell"/></svg>{{ subtitle.reminder }}</span>
+{%- if !subtitle.category.is_empty() %}
+<span id="sub-category"><svg class="ic"><use href="#i-tag"/></svg>{{ subtitle.category }}</span>
+{%- endif %}
+</p>
+</div>
+</section>
+<main class="habit">
+<div class="cards">
+<div class="stack">
+{%- if !notes.is_empty() %}
+<section class="card notes" id="notes"><p>{{ notes }}</p></section>
+{%- endif %}
+{%- if let Some(o) = overview %}
+<section class="card ov-card" id="overview">
+<h3>Overview</h3>
+<div class="ov">
+<div class="ov-ring">{{ o.ring|safe }}</div>
+<div class="stat"><b id="ov-score">{{ o.score }}</b><span>Score</span></div>
+<div class="stat{% if !o.month_up %} down{% endif %}"><b id="ov-month">{{ o.month }}</b><span>Month</span></div>
+<div class="stat{% if !o.year_up %} down{% endif %}"><b id="ov-year">{{ o.year }}</b><span>Year</span></div>
+<div class="stat"><b id="ov-total">{{ o.total }}</b><span>Total</span></div>
+</div>
+</section>
+{%- endif %}
+{%- if !target.is_empty() %}
+<section class="card target" id="target">
+<h3>Target</h3>
+{%- for t in target %}
+<div class="trow" title="{{ t.title }}"><span class="tlabel">{{ t.label }}</span><div class="tbar"><div class="tdone" style="width:{{ t.pct }}%">{% if let Some(d) = t.done %}<span>{{ d }}</span>{% endif %}</div><div class="trem">{% if let Some(r) = t.remaining %}<span>{{ r }}</span>{% endif %}</div></div></div>
+{%- endfor %}
+</section>
+{%- endif %}
+{{ score_card|safe }}
+{{ bar_card|safe }}
+</div>
+<div class="stack">
+<section class="card" id="calendar"><h3>Calendar</h3><div class="hscroll">{{ history|safe }}</div></section>
+<section class="card" id="streaks"><h3>Best streaks</h3>{% if streaks.is_empty() %}<p class="empty">No streaks yet.</p>{% else %}{{ streaks|safe }}{% endif %}</section>
+<section class="card" id="frequency"><h3>Frequency</h3><div class="hscroll">{{ frequency|safe }}</div></section>
+</div>
+</div>
+</main>
+{% endblock %}

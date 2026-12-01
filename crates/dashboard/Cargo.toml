@@ -8,7 +8,18 @@ license.workspace = true
 [dependencies]
 habits-domain = { path = "../domain" }
 habits-sync = { path = "../sync" }
+askama = "0.16"
 axum = "0.8"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["rt"] }
+
+[dev-dependencies]
+habits-domain = { path = "../domain", features = ["testing"] }
+http-body-util = "0.1"
+insta = { version = "1", features = ["filters"] }
+tokio = { version = "1", features = ["macros", "net", "rt-multi-thread", "signal"] }
+tower = { version = "0.5", features = ["util"] }
 
 [lints]
 workspace = true
