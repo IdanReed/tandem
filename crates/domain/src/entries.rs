@@ -168,20 +168,7 @@ impl EntryList {
         }
 
         let first_weekday = clock.first_weekday;
-        let denominator = frequency.denominator;
-        let period_length = if denominator <= 1 {
-            1
-        } else if denominator <= 7 {
-            7
-        } else {
-            30
-        };
-        let daily_target = target_value / denominator as f64;
-        let base_target = if denominator == period_length {
-            target_value
-        } else {
-            daily_target * period_length as f64
-        };
+        let period_target = PeriodTarget::new(frequency, target_type, target_value);
 
         let mut periods: BTreeMap<LocalDate, Vec<Entry>> = BTreeMap::new();
         for entry in self.entries.values().rev() {
@@ -196,16 +183,7 @@ impl EntryList {
             .or_default();
 
         for entries in periods.into_values() {
-            // Kotlin `sumOf { Int }` is an Int sum: it wraps on overflow.
-            let period_sum = entries
-                .iter()
-                .fold(0i32, |acc, e| acc.wrapping_add(clamped_value(e)));
-            let skipped_days = entries.iter().filter(|e| e.value == Entry::SKIP).count() as i32;
-            let target = jvm::max(0.0, base_target - daily_target * skipped_days as f64);
-            let met = match target_type {
-                TargetType::AtLeast => period_sum as f64 / 1000.0 >= target,
-                TargetType::AtMost => period_sum as f64 / 1000.0 <= target,
-            };
+            let met = period_target.met(entries.iter());
             if entries.is_empty() && met {
                 self.add(Entry::full(today, Entry::UNKNOWN, "", true));
             } else {
@@ -218,6 +196,40 @@ impl EntryList {
                     }
                 }
             }
+        }
+    }
+
+    /// For a numerical habit whose original entries are `self`: whether
+    /// [`EntryList::recompute_from`] then [`EntryList::recompute_completion`]
+    /// would mark `clock.today` completed — `recompute(..).is_completed_on(
+    /// clock.today)` — reading only the stored entries of today's period.
+    ///
+    /// Densifying adds UNKNOWN placeholders, which add nothing to a period's
+    /// sum or skipped days; it only decides whether today has an entry at
+    /// all: one is stored, or today is not older than the oldest entry.
+    /// Without one, today is completed only when its period is empty and met.
+    pub fn numerical_completed_today(
+        &self,
+        frequency: Frequency,
+        target_type: TargetType,
+        target_value: f64,
+        clock: Clock,
+    ) -> bool {
+        let today = clock.today;
+        let start = period_start(today, clock.first_weekday, frequency);
+        let period = || {
+            self.entries
+                .range(start..)
+                .map(|(_, e)| e)
+                .take_while(|e| period_start(e.date, clock.first_weekday, frequency) == start)
+        };
+        let met = PeriodTarget::new(frequency, target_type, target_value).met(period());
+        let has_entry_today =
+            self.entries.contains_key(&today) || self.oldest().is_some_and(|e| e.date <= today);
+        if has_entry_today {
+            met
+        } else {
+            met && period().next().is_none()
         }
     }
 
@@ -362,6 +374,57 @@ impl FromIterator<Entry> for EntryList {
             list.add(e);
         }
         list
+    }
+}
+
+/// The per-period target of upstream `recomputeCompletion` for a numerical
+/// habit: the frequency's target spread over a day, week or month.
+#[derive(Clone, Copy)]
+struct PeriodTarget {
+    daily_target: f64,
+    base_target: f64,
+    target_type: TargetType,
+}
+
+impl PeriodTarget {
+    fn new(frequency: Frequency, target_type: TargetType, target_value: f64) -> Self {
+        let denominator = frequency.denominator;
+        let period_length = if denominator <= 1 {
+            1
+        } else if denominator <= 7 {
+            7
+        } else {
+            30
+        };
+        let daily_target = target_value / denominator as f64;
+        let base_target = if denominator == period_length {
+            target_value
+        } else {
+            daily_target * period_length as f64
+        };
+        PeriodTarget {
+            daily_target,
+            base_target,
+            target_type,
+        }
+    }
+
+    /// Whether a period holding `entries` meets its target: the sum of the
+    /// clamped values against the target reduced by the skipped days.
+    fn met<'a>(self, entries: impl Iterator<Item = &'a Entry> + Clone) -> bool {
+        // Kotlin `sumOf { Int }` is an Int sum: it wraps on overflow.
+        let period_sum = entries
+            .clone()
+            .fold(0i32, |acc, e| acc.wrapping_add(clamped_value(e)));
+        let skipped_days = entries.filter(|e| e.value == Entry::SKIP).count() as i32;
+        let target = jvm::max(
+            0.0,
+            self.base_target - self.daily_target * skipped_days as f64,
+        );
+        match self.target_type {
+            TargetType::AtLeast => period_sum as f64 / 1000.0 >= target,
+            TargetType::AtMost => period_sum as f64 / 1000.0 <= target,
+        }
     }
 }
 

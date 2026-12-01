@@ -21,7 +21,6 @@ use serde::{Deserialize, Serialize};
 
 use habits_domain::{
     Clock, ComputedHabit, DayOfWeek, EntryList, Habit, LocalDate, TargetType, WeekdayList,
-    recompute,
 };
 
 use super::ViewPrefs;
@@ -413,7 +412,7 @@ fn app_day_at(t: LocalDateTime, prefs: &ViewPrefs) -> LocalDate {
 /// `ShowNotificationTask`'s checks, with completion on the app's day at `t`.
 fn shows_at(h: &ReminderHabit<'_>, t: LocalDateTime, clock: Clock, prefs: &ViewPrefs) -> bool {
     let date = t.date();
-    // Cheap checks first; the completion check may recompute.
+    // Cheap checks first.
     let decision = reminder_decision_with(h.habit, false, date);
     if decision != ReminderDecision::Show {
         return false;
@@ -424,16 +423,17 @@ fn shows_at(h: &ReminderHabit<'_>, t: LocalDateTime, clock: Clock, prefs: &ViewP
     let app_day = app_day_at(t, prefs);
     // Yes/no completion doesn't depend on "today"; numerical completion
     // does (the current period and the placeholders up to today), so a
-    // later day is recomputed as of that day.
+    // later day is judged as recomputing on that day would (without the
+    // recompute: one per habit and day made a replan cost tens of ms).
     let completed = if !h.habit.is_numerical() || app_day == clock.today {
         h.computed.is_completed_on(app_day)
     } else {
-        recompute(
-            h.habit,
-            h.original_entries,
+        h.original_entries.numerical_completed_today(
+            h.habit.frequency,
+            h.habit.target_type,
+            h.habit.target_value,
             Clock::new(app_day, clock.first_weekday),
         )
-        .is_completed_on(app_day)
     };
     reminder_decision_with(h.habit, completed, date) == ReminderDecision::Show
 }

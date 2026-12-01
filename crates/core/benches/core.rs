@@ -17,6 +17,7 @@ use std::time::{Duration, Instant};
 use common::perf::{self, Stats, stats};
 use common::{FakeStore, dataset};
 use habits_core::views::ViewPrefs;
+use habits_core::views::reminders::{ReminderHabit, next_fire_times};
 use habits_core::views::show::build_show_habit;
 use habits_domain::{Clock, DayOfWeek};
 use habits_store::DeviceStore;
@@ -109,6 +110,36 @@ fn main() {
                 }),
             );
         }
+    }
+    if on("reminders") {
+        let model = &shell.model;
+        let clock = model.cache.clock.expect("ready");
+        let now = model.now_local().expect("now");
+        let prefs = model.view_prefs();
+        let habits: Vec<ReminderHabit<'_>> = model
+            .cache
+            .habits
+            .iter()
+            .filter_map(|h| {
+                let data = model.cache.data(&h.uuid)?;
+                Some(ReminderHabit {
+                    habit: h,
+                    original_entries: &data.entries,
+                    computed: &data.computed,
+                    snoozed_until: None,
+                })
+            })
+            .collect();
+        report(
+            "reminders: next_fire_times (7 days + iOS plan)",
+            repeat(10, || {
+                time(|| {
+                    drop(std::hint::black_box(next_fire_times(
+                        &habits, now, 7, clock, &prefs,
+                    )))
+                })
+            }),
+        );
     }
     if on("widgets") {
         report(
