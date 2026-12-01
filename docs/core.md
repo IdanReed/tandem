@@ -50,7 +50,7 @@ Types come from `cargo run -p habits-ffi --features codegen --bin codegen -- <ko
 | | `SignIn { issuer, client_id, redirect_uri, scopes }` | Run Auth Code + PKCE (AppAuth / `ASWebAuthenticationSession`), store the tokens, answer `Session { Some(..) }`, `Cancelled` or `Failed`. Fill `token_endpoint` from discovery and `username`/`email` from the ID token. |
 | | `Store { session }` | persist (Keystore / Keychain), `Done` |
 | | `SignOut` | forget the tokens, `Done` |
-| `Notify` | `Schedule { schedule }` | nothing. Replace every pending reminder: Android one exact alarm per `schedule.fires`, iOS the `schedule.ios.requests`. When an alarm fires, send `NotificationEvent::ReminderDue { habit, date }`. |
+| `Notify` | `Schedule { schedule }` | nothing. Replace every pending reminder: Android one exact alarm per `schedule.fires`, iOS the `schedule.ios.requests`. Fire times are local wall-clock times: resolve them as in [Time zones and DST](#time-zones-and-dst). When an alarm fires, send `NotificationEvent::ReminderDue { habit, date }`. |
 | | `Show { notification }` / `Cancel { habit }` | nothing; post or remove the habit's notification. Its buttons send `NotificationEvent::{Yes, No, Enter, Snooze}`, a tap `Opened`, a swipe `Dismissed`. |
 | `Platform` | `PickFile` | nothing now; copy the picked file somewhere readable and send `ImportEvent::FilePicked { path }` (`None` if cancelled) |
 | | `ShareFile`, `OpenUrl`, `ShowMessage`, `Confetti`, `Haptic`, `OpenNotificationSettings` | nothing; just do it. Skip confetti when the system's animator scale is 0 (upstream). |
@@ -89,12 +89,26 @@ UPDATE_VIEWMODEL_FIXTURES=1 nix develop -c cargo nextest run -p habits-core expo
 
 - **Local edits** compute their values when the event arrives (e.g. the toggle's next value), then ask `Time::Now`; the reply stamps the whole batch with one HLC tick, applies it to the replica, recomputes the touched habits, persists with `Store::ApplyLocal`, reschedules reminders, pushes widgets and arms the sync debounce. A UI change is therefore visible one shell round trip after the tap.
 - **Validation**: local changes failing `Change::validate` (text over 16 kB, frequency parts over 10 000) are not saved, with "Failed to save changes."; remote changes failing `validate_shape` are dropped.
-- **Today** is the local date of the last clock reading minus the midnight delay (3 h when on). It is refreshed on start, foreground, every edit and by a timer at each day boundary; a change recomputes every habit.
+- **Today** is the local date of the last clock reading minus the midnight delay (3 h when on). It is refreshed on start, foreground, every edit and by a timer at each day boundary; a change recomputes every habit. See [Time zones and DST](#time-zones-and-dst).
 - **Sync** (signed in only): on start, foreground, 2 s after the last edit, every 15 min while running, on `AppEvent::SyncRequested` (manual or WorkManager / BGAppRefresh). One round at a time; a trigger during a round runs another right after. Status, pending count and "Last synced" are in `SyncVm`. Offline and server errors back off 30 s, doubling to 15 min; a 401 refreshes the token once, then signs out (data kept); a 400 is shown and not retried until the next trigger.
 - **Sign-out** wipes the replica (`DeviceStore::reset`, new node id); preferences stay.
 - **Preferences** are upstream's keys, stored as strings with `Store::SetPref` (`prefs::keys::ALL` are loaded at start). Snoozes and widget configuration are JSON under `pref_snoozes` and `pref_widgets`.
 - **Backups**: on start and foreground, `<files>/Backups/Loop Habits Backup *.db` beyond the newest 5 are deleted and a new one is written if the newest is over a day old (upstream `AutoBackup`). "Export full backup" writes there too and shares it; CSV goes to `<files>/CSV/`.
 - **Import** plans with `habits-io` against the current habits, then applies the plan as one local edit (so it syncs). Updated habits keep their position (deviation core-4).
+
+## Time zones and DST
+
+The core has no time zone database. Every `Time::Now` answer carries the UTC offset at that instant, and that is all it knows; `crates/core/tests/time_test.rs` drives it through travel and Chicago/London DST nights with a simulated shell.
+
+- **Today** is upstream's `computeToday`: the date of `epoch_ms + utc_offset_ms − delay`. A missing or repeated local hour doesn't change it, and it never skips or repeats a day. Entries are keyed by that local date (PLAN §3), so two devices in different zones that check "today" near midnight write two different days.
+- **Any clock reading** (start, foreground, an edit, a sync round, a fired reminder) on a new day or with a new offset than the previous one runs what the midnight timer runs: widgets are redrawn, reminders replanned and the timer re-armed for the next boundary in the current offset. Shells don't need to report time zone changes beyond answering `Now` truthfully; sending `AppEvent::Foreground` on `ACTION_TIMEZONE_CHANGED` / `NSSystemTimeZoneDidChange` just makes it immediate.
+- **The midnight timer** waits for the next boundary counted in the current offset. Without the delay the boundary is midnight, and DST changes happen at or after it, so the wait is exact. With the delay the day starts at 03:00, after the usual 01:00–02:00 changes, so the timer wakes an hour early and re-arms from that reading.
+- **Reminder fire times** (`FireTime { day, hour, minute }`) are local wall-clock times; the core never shifts them. The shell resolves each one in the device's zone:
+  - a time that doesn't exist (in a spring-forward gap, e.g. 02:30 when 02:00 jumps to 03:00) fires at the **end of the gap**, the transition instant (03:00). Not `atZone`'s default, which adds the gap's length (03:30): a replan at 03:10 would see 02:30 as past and drop it, and the reminder would be lost;
+  - a time that happens twice (in a fall-back overlap, e.g. 01:30 when 02:00 goes back to 01:00) fires at its **first** occurrence (`atZone`'s default);
+  - a fire whose instant has already passed is **dropped**, never fired late. In the repeated hour a replan lists 01:30 again (the wall clock reads 01:15), and its first occurrence is an hour ago.
+
+  So each reminder shows once, at the nearest valid instant. The core itself never lists a reminder at the current minute (upstream `getUpcomingTimeInMillis`), so the replan that follows `ReminderDue` can't re-fire it. iOS triggers match date components with the system's own rules (unverified on a device). Upstream differs in a gap and in the overlap: deviation views-10.
 
 ## Tests
 
