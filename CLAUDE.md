@@ -22,3 +22,6 @@ A 1:1 Loop Habit Tracker clone: a Rust/Crux core, Compose and SwiftUI shells, an
 - **Nix first:** every tool comes from the flake and devshells; there are no global installs. If a tool is missing, add it to the flake.
 - **Needs explicit user approval:** git push, anything in `~/local/projects/server/BasicBastardSelfhosted`, publishing images or releases, and anything that deploys.
 - **Commits:** conventional commits, with no AI attribution trailers.
+- **Agents commit after each logical step,** not only at the end. Usage limits can stop every agent mid-task, and a worktree holding uncommitted work can be lost.
+  - To resume a stopped agent, send it a message by its id.
+  - If its worktree is gone, start a new agent from the same brief.
