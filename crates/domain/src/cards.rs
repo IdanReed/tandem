@@ -118,7 +118,16 @@ pub fn target(habit: &Habit, computed: &ComputedHabit, clock: Clock) -> TargetCa
     let default_weekday = DayOfWeek::Saturday;
     let is_numerical = habit.is_numerical();
     let oldest = computed.computed_entries.oldest().map_or(today, |e| e.date);
-    let entries = computed.computed_entries.get_by_interval(oldest, today);
+    // Upstream groups every day from the oldest entry, then reads only the
+    // newest group of each grouping: the period holding today. The longest
+    // of those starts at this year's first day, or at this week's when the
+    // week began last year; days before it can't change any of the sums.
+    let from = oldest.max(
+        today
+            .start_of_year()
+            .min(today.start_of_week(first_weekday)),
+    );
+    let entries = computed.computed_entries.get_by_interval(from, today);
 
     let first_value = |field: TruncateField, weekday: DayOfWeek| -> i32 {
         grouped_sum(&entries, field, weekday, is_numerical)

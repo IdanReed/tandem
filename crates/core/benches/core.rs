@@ -19,6 +19,7 @@ use common::{FakeStore, dataset};
 use habits_core::views::ViewPrefs;
 use habits_core::views::reminders::{ReminderHabit, next_fire_times};
 use habits_core::views::show::build_show_habit;
+use habits_core::views::widgets::{WidgetHabit, WidgetKind, build_widget};
 use habits_domain::{Clock, DayOfWeek};
 use habits_store::DeviceStore;
 use habits_sync::{Hlc, ReplicaState};
@@ -146,6 +147,39 @@ fn main() {
             "widgets: refresh all 13",
             repeat(20, || perf::widget_refresh(&mut shell)),
         );
+        let model = &shell.model;
+        let clock = model.cache.clock.expect("ready");
+        let prefs = model.view_prefs();
+        let widget = |uuid: &String| {
+            let data = model.cache.data(uuid).expect("data");
+            WidgetHabit {
+                habit: model.cache.habit(uuid).expect("habit"),
+                original_entries: &data.entries,
+                computed: &data.computed,
+            }
+        };
+        for kind in [
+            WidgetKind::Checkmark,
+            WidgetKind::Frequency,
+            WidgetKind::Score,
+            WidgetKind::History,
+            WidgetKind::Streaks,
+            WidgetKind::Target,
+        ] {
+            for (label, uuid) in [("yes/no", &yes_no[0]), ("numerical", &numerical[0])] {
+                let habits = [widget(uuid)];
+                report(
+                    &format!("build_widget {kind:?} ({label})"),
+                    repeat(20, || {
+                        time(|| {
+                            drop(std::hint::black_box(build_widget(
+                                kind, &habits, &prefs, clock,
+                            )))
+                        })
+                    }),
+                );
+            }
+        }
     }
     if on("foreground") {
         report(
