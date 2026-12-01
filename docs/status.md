@@ -2,7 +2,7 @@
 
 The orchestrator keeps this file up to date. It's the resume point after compaction or a crash.
 
-## Current milestone: M2 done (m2) · M3 in progress
+## Current milestone: M3 build done (T1/T2/T3 green incl. sign-in e2e) · T5 review + F3 core gaps in progress · M4 partly done (H1, M4-T)
 
 | Track | Owner | Branch/worktree | State | Notes |
 |---|---|---|---|---|
@@ -18,7 +18,9 @@ The orchestrator keeps this file up to date. It's the resume point after compact
 | H1 M4 hardening backlog (a–e) | agent | merged | done | server id + 3 rotation triggers (crash marker, cursor past log end, `rotate-server-id`); ID tokens rejected via azp+scope; dashboard columns whole; logs on stderr, NO_COLOR/json. 708 tests; 10k proptests 82/82 |
 | M3 C3 iOS shell (Linux-verified parts; SwiftUI unbuilt until SDK) | agent | merged | done | HabitsKit/HabitsCore/HabitsApp/HabitsWidget; 56 Swift tests on Linux incl. real core over FFI + dev-oidc/server sync; ios-codegen; SwiftUI is parse-checked only |
 | M3 C2 Android detail/charts/widgets | agent | merged | done | upstream drawing ports; 54 JVM tests + Roborazzi goldens (show/widget fixtures, dark/pure black); 4 instrumented (widget host); card heights match upstream refs; deviation android-1 |
-| M3 C1 Android infra + list/edit/settings/account | agent | worktree | in progress | detail screen/charts/widgets are C2 (:charts, :widgets modules) |
+| M3 C1 Android infra + list/edit/settings/account | agent | merged | done | all screens/dialogs; AppAuth+Keystore; AlarmManager per DST contract; WorkManager; 14+3 instrumented incl. sign-in e2e with server check; parity ours 122 PNGs; deviations android-2..4 |
+| T5 parity review | agent | worktree | in progress | writes docs/parity-review.md |
+| F3 core gaps (1)–(11) + shell updates | agent | worktree | in progress | renames Swift-keyword variants; labels into VMs; issuer event; widget_config out of nav stack |
 | M2 B2 store/server/auth/testkit | agent | merged | done | 474 tests; PROPTEST_CASES=10000 67/67; 8 HTTP scenarios; image 21.8MB; fixed serde_json float round-trip bug in sync |
 | M2 B3 dashboard | agent | merged | done | overview + detail pages, uPlot 1.6.32/htmx 2.0.11 vendored; 26 tests + insta; 12 Playwright shots reviewed by the orchestrator; T2 green on main |
 | D1 M5 deploy drafts (deploy/ only, BBS read-only) | agent | merged | done | port 10310; Caddy bearer/forward-auth split with header strip; 2 Authentik apps + habits-users group; 21/21 BBS lints on a scratch copy; docs/deploy.md runbook with [CONFIRM] items |
@@ -34,6 +36,7 @@ The orchestrator keeps this file up to date. It's the resume point after compact
 - Arm the deadman watchdog (the auto-mode classifier blocked the assistant from doing it).
 
 ## Log
+- 2026-12-01: C1 merged; main T1 730/730, T2 green, T3 green (17 instrumented + sign-in e2e: the server has the synced habit). parity-shots now also captures ours. T5 review and F3 started.
 - 2026-12-01: M4-T merged; T1 730/730; T4 3000 cases seed 23: 0 mismatches. C1 told about the DST alarm contract.
 - 2026-12-01: H1 merged (T1 708/708, T2 green). Doc follow-ups fixed (ADR 0005 ApplyResponse, deploy.md Authentik rebuild). Polish backlog: the uPlot History chart cuts its first axis label on phones (dashboard).
 - 2026-12-01: C3 merged; T2 green. Core-gap backlog from C3, held until C1/C2 merge because renames change the generated Kotlin:
