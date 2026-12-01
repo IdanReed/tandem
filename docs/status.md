@@ -19,7 +19,8 @@ The orchestrator keeps this file up to date. It's the resume point after compact
 | M3 C3 iOS shell (Linux-verified parts; SwiftUI unbuilt until SDK) | agent | merged | done | HabitsKit/HabitsCore/HabitsApp/HabitsWidget; 56 Swift tests on Linux incl. real core over FFI + dev-oidc/server sync; ios-codegen; SwiftUI is parse-checked only |
 | M3 C2 Android detail/charts/widgets | agent | merged | done | upstream drawing ports; 54 JVM tests + Roborazzi goldens (show/widget fixtures, dark/pure black); 4 instrumented (widget host); card heights match upstream refs; deviation android-1 |
 | M3 C1 Android infra + list/edit/settings/account | agent | merged | done | all screens/dialogs; AppAuth+Keystore; AlarmManager per DST contract; WorkManager; 14+3 instrumented incl. sign-in e2e with server check; parity ours 122 PNGs; deviations android-2..4 |
-| T5 parity review | agent | worktree | in progress | writes docs/parity-review.md |
+| T5 parity review | agent | merged | done | docs/parity-review.md: data identical everywhere; 38/38 screens have chrome/styling defects (D1–D16); cards 27 exact + 33 acceptable + 22 defects. D2/D4 routed to F3; the rest → polish track P2 after F3 |
+| M4 review (post-m2 crates + Android/iOS security) | agent | read-only | in progress | |
 | F3 core gaps (1)–(11) + shell updates | agent | worktree | in progress | renames Swift-keyword variants; labels into VMs; issuer event; widget_config out of nav stack |
 | M2 B2 store/server/auth/testkit | agent | merged | done | 474 tests; PROPTEST_CASES=10000 67/67; 8 HTTP scenarios; image 21.8MB; fixed serde_json float round-trip bug in sync |
 | M2 B3 dashboard | agent | merged | done | overview + detail pages, uPlot 1.6.32/htmx 2.0.11 vendored; 26 tests + insta; 12 Playwright shots reviewed by the orchestrator; T2 green on main |
