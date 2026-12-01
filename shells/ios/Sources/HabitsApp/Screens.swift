@@ -102,6 +102,7 @@ struct SyncStatusRow: View {
         HStack(spacing: 12) {
             Group {
                 switch sync.state {
+                case .loading: ProgressView()
                 case .signedOut: Image(systemName: "person.crop.circle.badge.xmark")
                 case .idle: Image(systemName: "checkmark.icloud")
                 case .syncing: ProgressView()

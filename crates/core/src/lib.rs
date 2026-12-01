@@ -78,8 +78,12 @@ fn dispatch(event: Event, model: &mut Model) -> Command<Effect, Event> {
                 return Command::done();
             }
             // Actions that can arrive on a cold start (a widget tap, a
-            // notification button, a picked file) wait for the load.
-            e @ (Event::Notification(_) | Event::Widget(_) | Event::ImportData(_)) => {
+            // notification button, a picked file, a background sync) wait
+            // for the load.
+            e @ (Event::Notification(_)
+            | Event::Widget(_)
+            | Event::ImportData(_)
+            | Event::App(AppEvent::SyncRequested)) => {
                 model.queued.push(e);
                 return Command::done();
             }

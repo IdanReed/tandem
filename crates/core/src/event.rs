@@ -82,7 +82,9 @@ pub enum AppEvent {
     /// screen. Ignored at the root (the shell exits when
     /// `ViewModel.back_exits_app`).
     Back,
-    /// Manual or background (WorkManager / BGAppRefresh) sync.
+    /// Manual or background (WorkManager / BGAppRefresh) sync. Before the
+    /// core has loaded it is queued; the round starts once the account has
+    /// loaded (`SyncStateVm::Loading` until then), if signed in.
     SyncRequested,
 }
 

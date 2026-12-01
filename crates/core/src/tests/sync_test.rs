@@ -169,6 +169,55 @@ fn signed_out_devices_never_sync() {
 }
 
 #[test]
+fn the_sync_state_is_loading_until_the_stored_session_is_read() {
+    let mut shell = Shell::new().not_first_run();
+    assert_eq!(shell.view().sync.state, SyncStateVm::Loading);
+    shell.park_auth_load = true;
+    let mut shell = shell.start();
+    // The core is ready, the account isn't: neither signed in nor out.
+    assert!(!shell.view().loading);
+    let sync = shell.view().sync;
+    assert_eq!(sync.state, SyncStateVm::Loading);
+    assert_eq!(sync.label, "Loading…");
+    assert!(!sync.signed_in);
+    shell.finish_auth_load();
+    assert_eq!(shell.view().sync.state, SyncStateVm::SignedOut);
+}
+
+#[test]
+fn a_sync_requested_before_the_core_loads_runs_once_the_account_has() {
+    let mut shell = Shell::new().not_first_run();
+    shell.stored_session = Some(session(shell.now_ms + 3_600_000));
+    shell.park_auth_load = true;
+    // A background sync wakes a cold process: the request comes first.
+    shell.send(Event::App(AppEvent::SyncRequested));
+    let mut shell = shell.start();
+    assert!(!shell.view().loading);
+    assert_eq!(shell.view().sync.state, SyncStateVm::Loading);
+    assert!(shell.http.is_empty(), "no round before the session is read");
+    // Once it is, one round runs (the request and the start's own sync are
+    // the same round).
+    shell.finish_auth_load();
+    assert_eq!(shell.view().sync.state, SyncStateVm::Syncing);
+    let mut server = FakeServer::new(shell.now_ms);
+    serve(&mut shell, &mut server);
+    assert_eq!(server.requests, 1);
+    assert_eq!(shell.view().sync.state, SyncStateVm::Idle);
+    assert_eq!(shell.model.sync_rounds, 1);
+}
+
+#[test]
+fn a_sync_requested_while_signed_out_does_nothing() {
+    let mut shell = Shell::new().not_first_run();
+    shell.send(Event::App(AppEvent::SyncRequested));
+    let mut shell = shell.start();
+    assert_eq!(shell.view().sync.state, SyncStateVm::SignedOut);
+    shell.send(Event::App(AppEvent::SyncRequested));
+    assert!(shell.http.is_empty());
+    assert_eq!(shell.model.sync_rounds, 0);
+}
+
+#[test]
 fn startup_sync_then_debounced_push() {
     let mut shell = signed_in(1);
     let mut server = FakeServer::new(shell.now_ms);

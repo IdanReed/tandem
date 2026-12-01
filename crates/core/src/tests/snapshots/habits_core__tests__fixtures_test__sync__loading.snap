@@ -1,0 +1,12 @@
+---
+source: crates/core/src/tests/fixtures_test.rs
+expression: json
+---
+{
+  "state": "Loading",
+  "label": "Loading…",
+  "pending": 0,
+  "error": null,
+  "signed_in": false,
+  "account": null
+}

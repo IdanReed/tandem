@@ -237,6 +237,6 @@ extension ViewModel {
             search: nil, hint: nil, addLabel: ""),
         detail: nil, historyEditor: nil, edit: nil, settings: nil, intro: nil, about: nil,
         widgetConfig: nil, dialog: nil,
-        sync: SyncVm(state: .signedOut, label: "", pending: 0, error: nil, signedIn: false, account: nil)
+        sync: SyncVm(state: .loading, label: "", pending: 0, error: nil, signedIn: false, account: nil)
     )
 }

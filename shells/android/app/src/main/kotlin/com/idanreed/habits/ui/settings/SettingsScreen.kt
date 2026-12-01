@@ -126,6 +126,7 @@ fun SyncStatus(sync: SyncVm, modifier: Modifier = Modifier) {
     val colors = LocalHabitsColors.current
     val (icon, tint) =
         when (sync.state) {
+            SyncStateVm.LOADING -> R.drawable.ic_sync to colors.contrast60
             SyncStateVm.SIGNEDOUT -> R.drawable.ic_account to colors.contrast60
             SyncStateVm.IDLE -> R.drawable.ic_cloud_done to colors.accent
             SyncStateVm.SYNCING -> R.drawable.ic_sync to colors.accent

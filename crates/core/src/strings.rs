@@ -248,6 +248,7 @@ pub const SYNC_NEVER: &str = "Never synced";
 pub const SYNC_IN_PROGRESS: &str = "Syncing…";
 pub const SYNC_OFFLINE: &str = "Offline. Changes will sync when the server is reachable.";
 pub const SYNC_SIGNED_OUT: &str = "Not signed in";
+pub const SYNC_LOADING: &str = "Loading…";
 pub const SYNC_SESSION_EXPIRED: &str = "Session expired. Sign in again to sync.";
 pub const SYNC_FAILED: &str = "Sync failed";
 pub const SIGN_IN_FAILED: &str = "Sign-in failed.";

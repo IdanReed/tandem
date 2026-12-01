@@ -19,16 +19,19 @@ import kotlinx.coroutines.withTimeoutOrNull
 /**
  * Background sync (docs/core.md, "Sync"): every 15 minutes while online,
  * WorkManager wakes the process and sends `AppEvent::SyncRequested`. The core
- * decides whether a round runs (signed in, loaded, none in flight); this
- * worker only keeps the process alive until the round settles.
+ * decides whether a round runs (signed in, none in flight; a request made
+ * before it has loaded waits for the load); this worker only keeps the
+ * process alive until the round settles.
  */
 class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         val core = (applicationContext as HabitsApp).core
-        withTimeoutOrNull(20_000) { core.view.first { !it.loading } } ?: return Result.retry()
-        if (!core.view.value.sync.signedIn) return Result.success()
         core.update(Event.App(AppEvent.SyncRequested))
-        // The round claims its state asynchronously; then wait for it to end.
+        // `LOADING` until the core has read the stored session.
+        val loaded =
+            withTimeoutOrNull(20_000) { core.view.first { it.sync.state != SyncStateVm.LOADING } } ?: return Result.retry()
+        if (!loaded.sync.signedIn) return Result.success()
+        // The round's state arrives with the next render; then wait for it to end.
         withTimeoutOrNull(3_000) { core.view.first { it.sync.state == SyncStateVm.SYNCING } }
         withTimeoutOrNull(120_000) { core.view.first { it.sync.state != SyncStateVm.SYNCING } }
         return Result.success()

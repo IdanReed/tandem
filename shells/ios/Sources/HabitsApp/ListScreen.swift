@@ -355,7 +355,7 @@ struct SyncBadge: View {
                 case .syncing: ProgressView()
                 case .offline: Image(systemName: "icloud.slash")
                 case .error: Image(systemName: "exclamationmark.icloud")
-                case .idle, .signedOut: Image(systemName: sync.pending > 0 ? "arrow.triangle.2.circlepath.icloud" : "checkmark.icloud")
+                case .idle, .signedOut, .loading: Image(systemName: sync.pending > 0 ? "arrow.triangle.2.circlepath.icloud" : "checkmark.icloud")
                 }
             }
             .accessibilityLabel(sync.label)

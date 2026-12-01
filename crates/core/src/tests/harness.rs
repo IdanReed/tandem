@@ -227,6 +227,8 @@ pub struct Shell {
     pub auth_log: Vec<AuthOperation>,
     /// Park `Auth::SignOut` instead of answering it (a slow keystore).
     pub park_sign_out: bool,
+    /// Park `Auth::Load` instead of answering it (a slow keystore at start).
+    pub park_auth_load: bool,
     pub parked_auth: Vec<Request<AuthOperation>>,
     pub platform_log: Vec<PlatformOperation>,
     pub notify_log: Vec<NotifyOperation>,
@@ -268,6 +270,7 @@ impl Shell {
             sign_in_result: AuthResult::Cancelled,
             auth_log: Vec::new(),
             park_sign_out: false,
+            park_auth_load: false,
             parked_auth: Vec::new(),
             platform_log: Vec::new(),
             notify_log: Vec::new(),
@@ -364,7 +367,9 @@ impl Shell {
             }
             Effect::Auth(mut request) => {
                 self.auth_log.push(request.operation.clone());
-                if self.park_sign_out && request.operation == AuthOperation::SignOut {
+                if (self.park_sign_out && request.operation == AuthOperation::SignOut)
+                    || (self.park_auth_load && request.operation == AuthOperation::Load)
+                {
                     self.parked_auth.push(request);
                     return;
                 }
@@ -434,6 +439,21 @@ impl Shell {
             self.stored_session = None;
             request
                 .resolve(AuthResult::Done)
+                .expect("auth request resolves");
+        }
+        self.settle();
+    }
+
+    /// Answers the parked `Auth::Load` requests with the stored session,
+    /// then settles.
+    pub fn finish_auth_load(&mut self) {
+        self.park_auth_load = false;
+        for mut request in std::mem::take(&mut self.parked_auth) {
+            assert_eq!(request.operation, AuthOperation::Load);
+            request
+                .resolve(AuthResult::Session {
+                    session: self.stored_session.clone(),
+                })
                 .expect("auth request resolves");
         }
         self.settle();

@@ -456,6 +456,9 @@ pub struct SyncVm {
 #[derive(Facet, Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
 #[repr(C)]
 pub enum SyncStateVm {
+    /// The core or the stored session hasn't loaded yet: not known to be
+    /// signed in or out. A `SyncRequested` sent now still runs.
+    Loading,
     SignedOut,
     Idle,
     Syncing,

@@ -57,7 +57,7 @@ Effects that need an activity go through `UiRequests` (a buffered channel the ac
 
 ### Sync
 
-The core syncs on start, foreground, after edits and every 15 minutes while running. `SyncWorker` (WorkManager, 15 min, network required) wakes a backgrounded app: it waits for the core to load, sends `AppEvent::SyncRequested` if signed in, and waits for the round to end.
+The core syncs on start, foreground, after edits and every 15 minutes while running. `SyncWorker` (WorkManager, 15 min, network required) wakes a backgrounded app: it sends `AppEvent::SyncRequested` at once (the core queues it until it has loaded), waits while `SyncVm.state` is `LOADING`, and if signed in waits for the round to end.
 
 ## Permissions
 

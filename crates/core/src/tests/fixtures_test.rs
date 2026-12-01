@@ -290,6 +290,11 @@ fn cases() -> Vec<(String, String)> {
         crux_http::protocol::HttpResult::Err(crux_http::HttpError::Io("offline".to_owned()))
     });
     c.add("sync__offline", &offline.view().sync);
+    // A cold start before the stored session is read.
+    let mut loading = Shell::new().not_first_run();
+    loading.park_auth_load = true;
+    let loading = loading.start();
+    c.add("sync__loading", &loading.view().sync);
 
     let intro = Shell::new().start();
     c.add("intro__first_run", &intro.view().intro);

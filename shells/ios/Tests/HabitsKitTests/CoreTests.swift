@@ -131,14 +131,37 @@ final class CoreTests: XCTestCase {
         XCTAssertTrue(shell.executor.wait { result == true })
     }
 
-    func testBackgroundSyncWhenSignedOutFinishesAfterSettling() {
+    func testBackgroundSyncWhenSignedOutFinishes() {
         var view = ViewModel.placeholder
         view.loading = false
+        view.sync.state = .signedOut
         let (shell, _) = fakeBridgeShell(view: view)
         defer { shell.close() }
         var result: Bool?
         let sync = BackgroundSync(core: shell.executor.sync { shell.core })
-        shell.executor.sync { sync.run(timeout: 5, settle: 0.05) { result = $0 } }
+        shell.executor.sync { sync.run(timeout: 5) { result = $0 } }
         XCTAssertTrue(shell.executor.wait(timeout: 2) { result == true })
+    }
+
+    /// A cold launch: the request goes in at once (the core queues it), and
+    /// the wait lasts until the core has read the stored session.
+    func testBackgroundSyncWaitsWhileTheAccountLoads() {
+        let (shell, bridge) = fakeBridgeShell(view: .placeholder)
+        defer { shell.close() }
+        var result: Bool?
+        let sync = BackgroundSync(core: shell.executor.sync { shell.core })
+        shell.executor.sync { sync.run(timeout: 5) { result = $0 } }
+        XCTAssertEqual(bridge.events, [.app(.syncRequested)])
+        Thread.sleep(forTimeInterval: 0.1)
+        XCTAssertNil(shell.executor.sync { result }, "still loading")
+        // Loaded, signed in: the queued request's round runs and ends.
+        bridge.viewModel.loading = false
+        bridge.viewModel.sync = SyncVm(state: .syncing, label: "", pending: 0, error: nil, signedIn: true, account: "alice")
+        bridge.emit([Request(id: 1, effect: .render(RenderOperation()))])
+        XCTAssertTrue(shell.wait { $0.sync.state == .syncing })
+        XCTAssertNil(shell.executor.sync { result })
+        bridge.viewModel.sync.state = .idle
+        bridge.emit([Request(id: 2, effect: .render(RenderOperation()))])
+        XCTAssertTrue(shell.executor.wait { result == true })
     }
 }

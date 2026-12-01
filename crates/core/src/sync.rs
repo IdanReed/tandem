@@ -185,8 +185,12 @@ pub fn on_signed_out(model: &mut Model) -> Cmd {
 // ── triggers ──
 
 /// Start a round now if possible, or right after the running one.
+///
+/// Before the stored session is read there is nothing to sync with yet;
+/// that read starts a round itself when it finds a session
+/// ([`on_auth_loaded`]), so a request made while loading still runs.
 pub fn trigger(model: &mut Model) -> Cmd {
-    if model.phase != Phase::Ready || model.account.session.is_none() {
+    if model.phase != Phase::Ready || !model.account.loaded || model.account.session.is_none() {
         return Command::done();
     }
     if model.sync.round.is_some() {
@@ -589,7 +593,10 @@ pub fn view(model: &Model) -> SyncVm {
             format!("Last synced {} {time}", t.date.to_csv_string())
         }
     });
-    let (state, label, error) = if !signed_in {
+    let (state, label, error) = if !model.account.loaded {
+        // Neither signed in nor out yet: the stored session isn't read.
+        (SyncStateVm::Loading, strings::SYNC_LOADING.to_owned(), None)
+    } else if !signed_in {
         let label = match model.sync.problem {
             Some(SyncProblem::SessionExpired) => strings::SYNC_SESSION_EXPIRED,
             _ => strings::SYNC_SIGNED_OUT,
