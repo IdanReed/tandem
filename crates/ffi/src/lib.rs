@@ -1,14 +1,19 @@
-//! The FFI surface over `habits-core`, exported with BoltFFI.
+//! The FFI surface over `habits-core`, exported with BoltFFI (ADR 0005).
 //!
-//! An [`EffectRouter`] wraps the Crux [`Core`]: `Store` requests go to a Rust
-//! SQLite worker ([`store::StoreHandler`]); everything else is serialized
-//! (bincode) and handed to the shell through [`CruxShell::process_effects`].
+//! An [`EffectRouter`] wraps the Crux [`Core`]:
+//! - `Store` requests go to the store worker ([`store::Store`] over
+//!   `habits_store::DeviceStore`);
+//! - `Io` requests go to the io worker ([`io::execute`] over `habits-io`);
+//! - everything else is serialized (bincode) as the shell-facing [`Effect`]
+//!   and handed to the shell through [`CruxShell::process_effects`].
 //!
 //! All effects reach the shell through that callback, asynchronously and
 //! possibly from a Rust worker thread, so [`CoreFfi::update`] and
 //! [`CoreFfi::resolve`] return nothing. Shells must hop to their UI thread.
 
+pub mod io;
 pub mod store;
+pub mod worker;
 
 use std::{
     path::PathBuf,
@@ -22,18 +27,29 @@ use crux_core::{
     macros::effect,
     render::RenderOperation,
 };
+use crux_http::protocol::HttpRequest;
 use habits_core::Habits;
+use habits_core::effects::{
+    AuthOperation, IoOperation, NotifyOperation, PlatformOperation, StoreOperation, TimeOperation,
+    WidgetsOperation,
+};
 
-use crate::store::StoreHandler;
+use crate::worker::Worker;
 
 /// The effects a shell performs. This, not `habits_core::Effect`, is what
 /// gets serialized and what gets foreign types, so Rust-handled effects
-/// (`Store`) never appear in shell code. Each shell-bound core effect is
-/// mapped onto it explicitly in the routing closure below.
+/// (`Store`, `Io`) never appear in shell code. Each shell-bound core effect
+/// is mapped onto it explicitly in the routing closure below.
 #[effect(facet_typegen)]
 #[derive(Debug)]
 pub enum Effect {
     Render(RenderOperation),
+    Http(HttpRequest),
+    Time(TimeOperation),
+    Auth(AuthOperation),
+    Notify(NotifyOperation),
+    Platform(PlatformOperation),
+    Widgets(WidgetsOperation),
 }
 
 /// Implemented by the shell.
@@ -62,17 +78,24 @@ impl Routes<Habits> for EffectRoutes {
     }
 }
 
+/// The Rust-side workers, handed out of the route builder.
+struct Workers {
+    store: Arc<Worker<StoreOperation>>,
+    io: Arc<Worker<IoOperation>>,
+}
+
 /// The core, as the shell sees it.
 ///
-/// Dropping it (Kotlin: `close()`) flushes pending writes before returning.
+/// Dropping it (Kotlin: `close()`) finishes pending writes before returning.
 pub struct CoreFfi {
     router: Arc<EffectRouter<Habits, EffectRoutes>>,
-    store: Arc<StoreHandler>,
+    workers: Workers,
 }
 
 impl Drop for CoreFfi {
     fn drop(&mut self) {
-        self.store.shutdown();
+        self.workers.io.shutdown();
+        self.workers.store.shutdown();
     }
 }
 
@@ -80,34 +103,53 @@ impl Drop for CoreFfi {
 #[allow(clippy::needless_pass_by_value)] // FFI signatures take owned values
 impl CoreFfi {
     /// Create a core persisting to the SQLite file at `db_path` (created if
-    /// missing, parent directories included). Send `Event::Start` next.
+    /// missing, parent directories included). Send `AppEvent::Start` next.
     ///
     /// # Panics
-    /// If the store worker thread can't be spawned.
+    /// If a worker thread can't be spawned.
     pub fn new(shell: Arc<dyn CruxShell>, db_path: String) -> Self {
-        let mut store_slot = None;
-        let store_out = &mut store_slot;
+        let mut slot = None;
+        let out = &mut slot;
         let router = EffectRouter::new(Core::new(), move |routes: EffectRoutes| {
-            let store = Arc::new(StoreHandler::spawn(
-                PathBuf::from(db_path),
+            let path = PathBuf::from(db_path);
+            let store = Arc::new(Worker::spawn(
+                "habits-store",
                 routes.router.clone(),
+                move || store::Store::open(&path),
+                store::Store::execute,
             ));
-            *store_out = Some(Arc::clone(&store));
+            let io = Arc::new(Worker::spawn(
+                "habits-io",
+                routes.router.clone(),
+                || (),
+                |(), op: &IoOperation| io::execute(op),
+            ));
+            *out = Some(Workers {
+                store: Arc::clone(&store),
+                io: Arc::clone(&io),
+            });
 
-            move |effect| match effect {
-                habits_core::Effect::Store(request) => store.handle(request),
-                habits_core::Effect::Render(request) => {
-                    let bytes = routes
-                        .serialized
-                        .serialize(Effect::Render(request))
-                        .expect("a Render request always serializes");
-                    shell.process_effects(bytes);
-                }
+            move |effect| {
+                let to_shell = match effect {
+                    habits_core::Effect::Store(request) => return store.handle(request),
+                    habits_core::Effect::Io(request) => return io.handle(request),
+                    habits_core::Effect::Render(r) => Effect::Render(r),
+                    habits_core::Effect::Http(r) => Effect::Http(r),
+                    habits_core::Effect::Time(r) => Effect::Time(r),
+                    habits_core::Effect::Auth(r) => Effect::Auth(r),
+                    habits_core::Effect::Notify(r) => Effect::Notify(r),
+                    habits_core::Effect::Platform(r) => Effect::Platform(r),
+                    habits_core::Effect::Widgets(r) => Effect::Widgets(r),
+                };
+                let bytes = routes
+                    .serialized
+                    .serialize(to_shell)
+                    .expect("shell-bound requests always serialize");
+                shell.process_effects(bytes);
             }
         });
-        let store = store_slot.expect("EffectRouter::new runs the route builder");
-
-        Self { router, store }
+        let workers = slot.expect("EffectRouter::new runs the route builder");
+        Self { router, workers }
     }
 
     /// Send a bincode-serialized `Event`.

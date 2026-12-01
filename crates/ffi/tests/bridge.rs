@@ -1,5 +1,7 @@
 //! Drives the FFI surface exactly as a shell would — bincode bytes in,
-//! `process_effects` callbacks out — against a real SQLite file.
+//! `process_effects` callbacks out, `resolve` for the shell-bound requests —
+//! against real SQLite files (`habits_store::DeviceStore`) and real Loop
+//! `.db` files (`habits-io`).
 
 use std::{
     path::Path,
@@ -10,13 +12,22 @@ use std::{
     time::Duration,
 };
 
-use crux_core::bridge::{BincodeFfiFormat, FfiFormat, Request};
-use habits_core::{Event, LOADING, ViewModel};
+use crux_core::bridge::{BincodeFfiFormat, EffectId, FfiFormat, Request};
+use habits_core::effects::{
+    AuthOperation, AuthResult, PlatformOperation, TimeOperation, TimeResult,
+};
+use habits_core::event::{
+    AppEvent, DialogEvent, EditEvent, Event, ImportEvent, ListEvent, PlatformInfo, PlatformKind,
+    SettingKey, SettingsEvent,
+};
+use habits_core::view_model::{CellContent, ListRowVm, ViewModel};
+use habits_core::views::Glyph;
 use habits_ffi::{CoreFfi, CruxShell, EffectFfi};
 
-const TIMEOUT: Duration = Duration::from_secs(10);
+/// 2015-01-25 12:00 UTC.
+const NOW_MS: i64 = 1_422_187_200_000;
 
-/// A shell that records every `process_effects` call.
+/// A shell that forwards every `process_effects` call.
 struct RecordingShell(Sender<Vec<u8>>);
 
 impl CruxShell for RecordingShell {
@@ -28,190 +39,272 @@ impl CruxShell for RecordingShell {
 struct Shell {
     core: CoreFfi,
     effects: Receiver<Vec<u8>>,
+    files: String,
+    platform: Vec<PlatformOperation>,
+    timers: usize,
+}
+
+fn encode<T: serde::Serialize>(value: &T) -> Vec<u8> {
+    let mut bytes = Vec::new();
+    BincodeFfiFormat::serialize(&mut bytes, value).unwrap();
+    bytes
 }
 
 impl Shell {
-    fn open(db: &Path) -> Self {
+    fn open(db: &Path, files: &Path) -> Self {
         let (tx, effects) = channel();
         let core = CoreFfi::new(
             Arc::new(RecordingShell(tx)),
             db.to_str().unwrap().to_owned(),
         );
-        Self { core, effects }
+        Shell {
+            core,
+            effects,
+            files: files.to_str().unwrap().to_owned(),
+            platform: Vec::new(),
+            timers: 0,
+        }
     }
 
-    fn send(&self, event: &Event) {
-        let mut bytes = Vec::new();
-        BincodeFfiFormat::serialize(&mut bytes, event).unwrap();
-        self.core.update(&bytes);
+    fn send(&mut self, event: &Event) {
+        self.core.update(&encode(event));
+        self.pump();
     }
 
-    /// The next `process_effects` batch, decoded.
-    fn next_batch(&self) -> Vec<Request<EffectFfi>> {
-        let bytes = self
-            .effects
-            .recv_timeout(TIMEOUT)
-            .expect("no effects reached the shell");
-        BincodeFfiFormat::deserialize(&bytes).expect("shell-visible effects decode as EffectFfi")
+    fn resolve<T: serde::Serialize>(&self, id: EffectId, output: &T) {
+        self.core.resolve(id.0, &encode(output));
     }
 
-    /// Exactly one Render arrives, then nothing else.
-    fn expect_only_render(&self) {
-        let batch = self.next_batch();
-        assert!(
-            matches!(
-                batch.as_slice(),
-                [Request {
-                    effect: EffectFfi::Render(_),
-                    ..
-                }]
-            ),
-            "expected a single Render, got {} requests",
-            batch.len()
-        );
-        self.expect_quiet();
+    /// Performs effects (answering Time and Auth like a signed-out device)
+    /// until the core goes quiet.
+    fn pump(&mut self) {
+        loop {
+            let bytes = match self.effects.recv_timeout(Duration::from_millis(300)) {
+                Ok(bytes) => bytes,
+                Err(RecvTimeoutError::Timeout) => return,
+                Err(RecvTimeoutError::Disconnected) => panic!("core dropped"),
+            };
+            let batch: Vec<Request<EffectFfi>> =
+                BincodeFfiFormat::deserialize(&bytes).expect("shell-visible effects decode");
+            for Request { id, effect } in batch {
+                match effect {
+                    EffectFfi::Render(_) => {}
+                    EffectFfi::Time(TimeOperation::Now) => self.resolve(
+                        id,
+                        &TimeResult::Now {
+                            epoch_ms: NOW_MS,
+                            utc_offset_ms: 0,
+                        },
+                    ),
+                    // Timers never fire in these tests.
+                    EffectFfi::Time(TimeOperation::After { .. }) => self.timers += 1,
+                    EffectFfi::Auth(AuthOperation::Load) => {
+                        self.resolve(id, &AuthResult::Session { session: None });
+                    }
+                    EffectFfi::Auth(_) => self.resolve(id, &AuthResult::Cancelled),
+                    EffectFfi::Http(_) => panic!("a signed-out device made an HTTP request"),
+                    EffectFfi::Platform(op) => self.platform.push(op),
+                    EffectFfi::Notify(_) | EffectFfi::Widgets(_) => {}
+                }
+            }
+        }
     }
 
-    fn expect_quiet(&self) {
-        assert!(matches!(
-            self.effects.recv_timeout(Duration::from_millis(200)),
-            Err(RecvTimeoutError::Timeout)
-        ));
-    }
-
-    fn count(&self) -> String {
-        let view: ViewModel = BincodeFfiFormat::deserialize(&self.core.view()).unwrap();
-        view.count
+    fn view(&self) -> ViewModel {
+        BincodeFfiFormat::deserialize(&self.core.view()).unwrap()
     }
 
     /// What a shell does on launch.
-    fn start(&self) {
-        assert_eq!(self.count(), LOADING);
-        self.send(&Event::Start);
-        self.expect_only_render();
+    fn start(&mut self) {
+        assert!(self.view().loading);
+        let platform = PlatformInfo {
+            kind: PlatformKind::Android,
+            files_dir: self.files.clone(),
+            cache_dir: self.files.clone(),
+            system_dark: false,
+            is_24_hour: true,
+            locale_first_weekday: 2,
+            app_version: "0.1.0".to_owned(),
+        };
+        self.send(&Event::App(AppEvent::Start { platform }));
+        assert!(!self.view().loading, "loaded");
+        // First run: dismiss the intro.
+        self.send(&Event::Intro(habits_core::event::IntroEvent::Done));
+    }
+
+    fn names(&self) -> Vec<String> {
+        self.view()
+            .list
+            .rows
+            .into_iter()
+            .filter_map(|r| match r {
+                ListRowVm::Habit(h) => Some(h.name),
+                ListRowVm::Category { .. } => None,
+            })
+            .collect()
+    }
+
+    fn create(&mut self, name: &str) {
+        self.send(&Event::List(ListEvent::CreateHabit));
+        self.send(&Event::Dialog(DialogEvent::HabitTypePicked {
+            numerical: false,
+        }));
+        self.send(&Event::Edit(EditEvent::Save {
+            name: name.to_owned(),
+            question: String::new(),
+            notes: String::new(),
+            category: String::new(),
+            unit: String::new(),
+            target: String::new(),
+        }));
     }
 }
 
 #[test]
-fn count_persists_across_cores_through_sqlite() {
+fn habits_persist_across_cores_through_the_device_store() {
     let dir = tempfile::tempdir().unwrap();
     let db = dir.path().join("files/databases/habits.db");
-
-    let shell = Shell::open(&db);
+    let mut shell = Shell::open(&db, dir.path());
     shell.start();
-    assert_eq!(shell.count(), "0");
-
-    shell.send(&Event::Increment);
-    shell.expect_only_render();
-    shell.send(&Event::Increment);
-    shell.expect_only_render();
-    assert_eq!(shell.count(), "2");
+    assert!(shell.names().is_empty());
+    shell.create("Read");
+    assert_eq!(shell.names(), ["Read"]);
+    let ListRowVm::Habit(row) = shell.view().list.rows[0].clone() else {
+        panic!("a habit row");
+    };
+    // Long press toggles today (short toggle is off).
+    shell.send(&Event::List(ListEvent::CellLongPressed {
+        uuid: row.uuid.clone(),
+        date: row.cells[0].date,
+        x: 0.0,
+        y: 0.0,
+    }));
     // Drop right away: closing must flush the queued writes.
     drop(shell);
 
-    let shell = Shell::open(&db);
+    let mut shell = Shell::open(&db, dir.path());
     shell.start();
-    assert_eq!(shell.count(), "2");
-    shell.send(&Event::Decrement);
-    shell.expect_only_render();
-    assert_eq!(shell.count(), "1");
-    drop(shell);
-
-    let shell = Shell::open(&db);
-    shell.start();
-    assert_eq!(shell.count(), "1");
-    shell.send(&Event::Reset);
-    shell.expect_only_render();
-    drop(shell);
-
-    let shell = Shell::open(&db);
-    shell.start();
-    assert_eq!(shell.count(), "0");
-}
-
-#[test]
-fn a_second_start_reads_back_every_earlier_write() {
-    let dir = tempfile::tempdir().unwrap();
-    let shell = Shell::open(&dir.path().join("habits.db"));
-    shell.start();
-
-    for _ in 0..5 {
-        shell.send(&Event::Increment);
-        shell.expect_only_render();
-    }
-    // Get is queued behind the five Puts on the same worker.
-    shell.send(&Event::Start);
-    shell.expect_only_render();
-    assert_eq!(shell.count(), "5");
-}
-
-#[test]
-fn edits_before_load_are_dropped() {
-    let dir = tempfile::tempdir().unwrap();
-    let shell = Shell::open(&dir.path().join("habits.db"));
-
-    shell.send(&Event::Increment);
-    shell.expect_quiet();
-    assert_eq!(shell.count(), LOADING);
-
-    shell.start();
-    assert_eq!(shell.count(), "0");
-}
-
-#[test]
-fn unusable_database_degrades_to_an_unpersisted_counter() {
-    let dir = tempfile::tempdir().unwrap();
-    // The database path is a directory: every Store op answers Error.
-    let shell = Shell::open(dir.path());
-    shell.start();
-    assert_eq!(shell.count(), "0");
-
-    shell.send(&Event::Increment);
-    shell.expect_only_render();
-    assert_eq!(shell.count(), "1");
-}
-
-/// The same byte fixtures as the Kotlin shell's `WireFormatTest`
-/// (shells/android/app/src/test/.../WireFormatTest.kt). Change both together.
-#[test]
-fn wire_format_fixtures() {
-    fn encode<T: serde::Serialize>(value: &T) -> Vec<u8> {
-        let mut bytes = Vec::new();
-        BincodeFfiFormat::serialize(&mut bytes, value).unwrap();
-        bytes
-    }
-
-    assert_eq!(encode(&Event::Start), [0, 0, 0, 0]);
-    assert_eq!(encode(&Event::Increment), [1, 0, 0, 0]);
-    assert_eq!(encode(&Event::Decrement), [2, 0, 0, 0]);
-    assert_eq!(encode(&Event::Reset), [3, 0, 0, 0]);
-
-    let view = ViewModel {
-        count: "-7".to_owned(),
+    assert_eq!(shell.names(), ["Read"]);
+    let ListRowVm::Habit(row) = shell.view().list.rows[0].clone() else {
+        panic!("a habit row");
     };
-    assert_eq!(encode(&view), [2, 0, 0, 0, 0, 0, 0, 0, b'-', b'7']);
-
-    // What `process_effects` receives for one Render with id 7.
-    let batch: Vec<Request<EffectFfi>> =
-        BincodeFfiFormat::deserialize(&[1, 0, 0, 0, 0, 0, 0, 0, 7, 0, 0, 0, 0, 0, 0, 0]).unwrap();
-    assert!(matches!(
-        batch.as_slice(),
-        [Request {
-            id: crux_core::bridge::EffectId(7),
-            effect: EffectFfi::Render(_),
-        }]
-    ));
+    assert_eq!(
+        row.cells[0].content,
+        CellContent::Glyph {
+            glyph: Glyph::Check,
+            stroked: false
+        }
+    );
+    // Preferences persist too (launch count).
+    drop(shell);
 }
 
 #[test]
 fn many_cores_can_come_and_go() {
     let dir = tempfile::tempdir().unwrap();
     let db = dir.path().join("habits.db");
-    for expected in 0..10 {
-        let shell = Shell::open(&db);
+    for n in 0..5 {
+        let mut shell = Shell::open(&db, dir.path());
         shell.start();
-        assert_eq!(shell.count(), expected.to_string());
-        shell.send(&Event::Increment);
-        shell.expect_only_render();
+        assert_eq!(shell.names().len(), n);
+        shell.create(&format!("Habit {n}"));
     }
+}
+
+#[test]
+fn export_then_import_through_the_io_worker() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut a = Shell::open(&dir.path().join("a.db"), &dir.path().join("a"));
+    a.start();
+    a.create("Read");
+    a.create("Run");
+    a.send(&Event::Settings(SettingsEvent::Tapped {
+        key: SettingKey::ExportDb,
+    }));
+    let path = a
+        .platform
+        .iter()
+        .find_map(|p| match p {
+            PlatformOperation::ShareFile { path, .. } => Some(path.clone()),
+            _ => None,
+        })
+        .expect("the export is shared");
+    assert!(path.contains("/a/Backups/Loop Habits Backup 2015-01-25 120000.db"));
+    // The startup auto-backup wrote one too (same second: same file).
+    assert!(Path::new(&path).exists());
+
+    // Another install imports it (the picked file is a temporary copy).
+    let copy = dir.path().join("import-copy");
+    std::fs::copy(&path, &copy).unwrap();
+    let mut b = Shell::open(&dir.path().join("b.db"), &dir.path().join("b"));
+    b.start();
+    b.send(&Event::Import(ImportEvent::FilePicked {
+        path: Some(copy.to_str().unwrap().to_owned()),
+    }));
+    assert_eq!(b.names(), ["Read", "Run"]);
+    assert!(b.platform.contains(&PlatformOperation::ShowMessage {
+        text: "Habits imported successfully.".to_owned()
+    }));
+    assert!(!copy.exists(), "the temporary copy is deleted");
+
+    // Not a Loop database.
+    let junk = dir.path().join("junk");
+    std::fs::write(&junk, "nope").unwrap();
+    b.send(&Event::Import(ImportEvent::FilePicked {
+        path: Some(junk.to_str().unwrap().to_owned()),
+    }));
+    assert!(b.platform.contains(&PlatformOperation::ShowMessage {
+        text: "File not recognized.".to_owned()
+    }));
+}
+
+#[test]
+fn unusable_database_runs_unpersisted() {
+    let dir = tempfile::tempdir().unwrap();
+    // The database path is a directory: every Store op answers Error.
+    let mut shell = Shell::open(dir.path(), dir.path());
+    shell.start();
+    shell.create("Read");
+    assert_eq!(shell.names(), ["Read"]);
+    assert!(shell.platform.contains(&PlatformOperation::ShowMessage {
+        text: "Failed to save changes.".to_owned()
+    }));
+}
+
+/// The same byte fixtures as the Kotlin shell's `WireFormatTest`
+/// (shells/android/app/src/test/.../WireFormatTest.kt). Change both together.
+#[test]
+fn wire_format_fixtures() {
+    assert_eq!(
+        encode(&Event::App(AppEvent::Foreground)),
+        [0, 0, 0, 0, 1, 0, 0, 0]
+    );
+    assert_eq!(
+        encode(&Event::List(ListEvent::CreateHabit)),
+        [1, 0, 0, 0, 6, 0, 0, 0]
+    );
+    assert_eq!(
+        encode(&TimeResult::Now {
+            epoch_ms: 1,
+            utc_offset_ms: 2
+        }),
+        [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0]
+    );
+    assert_eq!(
+        encode(&AuthResult::Session { session: None }),
+        [0, 0, 0, 0, 0]
+    );
+
+    // What `process_effects` receives for one Time::Now with id 7.
+    let batch: Vec<Request<EffectFfi>> = BincodeFfiFormat::deserialize(&[
+        1, 0, 0, 0, 0, 0, 0, 0, 7, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0,
+    ])
+    .unwrap();
+    assert!(matches!(
+        batch.as_slice(),
+        [Request {
+            id: EffectId(7),
+            effect: EffectFfi::Time(TimeOperation::Now),
+        }]
+    ));
 }

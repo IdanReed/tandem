@@ -1,227 +1,176 @@
-//! The Rust-side handler for `habits_core::Effect::Store`.
-//!
-//! One worker thread owns the SQLite connection and serves requests in FIFO
-//! order, so writes land in the order the core issued them and a later `Get`
-//! always sees every earlier `Put`. Results go back through the
-//! [`EffectRouter`](crux_core::effects::EffectRouter) via [`ResolveSink`],
-//! which re-routes any follow-up effects (e.g. `Render` to the shell).
+//! The Rust-side handler for `habits_core::Effect::Store`: every operation
+//! is the matching `habits_store::DeviceStore` call (ADR 0004 device flow).
+//! It runs on the store worker, which owns the connection.
 
-use std::{
-    path::{Path, PathBuf},
-    sync::{
-        Mutex, MutexGuard, PoisonError, Weak,
-        mpsc::{Sender, channel},
-    },
-    thread::{self, JoinHandle},
-};
+use std::{collections::BTreeMap, path::Path};
 
-use crux_core::{Request, effects::ResolveSink};
-use habits_core::{StoreOperation, StoreResult};
-use rusqlite::{Connection, OptionalExtension, params};
+use habits_core::effects::{Snapshot, StoreOperation, StoreResult};
+use habits_store::DeviceStore;
 
-/// A key-value table in a SQLite file. M2 replaces this with `crates/store`.
-pub struct SqliteStore {
-    conn: Result<Connection, String>,
+/// The device database, or why it couldn't be opened. An unusable database
+/// answers every operation with `StoreResult::Error`; the core then runs
+/// unpersisted.
+pub struct Store {
+    db: Result<DeviceStore, String>,
 }
 
-impl SqliteStore {
-    /// Open (creating if needed) the database at `path`. Failure is not fatal:
-    /// every operation then answers [`StoreResult::Error`].
-    #[must_use]
+impl Store {
+    /// Open (creating if needed, parent directories included) the database at
+    /// `path`.
     pub fn open(path: &Path) -> Self {
-        Self {
-            conn: Self::try_open(path).map_err(|e| format!("open {}: {e}", path.display())),
-        }
-    }
-
-    fn try_open(path: &Path) -> Result<Connection, Box<dyn std::error::Error>> {
-        if let Some(dir) = path.parent() {
-            std::fs::create_dir_all(dir)?;
-        }
-        let conn = Connection::open(path)?;
-        conn.pragma_update(None, "journal_mode", "WAL")?;
-        conn.busy_timeout(std::time::Duration::from_secs(5))?;
-        conn.execute_batch(
-            "CREATE TABLE IF NOT EXISTS kv (
-                 key   TEXT PRIMARY KEY NOT NULL,
-                 value BLOB NOT NULL
-             ) STRICT;",
-        )?;
-        Ok(conn)
+        let db = (|| {
+            if let Some(dir) = path.parent() {
+                std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+            }
+            DeviceStore::open(path).map_err(|e| e.to_string())
+        })()
+        .map_err(|e| format!("open {}: {e}", path.display()));
+        Store { db }
     }
 
     /// Perform one operation.
     pub fn execute(&mut self, operation: &StoreOperation) -> StoreResult {
-        let conn = match &self.conn {
-            Ok(conn) => conn,
-            Err(message) => {
-                return StoreResult::Error {
-                    message: message.clone(),
-                };
-            }
+        let db = match &mut self.db {
+            Ok(db) => db,
+            Err(message) => return StoreResult::Error(message.clone()),
         };
         let result = match operation {
-            StoreOperation::Get { key } => conn
-                .query_row("SELECT value FROM kv WHERE key = ?1", params![key], |row| {
-                    row.get::<_, Vec<u8>>(0)
-                })
-                .optional()
-                .map(|value| StoreResult::Value { value }),
-            StoreOperation::Put { key, value } => conn
-                .execute(
-                    "INSERT INTO kv (key, value) VALUES (?1, ?2)
-                     ON CONFLICT (key) DO UPDATE SET value = excluded.value",
-                    params![key, value],
-                )
-                .map(|_| StoreResult::Written),
+            StoreOperation::Load { pref_keys } => load(db, pref_keys),
+            StoreOperation::ApplyLocal { changes, last_hlc } => db
+                .apply_local(changes, *last_hlc)
+                .map(|()| StoreResult::Done),
+            StoreOperation::Outbox { limit } => db.outbox(*limit).map(StoreResult::Outbox),
+            StoreOperation::Ack { up_to } => db.ack(*up_to).map(|()| StoreResult::Done),
+            StoreOperation::ApplyRemote {
+                changes,
+                cursor,
+                last_hlc,
+            } => db
+                .apply_remote(changes, *cursor, *last_hlc)
+                .map(|()| StoreResult::Done),
+            StoreOperation::SetPref { key, value } => {
+                db.set_pref(key, value).map(|()| StoreResult::Done)
+            }
+            StoreOperation::Reset { pref_keys } => db.reset().and_then(|()| load(db, pref_keys)),
         };
-        result.unwrap_or_else(|e| StoreResult::Error {
-            message: e.to_string(),
-        })
+        result.unwrap_or_else(|e| StoreResult::Error(e.to_string()))
     }
 }
 
-/// Owns the store worker thread.
-///
-/// [`StoreHandler::shutdown`] (also run on drop) closes the queue, lets the
-/// worker flush every request already queued, and waits for it, so a fresh
-/// core on the same file never races a write from the previous one.
-pub struct StoreHandler {
-    jobs: Mutex<Option<Sender<Request<StoreOperation>>>>,
-    worker: Mutex<Option<JoinHandle<()>>>,
-}
-
-impl StoreHandler {
-    /// Start the worker. The database is opened on the worker, off the
-    /// caller's (typically the UI) thread.
-    ///
-    /// # Panics
-    /// If the OS refuses to spawn a thread.
-    pub fn spawn<R>(db_path: PathBuf, sink: Weak<R>) -> Self
-    where
-        R: ResolveSink<StoreOperation> + Send + Sync + 'static,
-    {
-        let (jobs, queue) = channel::<Request<StoreOperation>>();
-        let worker = thread::Builder::new()
-            .name("habits-store".to_owned())
-            .spawn(move || {
-                let mut store = SqliteStore::open(&db_path);
-                while let Ok(mut request) = queue.recv() {
-                    let output = store.execute(&request.operation);
-                    // While the router is being torn down there is nobody to
-                    // tell, but the write above still happened.
-                    if let Some(sink) = sink.upgrade() {
-                        // Only fails if this request was already resolved,
-                        // which a once-only Store request never is.
-                        let _ = sink.resolve_request(&mut request, output);
-                    }
-                }
-            })
-            .expect("failed to spawn the store worker thread");
-
-        Self {
-            jobs: Mutex::new(Some(jobs)),
-            worker: Mutex::new(Some(worker)),
+fn load(db: &DeviceStore, pref_keys: &[String]) -> habits_store::Result<StoreResult> {
+    let snapshot = db.load()?;
+    let mut prefs = BTreeMap::new();
+    for key in pref_keys {
+        if let Some(value) = db.pref(key)? {
+            prefs.insert(key.clone(), value);
         }
     }
-
-    /// Queue a request. Never blocks on I/O. Dropped after [`Self::shutdown`].
-    pub fn handle(&self, request: Request<StoreOperation>) {
-        if let Some(jobs) = &*lock(&self.jobs) {
-            // Err only once the worker has exited, i.e. during teardown.
-            let _ = jobs.send(request);
-        }
-    }
-
-    /// Stop accepting requests, flush the queued ones, and wait for the
-    /// worker (unless called on the worker itself). Idempotent.
-    ///
-    /// Requests resolved during the flush still route their follow-up
-    /// effects, so the shell's `process_effects` must not block on the
-    /// thread calling this.
-    pub fn shutdown(&self) {
-        drop(lock(&self.jobs).take());
-        let worker = lock(&self.worker).take();
-        if let Some(worker) = worker
-            && worker.thread().id() != thread::current().id()
-        {
-            let _ = worker.join();
-        }
-    }
-}
-
-impl Drop for StoreHandler {
-    fn drop(&mut self) {
-        self.shutdown();
-    }
-}
-
-fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
-    mutex.lock().unwrap_or_else(PoisonError::into_inner)
+    Ok(StoreResult::Loaded(Box::new(Snapshot {
+        node: snapshot.node,
+        last_hlc: snapshot.last_hlc,
+        cursor: snapshot.cursor,
+        state: snapshot.state,
+        outbox_len: snapshot.outbox_len,
+        prefs,
+    })))
 }
 
 #[cfg(test)]
 mod tests {
+    use habits_sync::{Change, HabitField, Hlc};
+
     use super::*;
 
-    fn get(key: &str) -> StoreOperation {
-        StoreOperation::Get {
-            key: key.to_owned(),
-        }
+    fn keys() -> Vec<String> {
+        vec!["pref_theme".to_owned(), "missing".to_owned()]
     }
 
-    fn put(key: &str, value: &[u8]) -> StoreOperation {
-        StoreOperation::Put {
-            key: key.to_owned(),
-            value: value.to_vec(),
+    fn loaded(result: StoreResult) -> Snapshot {
+        match result {
+            StoreResult::Loaded(s) => *s,
+            other => panic!("expected a snapshot, got {other:?}"),
         }
     }
 
     #[test]
-    fn get_put_overwrite_and_reopen() {
+    fn every_operation_reaches_the_device_store() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("nested/dir/habits.db");
+        let mut store = Store::open(&path);
+        let first = loaded(store.execute(&StoreOperation::Load { pref_keys: keys() }));
+        assert_ne!(first.node, 0);
+        assert!(first.prefs.is_empty());
 
-        let mut store = SqliteStore::open(&path);
-        assert_eq!(store.execute(&get("a")), StoreResult::Value { value: None });
-        assert_eq!(store.execute(&put("a", b"one")), StoreResult::Written);
-        assert_eq!(store.execute(&put("a", b"two")), StoreResult::Written);
-        assert_eq!(store.execute(&put("b", b"")), StoreResult::Written);
+        let hlc = Hlc {
+            wall_ms: 1_000,
+            counter: 0,
+            node: first.node,
+        };
+        let change = Change::Habit {
+            habit: "abc".to_owned(),
+            field: HabitField::Name("Read".to_owned()),
+            hlc,
+        };
         assert_eq!(
-            store.execute(&get("a")),
-            StoreResult::Value {
-                value: Some(b"two".to_vec())
-            }
+            store.execute(&StoreOperation::ApplyLocal {
+                changes: vec![change.clone()],
+                last_hlc: hlc,
+            }),
+            StoreResult::Done
         );
+        assert_eq!(
+            store.execute(&StoreOperation::SetPref {
+                key: "pref_theme".to_owned(),
+                value: "1".to_owned(),
+            }),
+            StoreResult::Done
+        );
+        let StoreResult::Outbox(outbox) = store.execute(&StoreOperation::Outbox { limit: 10 })
+        else {
+            panic!("an outbox");
+        };
+        assert_eq!(outbox.len(), 1);
+        assert_eq!(outbox[0].1, change);
+        store.execute(&StoreOperation::Ack { up_to: outbox[0].0 });
+        store.execute(&StoreOperation::ApplyRemote {
+            changes: Vec::new(),
+            cursor: 9,
+            last_hlc: hlc,
+        });
         drop(store);
 
-        let mut reopened = SqliteStore::open(&path);
-        assert_eq!(
-            reopened.execute(&get("a")),
-            StoreResult::Value {
-                value: Some(b"two".to_vec())
-            }
-        );
-        assert_eq!(
-            reopened.execute(&get("b")),
-            StoreResult::Value {
-                value: Some(Vec::new())
-            }
-        );
+        let mut reopened = Store::open(&path);
+        let again = loaded(reopened.execute(&StoreOperation::Load { pref_keys: keys() }));
+        assert_eq!(again.node, first.node);
+        assert_eq!(again.cursor, 9);
+        assert_eq!(again.outbox_len, 0);
+        assert_eq!(again.state.habit("abc").unwrap().name.value, "Read");
+        assert_eq!(again.prefs.get("pref_theme").map(String::as_str), Some("1"));
+
+        // Reset: a new node, empty state, prefs kept.
+        let reset = loaded(reopened.execute(&StoreOperation::Reset { pref_keys: keys() }));
+        assert_ne!(reset.node, first.node);
+        assert!(reset.state.habit("abc").is_none());
+        assert_eq!(reset.prefs.get("pref_theme").map(String::as_str), Some("1"));
     }
 
     #[test]
     fn unopenable_store_answers_errors() {
         let dir = tempfile::tempdir().unwrap();
         // A directory where the database file should be.
-        let mut store = SqliteStore::open(dir.path());
+        let mut store = Store::open(dir.path());
         assert!(matches!(
-            store.execute(&get("a")),
-            StoreResult::Error { .. }
+            store.execute(&StoreOperation::Load {
+                pref_keys: Vec::new()
+            }),
+            StoreResult::Error(_)
         ));
         assert!(matches!(
-            store.execute(&put("a", b"x")),
-            StoreResult::Error { .. }
+            store.execute(&StoreOperation::SetPref {
+                key: "k".to_owned(),
+                value: "v".to_owned()
+            }),
+            StoreResult::Error(_)
         ));
     }
 }
