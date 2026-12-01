@@ -261,6 +261,39 @@ async fn claims_are_checked() {
     env.sync_ok(&token, &request(0, vec![])).await;
 }
 
+/// Authentik signs the ID token with the same key, `iss` and `aud` as the
+/// access token; only the access token has `azp`, `uid` and `scope`.
+#[tokio::test]
+async fn id_tokens_are_not_bearer_tokens() {
+    let env = env().await;
+    let issuer = &env.oidc.issuer;
+    let spec = TokenSpec::new("a").username("alice");
+    let id_token = issuer.current_key().sign(&issuer.id_token_claims(&spec));
+    env.assert_rejected(&id_token, "not an access token").await;
+    env.assert_rejected(&issuer.mint(&spec.clone().remove("azp")), "no azp")
+        .await;
+    env.assert_rejected(&issuer.mint(&spec.clone().remove("scope")), "no scope")
+        .await;
+    env.assert_rejected(
+        &issuer.mint(&spec.clone().set("scope", Value::Null)),
+        "no scope",
+    )
+    .await;
+    // Issued to another client that also lists this one in `aud`.
+    env.assert_rejected(
+        &issuer.mint(&spec.clone().set("azp", json!("other-app"))),
+        "another client",
+    )
+    .await;
+    assert!(env.server.store.users().unwrap().is_empty());
+
+    // `uid` is not required, and an empty scope is still a scope.
+    env.sync_ok(&issuer.mint(&spec.clone().remove("uid")), &request(0, vec![]))
+        .await;
+    env.sync_ok(&issuer.mint(&spec.clone().scope("")), &request(0, vec![]))
+        .await;
+}
+
 #[tokio::test]
 async fn forged_signatures_are_401() {
     let env = env().await;

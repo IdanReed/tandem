@@ -7,6 +7,11 @@
 //!   HMAC-with-public-key confusion);
 //! - `iss` must equal the configured issuer, `aud` must contain the client
 //!   id, `exp` is required (`nbf` honoured), with a small leeway;
+//! - it must be an **access token**, not the ID token Authentik issues next
+//!   to it with the same key, issuer and audience: `azp` must be the client
+//!   id and `scope` must be present. Authentik adds both (and `uid`) only in
+//!   `IDToken.to_access_token`, for every grant; its ID tokens carry none of
+//!   them, and their header `typ` is `JWT` like an access token's;
 //! - the JWKS is cached; an unknown `kid` triggers a refetch (at most once
 //!   per cooldown, so random kids cannot hammer the IdP), and cached keys are
 //!   refetched lazily after a TTL. If a refetch fails, keys already cached
@@ -97,6 +102,12 @@ struct Claims {
     preferred_username: Option<String>,
     #[serde(default)]
     email: Option<String>,
+    /// The client the token was issued to. Access tokens only.
+    #[serde(default)]
+    azp: Option<String>,
+    /// The granted scopes (a space-separated string). Access tokens only.
+    #[serde(default)]
+    scope: Option<Value>,
 }
 
 impl Verifier {
@@ -152,6 +163,26 @@ impl Verifier {
             .claims;
         if claims.sub.is_empty() {
             return Err(AuthError::Invalid("empty sub".into()));
+        }
+        // An ID token has the same signature, `iss` and `aud`, but neither
+        // `azp` nor `scope` (see the module docs).
+        match claims.azp.as_deref() {
+            None => {
+                return Err(AuthError::Invalid(
+                    "not an access token (no azp: an ID token?)".into(),
+                ));
+            }
+            Some(azp) if azp != self.config.audience => {
+                return Err(AuthError::Invalid(format!(
+                    "issued to another client (azp {azp:?})"
+                )));
+            }
+            Some(_) => {}
+        }
+        if claims.scope.as_ref().is_none_or(Value::is_null) {
+            return Err(AuthError::Invalid(
+                "not an access token (no scope: an ID token?)".into(),
+            ));
         }
         let username = claims
             .preferred_username

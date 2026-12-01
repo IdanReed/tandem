@@ -97,6 +97,34 @@ async fn expired_access_token_is_refreshed_and_sync_resumes() {
     );
 }
 
+/// The token response carries an ID token next to the access token, signed
+/// by the same key for the same audience. Only the access token syncs.
+#[tokio::test]
+async fn the_id_token_is_not_a_bearer_token() {
+    let env = TestEnv::start().await;
+    let client = env.native_client().await;
+    let login = client.login("alice").await.unwrap();
+    let mut phone = env.device("alice", "phone");
+    phone.create_habit("Run");
+    for id_token in [
+        login.id_token.clone(),
+        client.refresh(&login).await.unwrap().id_token,
+    ] {
+        phone.set_token(id_token);
+        match phone.sync().await {
+            Err(SyncError::Http { status, body }) => {
+                assert_eq!(status, reqwest::StatusCode::UNAUTHORIZED);
+                assert!(body.contains("not an access token"), "{body}");
+            }
+            other => panic!("expected a 401, got {other:?}"),
+        }
+    }
+    assert!(env.server.store.users().unwrap().is_empty());
+    phone.set_token(login.access_token.clone());
+    phone.sync().await.unwrap();
+    env.assert_converged("alice", &[&phone]);
+}
+
 #[tokio::test]
 async fn refresh_without_rotation_keeps_the_refresh_token() {
     let env = TestEnv::start().await;

@@ -80,7 +80,7 @@ Errors are JSON, `{"error": <code>, "message": <text>}`:
 | 400 | `invalid_body` | Not JSON, missing `api_version`, or not a `SyncRequest` |
 | 400 | `unsupported_api_version` | `api_version` ≠ 1 |
 | 400 | `invalid_change` | Some change fails validation (`"change <i>: …"`); **nothing** is applied |
-| 401 | `unauthorized` | Missing/malformed bearer, bad signature, wrong `iss`/`aud`, expired, unknown key, missing `sub`. Has `WWW-Authenticate: Bearer …`. Re-authenticate. |
+| 401 | `unauthorized` | Missing/malformed bearer, bad signature, wrong `iss`/`aud`, expired, unknown key, missing `sub`, not an access token (an ID token: no `azp`/`scope`). Has `WWW-Authenticate: Bearer …`. Re-authenticate. |
 | 404 | `not_found` | Unknown `/api` route |
 | 413 | — | Body over `HABITS_MAX_BODY_BYTES` |
 | 500 | `internal` | Database failure (logged) |
@@ -108,7 +108,11 @@ Gives the database at `HABITS_DB` a new server id and prints the old and new one
 
 ## Auth model
 
-- **API: bearer JWTs from Authentik.** Authentik signs access tokens with the provider's certificate key: `RS256` for RSA (its default self-signed certificate) or `ES256`/`ES384` for EC. The server accepts exactly `RS256/384/512` and `ES256/384`, and the token's `alg` must match the published key's type (and `alg`, when the JWK has one). `none`, HMAC and keys of other types are rejected, which rules out algorithm confusion. Required claims: `exp`, `iss` (exact match), `aud` (contains the client id; a string or an array), `sub` (non-empty); `nbf` is honoured if present.
+- **API: bearer JWTs from Authentik.** Authentik signs access tokens with the provider's certificate key: `RS256` for RSA (its default self-signed certificate) or `ES256`/`ES384` for EC. The server accepts exactly `RS256/384/512` and `ES256/384`, and the token's `alg` must match the published key's type (and `alg`, when the JWK has one). `none`, HMAC and keys of other types are rejected, which rules out algorithm confusion. Required claims: `exp`, `iss` (exact match), `aud` (contains the client id; a string or an array), `sub` (non-empty), `azp` (equal to the client id) and `scope` (any value); `nbf` is honoured if present.
+- **Only access tokens.** Authentik's token response also carries an ID token, signed with the same key for the same `iss` and `aud`, so signature and audience checks alone would accept it as a bearer token. In Authentik 2026.8 (`authentik/providers/oauth2/id_token.py`, `IDToken.to_access_token`), every grant's access token gets `azp`, `uid` and `scope`; ID tokens get none of them.
+  - **What doesn't work:** the header can't tell them apart (`typ` is `JWT` on both, the same `kid`). `nonce` and `c_hash` are copied into access tokens too.
+  - **What the server requires:** `azp` and `scope`, which are standard access-token claims. It does not require Authentik's own `uid`.
+  - **The limit:** a custom Authentik scope mapping that emitted `azp` or `scope` would put them in ID tokens as well. None of the default mappings does, and the blueprint adds none.
 - **Identity** is `sub`. On every sync the server upserts the user with `preferred_username` (falling back to `sub`) and `email` (or empty), so renames in Authentik show up on the next sync.
 - **JWKS cache.** Keys are fetched on first use and kept for `HABITS_JWKS_TTL_SECS`. A token whose `kid` is not cached triggers one refetch, at most once per `HABITS_JWKS_REFRESH_COOLDOWN_SECS` (random kids cannot hammer Authentik); a key rotation in Authentik is therefore picked up on the first token that uses it. If a refetch fails, cached keys keep verifying tokens; a token with no usable key gets `503` until Authentik is back.
 - **Dashboard: forward-auth.** Caddy's `forward_auth` (BBS `import protected`) asks Authentik, then sets `X-Authentik-Username`. The server trusts that header on non-`/api` routes, so **it must only be reachable through Caddy**, which must overwrite (or strip) any client-supplied copy. The server listens on `127.0.0.1` on the host. Both users see both users' habits (PLAN §4). The header grants nothing on `/api`, and a bearer token grants nothing on the dashboard.
