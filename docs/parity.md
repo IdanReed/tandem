@@ -171,7 +171,7 @@ The previous run moves to `upstream.prev/`. `report.py diff` then writes `upstre
 - `report/diff/<id>.png`
 - `report/summary.json`
 
-## Screens (38 screen ids, 130 PNGs per run)
+## Screens (38 screen ids; 122 PNGs per run, plus 17 cards recorded as absent)
 
 | Group | Screen ids |
 |---|---|
@@ -187,14 +187,28 @@ Sort states follow the menu flow from the default (manual) order, so `secondary_
 | Step | Time |
 |---|---|
 | `parity-build-upstream`, cold (SDK already realised; Gradle downloads included) | 130 s |
-| `parity-build-upstream`, warm (no source change) | TIMING_WARM |
+| `parity-build-upstream`, warm (no source change) | 7 s (Gradle: 40 of 41 tasks up to date) |
 | Emulator cold boot | 12–25 s |
-| `parity-shots-upstream`, full: boot, prep, install, 38 screens, stop | TIMING_FULL |
+| `parity-shots-upstream`, full: boot, prep, install, 38 screens, stop | 369–380 s wall (capture itself ≈355 s) |
 | Per screen: list ≈3.5 s; edit ≈5 s; detail with cards ≈18 s; settings ≈15 s | |
 
 ## Determinism
 
-TIMING_DETERMINISM
+Two consecutive full runs, each with a cold emulator boot, compared by `report.py diff` (2026-12-01, after the status-bar fix):
+
+| Result | Shots |
+|---|---|
+| Pixel-identical | **120 of 122** |
+| Near-identical | 2 (`settings`, `settings.dark`). The preference text anti-aliasing differs by at most 4 of 255 per channel, in about 31 000 pixels. Nothing is visible. |
+| Different | 0 |
+
+- `near-identical` means no channel differs by more than 24, which is the tolerance that `compare.md` and the report also treat as invisible.
+- Every run writes this comparison against the previous run to `upstream/determinism.json`.
+
+Earlier runs, before the fixes in gotchas 1 and 9, differed because of:
+
+- Drag flings, which changed scroll offsets in settings.
+- A second wifi icon in the status bar, in 37 of 122 shots.
 
 What makes it stable:
 
@@ -231,6 +245,17 @@ Add an `Ours` adapter in `tools/parity/parity.py` (the stub explains it), plus a
   - The scrolling container must accept mouse-wheel scroll events. Compose `verticalScroll` and `LazyColumn` do.
 
 Same device and settings, same dataset, same ids. Then run `nix run .#parity-report` and hand `tools/parity/compare.md` to the reviewer.
+
+## Known flakiness
+
+| Symptom | Cause | Handling |
+|---|---|---|
+| `adb root` fails right after boot with "unable to connect for root: closed" | adbd restart race (seen once in 5 boots) | `Device.root()` retries up to 10 times and checks `id -u`. |
+| A run fails partway | Any adb error, or an emulator crash | Shots go to `upstream.new/`, and the sets rotate only on success, so `upstream/` always holds the last complete set. |
+| Settings text differs by ±1–4 channel levels | swiftshader text anti-aliasing in the PreferenceFragment | Counted as near-identical. Below the review tolerance. |
+| Extra status-bar icons | Late connectivity state | Airplane mode + demo mode + `icon_blacklist` (gotcha 9). If an icon ever reappears, the determinism diff shows it as a bbox around y 15–47. |
+| An `unsettled` shot | A screen still changing after 12 s | Listed in the manifest and the report. None so far. |
+| Port 5590 already in use | Something else holds it | Set `PARITY_PORT`. The scripts never touch T3's `emulator-5580`. |
 
 ## Open issues
 
