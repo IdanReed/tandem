@@ -69,7 +69,9 @@ Headers: `Authorization: Bearer <access token>`. The body is a `SyncRequest` (JS
 }
 ```
 
-Order of checks: bearer token (before the body is read) → body size → `api_version` (read before the rest, so a future shape still gets a clear answer) → body shape → every change's `Change::validate(server now)` → one store transaction. The response is a `SyncResponse`: `{"cursor": <new cursor>, "changes": [...]}` with every logged change after the request's cursor, the caller's own winning writes included. A 2xx means every change in the request is durable.
+Order of checks: bearer token (before the body is read) → body size → `api_version` (read before the rest, so a future shape still gets a clear answer) → body shape → every change's `Change::validate(server now)` → one store transaction. The response is a `SyncResponse`: `{"cursor": <new cursor>, "changes": [...], "server_id": "<32 hex>"}` with every logged change after the request's cursor, the caller's own winning writes included. A 2xx means every change in the request is durable.
+
+`server_id` identifies the database (see [Server identity](#server-identity)). The request may carry the `server_id` its cursor belongs to; a device leaves it out before its first response. Both fields are optional on the wire.
 
 Errors are JSON, `{"error": <code>, "message": <text>}`:
 
@@ -94,6 +96,10 @@ No auth. `200 ok` when the database answers a query, `503` otherwise.
 
 Exits 0 iff `GET /healthz` returns 200. `ADDR` defaults to `HABITS_LISTEN` (a wildcard address probes loopback). The image has no shell or curl, so this is its container healthcheck (also baked into the image config).
 
+### `habits-server rotate-server-id`
+
+Gives the database at `HABITS_DB` a new server id and prints the old and new ones. Every device then resets its cursor and sends its whole state on its next sync. Run it after restoring the database from a copy, with the server stopped (`docs/deploy.md`, Rollback). It refuses a path with no database (exit 2) rather than creating one.
+
 ### Dashboard: `/`, `/u/{user}/h/{uuid}…`, `/static/…`
 
 `habits_dashboard::router` (track B3, see `docs/dashboard.md`) sets no fallback and is merged at the root. Each of its routes is wrapped in forward-auth: a request without a non-blank `HABITS_FORWARD_AUTH_HEADER` gets `401`; otherwise the value is inserted as a `habits_dashboard::Viewer` request extension. Paths that belong to neither the API nor the dashboard are a plain `404`. The router reads data through `StoreData` (a `DashboardData` over `ServerStore`) and dates through a `ClockFn` in `HABITS_TZ`.
@@ -116,7 +122,7 @@ Both databases are SQLite (rusqlite, bundled) in WAL mode, versioned with `PRAGM
 |---|---|---|---|
 | `habit_registers` | `(habit, field)` | `(user_id, habit, field)` | One per written habit register. `value` is the field's wire JSON (`"Meditate"`, `{"numerator":3,"denominator":7}`, …). |
 | `entries` | `(habit, day)` | `(user_id, habit, day)` | One per entry. `value` + HLC and `notes` + HLC; an unwritten register holds its default (`UNKNOWN` / `""`) at HLC 0. |
-| `meta` | single row | — | `node`, clock (`hlc_wall`, `hlc_counter`), `cursor` |
+| `meta` | single row | single row | Device: `node`, clock (`hlc_wall`, `hlc_counter`), `cursor`, `server_id` (of the cursor's server, `''` before the first). Server: `server_id`, `serving` (set while a server process has the file open) |
 | `outbox` | `id AUTOINCREMENT`, `change` JSON | — | Unacknowledged local writes, verbatim and in order |
 | `prefs` | `key → value` | — | Device-local preferences (never synced) |
 | `users` | — | `id`, `sub UNIQUE`, `username`, `email`, `seq` | `seq` is the user's last log sequence number |
@@ -127,16 +133,26 @@ Both databases are SQLite (rusqlite, bundled) in WAL mode, versioned with `PRAGM
 - `apply_local` merges and appends to the outbox in one transaction.
 - Outbox ids are never reused, even after `reset`, so a stale or repeated `ack` cannot drop an unsent write.
 - `apply_remote` merges and stores the cursor as given (it may move back if the server was restored).
+- `apply_response(server_id, …)` is `apply_remote` plus the identity check: if `server_id` differs from a non-empty stored id, the cursor becomes 0 and the whole state is queued in the outbox (`enqueue_full_state`), in the same transaction. A non-empty id is remembered.
 - The stored clock only moves forward and always carries the device's node, and `load()` never returns a clock behind any stored HLC, so a restored `HlcClock` never re-issues a stamp.
-- `reset` wipes registers, outbox and cursor, keeps prefs and the clock's time, and issues a new node id.
+- `reset` wipes registers, outbox, cursor and server id, keeps prefs and the clock's time, and issues a new node id.
 - Commits use `synchronous=NORMAL`: they survive an app crash; power loss can lose the last commit.
 
 **Server semantics.**
 - `sync` is one `IMMEDIATE` transaction: merge every change, append only the winners to the log with the next `seq`, then return everything after the request's cursor.
 - The log is **compacted**: appending a register's new value deletes its older log row, so the log holds the latest winning change per register, each at the `seq` it was appended with. Pulling after any cursor still yields the newest value of every register changed since, and a full pull (cursor 0) is exactly the user's state.
-- A request cursor beyond the log's end (a replaced or restored database) is treated as 0.
+- The request's cursor counts from 0 when it is beyond the log's end before this request's pushes (a restored database), or when the request names another `server_id`. A cursor beyond the end also rotates the server id, unless the request named another one.
 - Commits use `synchronous=FULL`, because a 2xx promises durability.
 - `ServerStore` is one connection behind a `Mutex`: calls are serialized, which is plenty for two users. Handlers run store calls on `spawn_blocking`; the dashboard's reads take the same lock briefly.
+
+### Server identity
+
+ADR 0004 Amendment 1. A restored or replaced database lacks writes the devices already had acknowledged, and no device would send them again. So the database has a random id, sent in every response. A device that sees a different id from the one its cursor belongs to resets its cursor to 0 and sends its whole state; LWW makes that harmless when nothing was lost. The id changes:
+
+- **New database.** It gets an id with its schema.
+- **At start, after a crash or a restore.** `begin_serving` marks the file when the server starts, and a clean shutdown (SIGTERM, SIGINT) clears the mark. A file still marked at start was not shut down cleanly, or is a copy of a running database (the nightly online backup), so it gets a new id. The log says `database was not shut down cleanly or is a restored copy: new server id`.
+- **On a cursor past the end of the log.** A cursor beyond the user's log proves the log went back.
+- **By hand.** `habits-server rotate-server-id` covers a copy taken while the server was stopped, which the other triggers can miss.
 
 ## Image
 
@@ -152,12 +168,12 @@ Both databases are SQLite (rusqlite, bundled) in WAL mode, versioned with `PRAGM
 
 | Where | What |
 |---|---|
-| `crates/store/tests/{device,server}.rs` | Persistence and reopen, WAL, migrations and schema guards, outbox/ack, cursor, prefs, reset, LWW, compaction, idempotent re-push, rollback on invalid input, thread sharing |
-| `crates/store/tests/convergence.rs` | Multi-replica simulation (proptest): 2–4 devices (real files on tmpfs, skewed and jumping clocks), random creates, edits, toggles, notes, `plan_move` reorders, archives, deletes, restarts and re-logins; syncs with lost requests, lost responses and small batches. After a final round, server = every device in memory = every device on disk = a full pull = the union of all writes. Also scripted runs, including two offline devices' first habits reordered after sync. |
+| `crates/store/tests/{device,server}.rs` | Persistence and reopen, WAL, migrations and schema guards, outbox/ack, cursor, prefs, reset, LWW, compaction, idempotent re-push, rollback on invalid input, thread sharing; server identity: ids per database, `begin_serving` after a crash or for an online copy, rotation on a cursor past the log, `apply_response` and `enqueue_full_state` |
+| `crates/store/tests/convergence.rs` | Multi-replica simulation (proptest): 2–4 devices (real files on tmpfs, skewed and jumping clocks), random creates, edits, toggles, notes, `plan_move` reorders, archives, deletes, restarts and re-logins; syncs with lost requests, lost responses and small batches. After a final round, server = every device in memory = every device on disk = a full pull = the union of all writes. A second property adds server backups, restores and empty replacements (no sign-outs, so every write survives on its device). Also scripted runs, including two offline devices' first habits reordered after sync, and acknowledged edits surviving a restore. |
 | `crates/store/tests/isolation.rs` | Two accounts with colliding habit uuids: no response ever carries the other account's writes, and each state is exactly its own writes |
 | `crates/sync/tests/*` | `ReplicaState` commutativity, associativity, idempotence under permutation and duplication; tombstones under concurrent edits; HLC monotonicity; `key_between` and `plan_move` order properties; exact JSON round-trips |
 | `crates/server/tests/api.rs` | In-process server + dev-oidc over HTTP (and the real dashboard): valid, malformed, forged (`none`, HS256 confusion, foreign key, tampered payload), wrong-audience, wrong-issuer, expired and not-yet-valid tokens; JWKS discovery, refetch on unknown `kid`, rate limiting, stale keys through an outage, 503 with no keys; 413, wrong `api_version`, `invalid_change` cases; isolation; forward-auth; synced habits rendered on the dashboard |
-| `crates/testkit/tests/scenarios.rs` | `SimDevice`s over HTTP: two users with two devices each, offline edits, LWW under clock skew, delete racing an edit, reorder racing a reorder, lost response and retry, a late device, rejected tokens |
+| `crates/testkit/tests/scenarios.rs` | `SimDevice`s over HTTP: two users with two devices each, offline edits, LWW under clock skew, delete racing an edit, reorder racing a reorder, lost response and retry, a late device, rejected tokens; the server database restored from an online backup, replaced by an empty one, restored from an offline copy, and the ordering only `rotate-server-id` catches (`TestEnv::snapshot_server`, `swap_server`) |
 
 Proptests run 256 cases by default. The M2 gate uses 10 000:
 
@@ -170,8 +186,11 @@ The simulation writes its databases under `/dev/shm` when it exists, because fsy
 ## For device code (B1)
 
 `habits_testkit::SimDevice::round_trip` is the reference device flow:
-1. `outbox(batch)`, then POST.
-2. On 2xx: `observe` every received HLC, apply the changes in memory, `apply_remote(changes, cursor, clock.last())`, then `ack(last sent id)`.
+1. `outbox(batch)`, then POST with the stored `server_id`.
+2. On 2xx:
+   - `observe` every received HLC and apply the changes in memory;
+   - call `apply_response(server_id, changes, cursor, clock.last())`, then `ack(last sent id)`;
+   - if it reports `server_changed`, use cursor 0 and sync again, since the outbox now holds the whole state.
 3. On anything else: keep the outbox and retry later (401: refresh the token; 503: just retry).
 
 `habits_testkit::post_sync` and `TestEnv` can drive a Crux-core device the same way.

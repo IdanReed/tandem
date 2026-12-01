@@ -234,10 +234,32 @@ docker stop habits
 sudo cp /mnt/fast/_dumps/habits-pre-<version>.sqlite /mnt/fast/habits/habits.db
 sudo rm -f /mnt/fast/habits/habits.db-wal /mnt/fast/habits/habits.db-shm
 sudo chown 1000:1000 /mnt/fast/habits/habits.db
+# A new server id: every phone re-sends its whole state on its next sync.
+docker run --rm --user 1000:1000 -v /mnt/fast/habits:/data \
+  "$(docker inspect -f '{{.Config.Image}}' habits)" rotate-server-id
 docker start habits
 ```
 
-Restoring from the nightly `/mnt/fast/_dumps/habits.sqlite` works the same way. What a restore costs: changes the phones synced after the dump survive only on the phone that made them. The apps push only their unsent outbox, and a sync after a restore pulls everything without re-sending what the server already acknowledged. The other phone and the dashboard won't see those changes until each habit or entry is edited again.
+Run `rotate-server-id` with the container's own image, which is the rolled-back release. A newer binary would migrate the restored file forward, and the old one would then refuse it. The command prints `server id <old> -> <new>`.
+
+Restoring from the nightly `/mnt/fast/_dumps/habits.sqlite` works the same way.
+
+**What a restore costs: almost nothing.** The phones still hold the changes they synced after the copy was made. Each phone sees a new server id on its next sync (ADR 0004 Amendment 1, `docs/server.md` "Server identity") and then:
+- keeps what the response carried;
+- resets its sync cursor;
+- sends its whole state;
+- pulls everything back.
+
+The server rotates the id by itself in two cases:
+- the copy came from a running server, as the nightly dump and the pre-upgrade copy do: the server sees the file still marked as served when it starts;
+- a phone's cursor is past the end of the restored log.
+
+`rotate-server-id` covers a copy taken while the server was stopped. In that case, other phones may push enough to hide the gap before the phone with the lost changes syncs again.
+
+After the restore:
+- each phone's next sync takes two rounds and sends every habit and entry it has. Its pending count shows that, then drops to 0;
+- the dashboard shows the changes the copy lacked once the phone that has them has synced. Open each phone once to hurry that;
+- only one kind of change is lost for good: one synced after the copy by a phone that was then signed out, which wipes its local data.
 
 **Stop it now, without git.** Komodo UI → habits → Stop. The next push that touches the stack starts it again.
 
