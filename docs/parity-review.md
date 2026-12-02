@@ -287,7 +287,7 @@ The 52 pairs still not matching differ only in what this section calls acceptabl
 |---|---|---|
 | D1 numerical "?" without unit | **Fixed** | "?" and skip on numerical rows use the number layout with the unit 1.3 em below. `list.question_marks` is near-identical. |
 | D2 About row in Settings | **Fixed** (core, merged earlier) | "About" ends the Links section. |
-| D3 public backup folder | **Remaining** | Being built by track R1 (core `SettingKey`, a folder-pick effect, Android SAF), per `docs/status.md`. |
+| D3 public backup folder | **Built** (R1), not re-captured | "Select public backup folder", "No folder selected" after Import data (core `SettingKey::PublicBackupFolder`, Android SAF, iOS bookmarks; deviation core-16). R1 also renamed the app: About's title and `intro.s1`'s line say Tandem (deviation core-15). |
 | D4 About content | **Fixed** (core, merged) + deviation core-13 | Developers and Translators cards row-align with upstream's (22 014 rows paired, 138 with visible differences). The links differ as core-13 records. |
 | D5 intro layout | **Fixed** | Title ink top 246, description 1809, round buttons y 2209–2355 (x 45–191, 888–1034), dots 26 px at a 40 px pitch, off dot #22000000. Image ink widths 872 / 896 / 880 px (upstream 872 / 897 / 880). s1 and s3 are pixel-identical. The s2 image differs only in resampling (0.16% of pixels). |
 | D6 edit boxes 8 px short | **Fixed** | Every border, label and value row equals upstream's (Name 242–403, …, Category 1748–1909). All 7 `edit.*` shots are `match`. |
