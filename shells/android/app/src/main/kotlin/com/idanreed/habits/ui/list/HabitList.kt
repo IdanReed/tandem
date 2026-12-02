@@ -23,6 +23,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
@@ -51,8 +52,11 @@ import com.idanreed.habits.shared.ListEvent
 import com.idanreed.habits.shared.ListRowVm
 import com.idanreed.habits.ui.common.CheckmarkSize
 import com.idanreed.habits.ui.common.Ring
+import com.idanreed.habits.ui.common.truncated
+import com.idanreed.habits.ui.theme.GravityCenterVertically
 import com.idanreed.habits.ui.theme.LocalHabitsColors
 import com.idanreed.habits.ui.theme.Material
+import com.idanreed.habits.ui.theme.wholePx
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -185,19 +189,22 @@ fun HabitList(
     }
 }
 
-/** Upstream `CategoryView`: 48 dp, contrast80 label; a long press renames it. */
+/**
+ * Upstream `CategoryView`: 48 dp, contrast80 label (the theme's 14 sp) 3 dp
+ * + 8 dp in, both truncated to pixels; a long press renames it.
+ */
 @Composable
 fun CategoryRow(name: String, onLongPress: () -> Unit) {
     val colors = LocalHabitsColors.current
     Row(
         Modifier.fillMaxWidth()
             .height(CheckmarkSize)
-            .padding(horizontal = 3.dp)
+            .padding(horizontal = 3.dp.truncated)
             .pointerInput(name) { detectTapGestures(onLongPress = { onLongPress() }) }
             .testTag("category:$name"),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalAlignment = GravityCenterVertically,
     ) {
-        Text(name, color = colors.contrast80, fontSize = 14.sp, modifier = Modifier.padding(start = 8.dp))
+        Text(name, color = colors.contrast80, fontSize = 14.sp.wholePx, modifier = Modifier.padding(start = 8.dp.truncated))
     }
 }
 
@@ -269,28 +276,32 @@ fun HabitCard(
                 }
             }
             .testTag("habit:${row.name}")
-    Box(modifier.fillMaxWidth().padding(start = 3.dp, end = 3.dp, bottom = 3.dp)) {
-        Row(frame, verticalAlignment = Alignment.CenterVertically) {
-            Spacer(Modifier.width(8.dp))
+    // HabitCardView: `dp(3f).toInt()` padding (7 px at 420 dpi) and the ring's
+    // `dp(8f).toInt()` margins and `dp(15f).toInt()` size, all truncated.
+    val margin = 3.dp.truncated
+    Box(modifier.fillMaxWidth().padding(start = margin, end = margin, bottom = margin)) {
+        Row(frame, verticalAlignment = GravityCenterVertically) {
+            Spacer(Modifier.width(8.dp.truncated))
             Ring(
                 row.score,
                 active,
-                Modifier.size(15.dp),
+                Modifier.size(15.dp.truncated),
                 hole = if (row.selected) colors.highlightedBg else colors.cardBg,
             )
-            Spacer(Modifier.width(8.dp))
+            Spacer(Modifier.width(8.dp.truncated))
             Text(
                 row.name,
                 color = active,
-                fontSize = 14.sp,
+                fontSize = 14.sp.wholePx,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
-                style = androidx.compose.ui.text.TextStyle(lineBreak = LineBreak.Paragraph),
+                // BREAK_STRATEGY_BALANCED (API 29+).
+                style = LocalTextStyle.current.copy(lineBreak = LineBreak(LineBreak.Strategy.Balanced, LineBreak.Strictness.Default, LineBreak.WordBreak.Default)),
                 modifier = Modifier.weight(1f),
             )
             Row {
                 for ((day, cell) in visibleCells(row.cells, count, offset, reverse)) {
-                    CellButton(cell, active, tag = "cell:${row.name}:$day") { long, x, y ->
+                    CellButton(cell, active, row.isNumerical, tag = "cell:${row.name}:$day") { long, x, y ->
                         val event =
                             if (long) {
                                 ListEvent.CellLongPressed(row.uuid, cell.date, x, y)

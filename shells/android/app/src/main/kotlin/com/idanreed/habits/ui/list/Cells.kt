@@ -80,15 +80,17 @@ private fun DrawScope.drawNotesDot(color: Color, em: Float) {
 /**
  * One checkmark or number button (upstream `CheckmarkButtonView` /
  * `NumberButtonView`, 48×48 dp), drawn with the same paints as upstream.
- * Presses go to the core as they are; the core decides toggle vs popup
- * (`pref_short_toggle`). [onPress] gets the button centre in window
- * coordinates for the confetti.
+ * [numerical] picks the number button's layout, which also draws its skip
+ * and "?" glyphs, with the unit under them. Presses go to the core as they
+ * are; the core decides toggle vs popup (`pref_short_toggle`). [onPress]
+ * gets the button centre in window coordinates for the confetti.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun CellButton(
     cell: CellVm,
     rowColor: Color,
+    numerical: Boolean,
     tag: String,
     onPress: (long: Boolean, x: Float, y: Float) -> Unit,
 ) {
@@ -114,7 +116,12 @@ fun CellButton(
     ) {
         val em =
             when (val content = cell.content) {
-                is CellContent.Glyph -> drawGlyph(fonts, content.glyph, content.stroked, color, colors.cardBg.toArgb())
+                is CellContent.Glyph ->
+                    if (numerical) {
+                        drawNumberGlyph(fonts, content.glyph, cell.unit, color)
+                    } else {
+                        drawGlyph(fonts, content.glyph, content.stroked, color, colors.cardBg.toArgb())
+                    }
                 is CellContent.Number -> drawNumber(fonts, content.text, cell.unit, color)
             }
         // Upstream draws the dot in the row's active colour (`state.color`).
@@ -158,11 +165,33 @@ private fun DrawScope.drawGlyph(fonts: ListTypefaces, glyph: Glyph, stroked: Boo
     return em
 }
 
-/** `NumberButtonView.Drawer.draw` (skip and "?" come as glyphs); returns the em. */
-private fun DrawScope.drawNumber(fonts: ListTypefaces, text: String, unit: String, color: Int): Float {
-    val number = textPaint(fonts.condensedBold, 14.sp.toPx(), color)
+/**
+ * `NumberButtonView.Drawer.draw` for a skip or "?": the FontAwesome glyph
+ * takes the number's place (skip at `smallTextSize`, "?" at
+ * `smallerTextSize`), with the unit under it as for a number
+ * (upstream `NumberButton.kt:157-205`).
+ */
+private fun DrawScope.drawNumberGlyph(fonts: ListTypefaces, glyph: Glyph, unit: String, color: Int): Float {
+    val size = if (glyph == Glyph.QUESTION) 12.sp else 14.sp
+    return drawNumber(fonts, glyph.text(), unit, color, textPaint(fonts.fontAwesome, size.toPx(), color))
+}
+
+/**
+ * `NumberButtonView.Drawer.draw`: the label on the centre line and the unit
+ * 1.3 em below it, or the label 0.5 em low without a unit. The em is the
+ * bold number paint's whatever [label] draws with; returns it.
+ */
+private fun DrawScope.drawNumber(
+    fonts: ListTypefaces,
+    text: String,
+    unit: String,
+    color: Int,
+    label: TextPaint? = null,
+): Float {
+    val boldNumber = textPaint(fonts.condensedBold, 14.sp.toPx(), color)
+    val number = label ?: boldNumber
     val units = textPaint(fonts.condensed, 12.sp.toPx(), color)
-    val em = number.measureText("m")
+    val em = boldNumber.measureText("m")
     val x = size.width / 2
     drawIntoCanvas { canvas ->
         if (unit.isBlank()) {

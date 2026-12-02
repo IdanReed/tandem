@@ -42,6 +42,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import com.idanreed.habits.R
 import com.idanreed.habits.shared.CheckItemVm
 import com.idanreed.habits.shared.EmptyIcon
@@ -56,10 +57,13 @@ import com.idanreed.habits.shared.SortArrow
 import com.idanreed.habits.shared.SortKind
 import com.idanreed.habits.ui.common.Toolbar
 import com.idanreed.habits.ui.common.ToolbarIcon
+import com.idanreed.habits.ui.common.ToolbarOverflow
+import com.idanreed.habits.ui.common.truncated
 import com.idanreed.habits.ui.theme.Fa
 import com.idanreed.habits.ui.theme.Fonts
 import com.idanreed.habits.ui.theme.LocalHabitsColors
 import com.idanreed.habits.ui.theme.Material
+import com.idanreed.habits.ui.theme.wholePx
 
 /** Upstream `ListHabitsRootView.setupToolbar`: palette colour 17 (or `colorPrimary`). */
 private const val LIST_TOOLBAR_COLOR = 17
@@ -86,7 +90,7 @@ fun ListScreen(vm: ListVm, onEvent: (Event) -> Unit, modifier: Modifier = Modifi
             val maxOffset = (vm.days.size - count).coerceAtLeast(0)
             if (offset > maxOffset) offset = maxOffset
             Column(Modifier.fillMaxSize()) {
-                Header(vm.days, count, offset, vm.reverseDays, onOffsetChange = { offset = it })
+                Header(vm.days, count, offset, vm.reverseDays, onOffsetChange = { offset = it }, modifier = Modifier.zIndex(1f))
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                     HabitList(
                         rows = vm.rows,
@@ -143,7 +147,7 @@ private fun ListToolbar(vm: ListVm, onEvent: (Event) -> Unit) {
             DropdownMenu(expanded = sortOpen, onDismissRequest = { sortOpen = false }) {
                 for (item in vm.menu.sort) {
                     DropdownMenuItem(
-                        text = { Text(item.label, fontSize = 16.sp) },
+                        text = { Text(item.label, fontSize = 16.sp.wholePx) },
                         trailingIcon =
                             item.arrow?.let { arrow ->
                                 {
@@ -174,7 +178,7 @@ private fun ListToolbar(vm: ListVm, onEvent: (Event) -> Unit) {
             }
         }
         Box {
-            ToolbarIcon(R.drawable.ic_more_vert, stringResource(R.string.more_options), "overflow", { overflowOpen = true })
+            ToolbarOverflow(stringResource(R.string.more_options), "overflow") { overflowOpen = true }
             DropdownMenu(expanded = overflowOpen, onDismissRequest = { overflowOpen = false }) {
                 CheckMenuItem(vm.menu.nightMode, "menu:night-mode") {
                     overflowOpen = false
@@ -199,14 +203,14 @@ private fun ListToolbar(vm: ListVm, onEvent: (Event) -> Unit) {
 
 @Composable
 internal fun MenuItem(label: String, tag: String, onClick: () -> Unit) {
-    DropdownMenuItem(text = { Text(label, fontSize = 16.sp) }, onClick = onClick, modifier = Modifier.testTag(tag))
+    DropdownMenuItem(text = { Text(label, fontSize = 16.sp.wholePx) }, onClick = onClick, modifier = Modifier.testTag(tag))
 }
 
 @Composable
 private fun CheckMenuItem(item: CheckItemVm, tag: String, onClick: () -> Unit) {
     val colors = LocalHabitsColors.current
     DropdownMenuItem(
-        text = { Text(item.label, fontSize = 16.sp) },
+        text = { Text(item.label, fontSize = 16.sp.wholePx) },
         trailingIcon = {
             Checkbox(
                 checked = item.checked,
@@ -234,7 +238,7 @@ private fun SearchBar(search: SearchVm, onEvent: (Event) -> Unit) {
         backTag = "search-back",
     ) {
         Box(Modifier.weight(1f).padding(end = 4.dp), contentAlignment = Alignment.CenterStart) {
-            if (query.isEmpty()) Text(search.hint, color = Color.White.copy(alpha = 0.7f), fontSize = 18.sp)
+            if (query.isEmpty()) Text(search.hint, color = Color.White.copy(alpha = 0.7f), fontSize = 18.sp.wholePx)
             BasicTextField(
                 value = query,
                 onValueChange = {
@@ -242,7 +246,7 @@ private fun SearchBar(search: SearchVm, onEvent: (Event) -> Unit) {
                     onEvent(Event.List(ListEvent.SearchChanged(it)))
                 },
                 singleLine = true,
-                textStyle = TextStyle(color = Color.White, fontSize = 18.sp),
+                textStyle = TextStyle(color = Color.White, fontSize = 18.sp.wholePx),
                 cursorBrush = SolidColor(Color.White),
                 modifier = Modifier.fillMaxWidth().focusRequester(focus).testTag("search-field"),
             )
@@ -275,7 +279,7 @@ private fun SelectionBar(selection: SelectionVm, onEvent: (Event) -> Unit) {
             { send(ListEvent.ChangeColorOfSelected) },
         )
         Box {
-            ToolbarIcon(R.drawable.ic_more_vert, stringResource(R.string.more_options), "sel:overflow", { overflowOpen = true })
+            ToolbarOverflow(stringResource(R.string.more_options), "sel:overflow") { overflowOpen = true }
             DropdownMenu(expanded = overflowOpen, onDismissRequest = { overflowOpen = false }) {
                 @Composable
                 fun item(label: String, tag: String, event: ListEvent) =
@@ -301,11 +305,11 @@ private fun EmptyList(empty: EmptyVm, modifier: Modifier = Modifier) {
         Text(
             if (empty.icon == EmptyIcon.UMBRELLABEACH) Fa.UMBRELLA_BEACH else Fa.STAR_HALF_O,
             fontFamily = Fonts.fontAwesome,
-            fontSize = 40.sp,
+            fontSize = 40.sp.wholePx,
             color = colors.contrast60,
         )
         Spacer(Modifier.height(20.dp))
-        Text(empty.text, color = colors.contrast60, fontSize = 14.sp)
+        Text(empty.text, color = colors.contrast60, fontSize = 14.sp.wholePx)
     }
 }
 
@@ -318,10 +322,10 @@ private fun Hint(hint: HintVm, onDismiss: () -> Unit, modifier: Modifier = Modif
             .background(Material.indigo500)
             .clickable(onClick = onDismiss)
             .windowInsetsPadding(WindowInsets.navigationBars)
-            .padding(start = 16.dp, top = 16.dp, end = 4.dp, bottom = 16.dp)
+            .padding(start = 16.dp.truncated, top = 16.dp.truncated, end = 4.dp.truncated, bottom = 16.dp.truncated)
             .testTag("hint"),
     ) {
-        Text(hint.title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-        Text(hint.text, color = Color.White, fontSize = 14.sp, modifier = Modifier.padding(top = 5.dp))
+        Text(hint.title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp.wholePx)
+        Text(hint.text, color = Color.White, fontSize = 14.sp.wholePx, modifier = Modifier.padding(top = 5.dp.truncated))
     }
 }
