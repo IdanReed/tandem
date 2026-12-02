@@ -68,10 +68,15 @@ class WidgetPlacementTest {
 
     @After
     fun tearDown() {
+        val bound = manager.getAppWidgetInfo(widgetId) != null
         instrumentation.runOnMainSync {
             host.deleteAppWidgetId(widgetId)
             host.stopListening()
         }
+        // The provider's onDeleted (`WidgetEvent.Removed`) arrives by
+        // broadcast, after this returns: wait for it here, or it reaches the
+        // next test's sink.
+        if (bound) waitFor("the removal at the sink") { events.firstOrNull { it == Event.Widget(WidgetEvent.Removed(widgetId)) } }
     }
 
     @Test
