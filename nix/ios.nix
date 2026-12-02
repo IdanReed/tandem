@@ -42,6 +42,9 @@ let
     xcode_version=${xcodeVersion}
     xip_name="Xcode_${xcodeVersion}.xip"
     xip_url="https://developer.apple.com/services-account/download?path=/Developer_Tools/Xcode_${xcodeVersion}/Xcode_${xcodeVersion}.xip"
+    # Shared by every checkout: only what is the same for all of them (the
+    # gcroot keeping xtool's toolset alive). Build outputs go in
+    # `checkout_cache`.
     cache="''${XDG_CACHE_HOME:-$HOME/.cache}/habits-clone/ios"
     setup_cmd="nix run .#ios-sdk-setup -- ~/Downloads/$xip_name"
 
@@ -50,6 +53,14 @@ let
         echo "error: run this from inside the uhabits-clone checkout" >&2
         return 1
       }
+    }
+
+    # checkout_cache <repo root>: this checkout's own build directory under
+    # $cache, keyed by its path. Worktrees build different code: a shared
+    # cargo target or SwiftPM scratch dir hands one worktree's dev-oidc,
+    # habits-server or staticlib to another's tests.
+    checkout_cache() {
+      echo "$cache/$(printf '%s' "$1" | sha256sum | cut -c1-12)"
     }
 
     sdk_bundle() {
@@ -284,7 +295,8 @@ let
   # macros export the symbols `boltffi generate swift` binds to
   # (`boltffi_init_class_…`); a plain cargo build exports older names
   # (`boltffi_core_ffi_new`). Only the staticlib: the crate's cdylib would
-  # need the target's linker (Apple's, for iOS). Needs `root` and `cache`.
+  # need the target's linker (Apple's, for iOS). Needs `root` and `build`
+  # (checkout_cache).
   ffiStaticlib = ''
     # ffi_staticlib <rust triple> [extra cargo args, e.g. --release]
     ffi_staticlib() {
@@ -296,7 +308,7 @@ let
         BOLTFFI_BINDING_EXPANSION_SURFACE=native \
         BOLTFFI_BINDING_METADATA_FEATURES="" \
         cargo rustc --locked --manifest-path "$root/Cargo.toml" -p habits-ffi --lib \
-        --crate-type staticlib --target "$triple" --target-dir "$cache/target" "$@" \
+        --crate-type staticlib --target "$triple" --target-dir "$build/target" "$@" \
         -- --cfg boltffi_binding_expansion
     }
   '';
@@ -319,9 +331,10 @@ let
         ${helpers}
         ${ffiStaticlib}
         root=$(repo_root)
+        build=$(checkout_cache "$root")
         shell="$root/shells/ios"
         triple=x86_64-unknown-linux-gnu
-        target="$cache/target"
+        target="$build/target"
 
         ${lib.getExe codegen.drv}
 
@@ -344,6 +357,16 @@ let
         # and dev-oidc rotates the refresh token on each refresh.
         oidc_port=''${HABITS_IOS_TEST_OIDC_PORT:-18611}
         server_port=''${HABITS_IOS_TEST_SERVER_PORT:-18610}
+        # A port already answering is most likely another checkout's run: its
+        # dev-oidc and server would pass the readiness check below and the
+        # tests would sign in to the wrong code.
+        for port in "$oidc_port" "$server_port"; do
+          if (exec 3<>"/dev/tcp/127.0.0.1/$port") 2>/dev/null; then
+            echo "error: 127.0.0.1:$port is in use (another swift-linux-test?);" \
+              "set HABITS_IOS_TEST_OIDC_PORT / HABITS_IOS_TEST_SERVER_PORT" >&2
+            exit 1
+          fi
+        done
         issuer="http://127.0.0.1:$oidc_port/application/o/tandem/"
         "$target/debug/dev-oidc" serve --listen "127.0.0.1:$oidc_port" \
           --access-token-ttl 5 --quiet &
@@ -359,10 +382,10 @@ let
 
         swift --version 2>&1 | head -n 1
         echo "::: swift build"
-        swift build --package-path "$shell" --scratch-path "$cache/swiftpm-linux"
+        swift build --package-path "$shell" --scratch-path "$build/swiftpm-linux"
         echo "::: swift test"
         HABITS_TEST_ISSUER="$issuer" HABITS_TEST_SERVER="http://127.0.0.1:$server_port" \
-          swift test --package-path "$shell" --scratch-path "$cache/swiftpm-linux"
+          swift test --package-path "$shell" --scratch-path "$build/swiftpm-linux"
       '';
 
   # Needs the SDK. Produces shells/ios/out/Tandem.ipa, unsigned (xtool applies
@@ -383,6 +406,7 @@ let
         ${helpers}
         ${ffiStaticlib}
         root=$(repo_root)
+        build=$(checkout_cache "$root")
         shell="$root/shells/ios"
         bundle=$(sdk_bundle)
         state=$(sdk_state)
@@ -431,7 +455,7 @@ let
             IPHONEOS_DEPLOYMENT_TARGET=${deploymentTarget} \
             ffi_staticlib "$1" "''${cargo_profile[@]}"
           mkdir -p "$shell/.rust/$1"
-          cp "$cache/target/$1/$profile/libhabits_ffi.a" "$shell/.rust/$1/"
+          cp "$build/target/$1/$profile/libhabits_ffi.a" "$shell/.rust/$1/"
         }
         build_slice aarch64-apple-ios "$(iphoneos_sdk "$bundle")"
         sim_sdk=
@@ -506,7 +530,7 @@ let
             fi
           done
         fi
-        exe="$cache/Habits.bin"
+        exe="$build/Habits.bin"
         unzip -p "$ipa" Payload/Habits.app/Habits >"$exe"
         llvm-objdump --macho --private-headers "$exe" | grep -A4 LC_BUILD_VERSION | grep -E 'platform|minos' ||
           echo "warning: no LC_BUILD_VERSION in the app executable" >&2

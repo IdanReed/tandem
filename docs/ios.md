@@ -15,6 +15,8 @@ nix run .#ios-sdk-status     # is the SDK there? how to install it
 
 `nix run .#verify` (T2) runs `swift-linux-test`, then `ios-build` when the SDK is installed and prints `SKIP ios-build: SDK missing …` otherwise. `HABITS_IOS_CONFIGURATION=debug nix run .#ios-build` builds the debug configuration, the only one that talks plain HTTP (to dev-oidc and a local server, see [Plain HTTP](#plain-http)); the default is `release`. `HABITS_IOS_TEST_OIDC_PORT` / `HABITS_IOS_TEST_SERVER_PORT` move the test servers off 18611/18610.
 
+**Several checkouts.** The scripts' build outputs (the cargo target with the staticlib, dev-oidc and habits-server; SwiftPM's scratch dir; the `.ipa`'s extracted binary) live in `~/.cache/habits-clone/ios/<checkout>/`, where `<checkout>` is the first 12 hex digits of the SHA-256 of the checkout's path. Git worktrees build different code, and a shared directory once handed one worktree's dev-oidc to another's `SyncTests`. Only what every checkout can share stays in `~/.cache/habits-clone/ios/` itself: the gcroot that keeps xtool's toolset alive (the SDK lives in SwiftPM's own directory). Two runs at once still share the test ports, so `swift-linux-test` refuses to start when 18611 or 18610 already answers: wait, or set the port variables.
+
 ## Layout
 
 ```

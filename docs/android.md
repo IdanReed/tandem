@@ -90,7 +90,7 @@ Release builds allow HTTPS only. Debug builds allow cleartext to `127.0.0.1`, `1
 
 ```sh
 nix run .#android-build                 # .so + bindings + assembleDebug
-nix run .#android-emulator              # boot AVD habits-api37_0 on 5580 (-- stop); HABITS_EMULATOR_PORT=… for another
+nix run .#android-emulator              # boot AVD tandem-api37_0 on 5580 (-- stop); HABITS_EMULATOR_PORT=… for another
 nix run .#android-test-e2e              # T3: dev-oidc + habits-server, connectedDebugAndroidTest, server check
 nix run .#android-screenshots           # verify goldens (or: record | compare)
 nix run .#verify                        # T2: flake check + verifyRoborazziDebug + assembleDebug (+ other tracks)
@@ -99,6 +99,8 @@ nix develop .#android                   # gradle, adb, emulator, cargo, boltffi
 ```
 
 Emulator instances run `-read-only`, so several tracks can share the AVD on different ports. The e2e script reuses a running emulator on its port and stops only one it started. Extra arguments go to Gradle (e.g. `-Pandroid.testInstrumentationRunnerArguments.class=com.idanreed.habits.ListFlowsTest`); a filtered run skips the server check.
+
+**Several checkouts.** Builds stay in each checkout (cargo's `target/`, `shells/android/**/build`); the Gradle home, `ANDROID_USER_HOME` and the AVD under `~/.cache/habits-clone/` are shared, which is safe. A running emulator, its `adb reverse` ports and the backend ports 10411/10410 are not: `android-test-e2e` takes `~/.cache/habits-clone/e2e-<emulator port>.lock` for the whole run (`flock`; another checkout's run waits, up to `HABITS_E2E_LOCK_TIMEOUT` seconds, default 3600), refuses to start when a backend port already answers, and writes its dev-oidc and server logs to `~/.cache/habits-clone/e2e/<checkout>/` (`<checkout>`: the first 12 hex digits of the SHA-256 of the checkout's path). Two checkouts can also run at once on different `HABITS_EMULATOR_PORT`s with different `HABITS_E2E_OIDC_PORT` / `HABITS_E2E_SERVER_PORT`.
 
 ## Tests
 

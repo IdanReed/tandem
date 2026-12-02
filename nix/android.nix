@@ -79,7 +79,11 @@ let
     JAVA_HOME = jdk.home;
   };
 
-  # Mutable state lives outside the repo and the store.
+  # Mutable state lives outside the repo and the store. Gradle's home (a
+  # cache Gradle locks itself), ANDROID_USER_HOME and the AVD (instances run
+  # -read-only) are shared by every checkout; build outputs stay in each
+  # checkout (cargo's target/, shells/android/**/build); android-test-e2e
+  # keys its logs by checkout and takes the emulator's lock.
   cacheEnv = ''
     cache="''${XDG_CACHE_HOME:-$HOME/.cache}/habits-clone"
     export GRADLE_USER_HOME="$cache/gradle"
@@ -160,7 +164,7 @@ let
 
   androidEmulator = mkScript "android-emulator" [ sdk pkgs.procps ] ''
     ${emulatorPrelude}
-    avd="habits-api${lib.replaceStrings [ "." ] [ "_" ] pins.imageApi}"
+    avd="tandem-api${lib.replaceStrings [ "." ] [ "_" ] pins.imageApi}"
     emulator_log="$cache/emulator-$port.log"
 
     # The launcher execs into qemu, which keeps these arguments.
@@ -273,16 +277,33 @@ let
           server.dev-oidc
           pkgs.curl
           pkgs.gnugrep
+          pkgs.util-linux
         ]
       )
       ''
         ${emulatorPrelude}
+
+        # One run per emulator at a time: the emulator, the `adb reverse`
+        # ports and the backend ports are shared by every checkout, and a
+        # second run would install its APK and point the tests at its own
+        # dev-oidc mid-run. Another checkout's run makes this one wait. The
+        # lock is held by flock itself (-o), so the adb server or an emulator
+        # this run starts doesn't inherit it.
+        lock="$cache/e2e-$port.lock"
+        if [ "''${HABITS_E2E_LOCK:-}" != "$lock" ]; then
+          export HABITS_E2E_LOCK="$lock"
+          flock -n "$lock" true || echo "::: waiting for another android-test-e2e on $serial"
+          exec flock -o -w "''${HABITS_E2E_LOCK_TIMEOUT:-3600}" "$lock" "$0" "$@"
+        fi
+        logs="$cache/e2e/$(printf '%s' "$repo" | sha256sum | cut -c1-12)"
+        mkdir -p "$logs"
+
         ${generate}
         ${gradleRun}
 
         oidc_port="''${HABITS_E2E_OIDC_PORT:-10411}"
         server_port="''${HABITS_E2E_SERVER_PORT:-10410}"
-        issuer="http://127.0.0.1:$oidc_port/application/o/habits/"
+        issuer="http://127.0.0.1:$oidc_port/application/o/tandem/"
         backend="$(mktemp -d -t habits-e2e.XXXXXX)"
         started=0
         pids=()
@@ -298,17 +319,26 @@ let
         }
         trap cleanup EXIT
 
-        echo "::: dev-oidc ($issuer) and habits-server (127.0.0.1:$server_port)"
+        # Held by something outside the lock (a dev server, another port
+        # setting): its dev-oidc would answer the readiness check below.
+        for p in "$oidc_port" "$server_port"; do
+          if (exec 3<>"/dev/tcp/127.0.0.1/$p") 2>/dev/null; then
+            echo "android-test-e2e: 127.0.0.1:$p is in use; set HABITS_E2E_OIDC_PORT / HABITS_E2E_SERVER_PORT" >&2
+            exit 1
+          fi
+        done
+
+        echo "::: dev-oidc ($issuer) and habits-server (127.0.0.1:$server_port), logs in $logs"
         dev-oidc serve --listen "127.0.0.1:$oidc_port" --key "$backend/oidc-key.json" \
-          2>"$cache/e2e-dev-oidc.log" &
+          2>"$logs/dev-oidc.log" &
         pids+=("$!")
         for _ in $(seq 100); do
           curl -fsS "''${issuer}.well-known/openid-configuration" >/dev/null 2>&1 && break
           sleep 0.1
         done
         HABITS_DB="$backend/habits.db" HABITS_LISTEN="127.0.0.1:$server_port" \
-          HABITS_OIDC_ISSUER="$issuer" HABITS_OIDC_AUDIENCE=habits \
-          habits-server 2>"$cache/e2e-server.log" &
+          HABITS_OIDC_ISSUER="$issuer" HABITS_OIDC_AUDIENCE=tandem \
+          habits-server 2>"$logs/server.log" &
         pids+=("$!")
         for _ in $(seq 100); do
           habits-server healthcheck "127.0.0.1:$server_port" 2>/dev/null && break
