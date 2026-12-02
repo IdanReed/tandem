@@ -53,7 +53,7 @@ Every outward step needs explicit approval: publishing the image, pushing BBS, a
 | **[CONFIRM]** GitHub repo | `IdanReed/habits` | Hosts the workflow. The image's `org.opencontainers.image.source` label should name it. |
 | **[CONFIRM]** Authentik names | Application `habits` (provider `habits-mobile`, client id `habits`); forward-auth provider `habits` with application `habits-dashboard` | This is Vaultwarden's layout. BBS's `deploy.md` rule would instead give the OIDC side the suffix (`habits-sso`, issuer `/application/o/habits-sso/`). That would change the issuer and client id the apps and the server are built with. |
 | **[CONFIRM]** Redirect URI | `com.idanreed.habits:/oauth2redirect` | The app id is still a placeholder (PLAN §1). Settle it before the blueprint lands, because the scheme is the app id. |
-| **[CONFIRM]** Group and partner | `habits-users`: idan (declared) and the partner (added by hand) | Needs the partner's Authentik username. If she has no account yet: `headscale-vps/invite.sh <username> <email>` first. |
+| **[CONFIRM]** Group and partner | `habits-users`: idan (declared) and the partner (added by hand) | Needs the partner's Authentik username. If they have no account yet: `headscale-vps/invite.sh <username> <email>` first. |
 | **[CONFIRM]** Token lifetimes | Access 5 min; refresh 90 days, rotated on every refresh (`refresh_token_threshold: seconds=0`) | These are what dev-oidc issues, so production runs the refresh path the app tests exercise (`docs/dev-oidc.md`). A phone that hasn't synced for 90 days must sign in again. |
 | **[CONFIRM]** Dashboard calendar | `HABITS_TZ=America/Chicago`, `HABITS_FIRST_WEEKDAY=sunday` | |
 | **[CONFIRM]** `/healthz` outside forward auth | yes | It answers `ok`, nothing more. It is what you curl through the tailnet to check the deploy. |
@@ -175,7 +175,7 @@ Then in the Authentik admin UI:
 
 1. **Applications:** `Habits` (slug `habits`, hidden from the library) and `Habits` (slug `habits-dashboard`) are both present, each bound to `habits-users`.
 2. **Directory → Groups → `habits-users`:** `idan` is a member.
-3. **Add the partner:** Users → Add existing user → **[CONFIRM]** her username. This is done once. No blueprint rewrites her groups, so it persists.
+3. **Add the partner:** Users → Add existing user → **[CONFIRM]** their username. This is done once. No blueprint rewrites their groups, so it persists.
 
 ### 7. Services VM: switch, then push
 

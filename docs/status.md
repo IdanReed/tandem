@@ -36,7 +36,6 @@ The orchestrator keeps this file up to date. It's the resume point after compact
 
 ## Blocked on user
 - iOS SDK: download Xcode_27.1.xip (free Apple ID), then `nix run .#ios-sdk-setup -- ~/Downloads/Xcode_27.1.xip`. Until then, iOS is compiled only through Swift-on-Linux tests.
-- Arm the deadman watchdog (the auto-mode classifier blocked the assistant from doing it).
 
 ## Log
 - 2026-12-01 (after the limit reset): F3 merged (T1 739/739, T2, T3 green). M4 review: 1 Important finding (iOS cleartext) → F4. P2 polish started. Remaining after P2+F4: tag m3/m4, final ledger, M5 needs the user's approval.
