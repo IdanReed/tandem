@@ -195,7 +195,7 @@ On the services VM:
 
 ```bash
 docker ps --filter name=tandem                          # Up … (healthy)
-docker exec habits habits-server healthcheck && echo ok
+docker exec tandem habits-server healthcheck && echo ok
 ls -ln /mnt/fast/tandem                                 # habits.db owned by 1000 1000
 ```
 

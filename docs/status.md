@@ -62,9 +62,18 @@ The orchestrator keeps this file up to date. It's the resume point after compact
 - **Partner's Authentik username: skipped for now.** Deploy with `tandem-users` = idan only; add the partner by hand later (the runbook covers it).
 
 ## Blocked on user
+- **Homeserver deploy (M5 step 16) is waiting on the user.**
+  - The BBS branch `tandem` is ready and green at `~/local/projects/server/bbs-tandem`: commit 148e128 from forgejo/main, 21/21 lints, deploy-check 22/22, stack 3/3, authentik 26/26, gatus 6/6, caddy valid, image pinned.
+  - `nrs-vm`/`nrs-vps` build from the user's BBS working copy, which holds 10 unpushed commits. `nrs-vm` currently fails sops (SCAN_SFTP_HOST_KEY missing).
+  - Tandem needs `nrs-vm` (its data dir via stack-dirs.nix, and backup-prepare) and `nrs-vps` (the Authentik blueprint), so deploying it would also deploy the user's unpushed work. That's outside the approval.
+  - User's choice:
+    - (a) merge `tandem` into their main (merge-tree is clean; the merged tree passes 21/21 lints), run `sopsgen apply`, push, then `nrs-vm` + `nrs-vps`;
+    - (b) tell the orchestrator to do (a) once they've sorted their pending work;
+    - (c) defer.
 - iOS SDK: download Xcode_27.1.xip (free Apple ID), then `nix run .#ios-sdk-setup -- ~/Downloads/Xcode_27.1.xip`. Until then, iOS is compiled only through Swift-on-Linux tests.
 
 ## Log
+- 2026-12-01: BBS branch ready (step 15 done). Deploy (16) is BLOCKED on the user: nrs-* builds from the user's working copy, which has 10 unpushed commits and a failing sops check.
 - 2026-12-01: GHCR image published: ghcr.io/idanreed/tandem-server:0.1.0 @ sha256:fce32e2ac0f48b39a163e3e609829abbf5b91808fd9f8db1ea9c4422ee22fb0d (public, anonymous pull OK). Workflow run 46816581936 green (5 min).
 - 2026-12-01: M5 progress:
   - GitHub repo IdanReed/tandem created (public), main + tags pushed. Forgejo idan/tandem in sync.
