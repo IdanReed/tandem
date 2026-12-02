@@ -12,7 +12,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.idanreed.habits.ui.theme.LocalHabitsColors
-import com.idanreed.habits.ui.theme.Material
 
 /**
  * Upstream's preference switch (AppCompat `SwitchCompat` in a
@@ -22,18 +21,19 @@ import com.idanreed.habits.ui.theme.Material
 @Composable
 fun CompatSwitch(checked: Boolean, onChange: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
     val colors = LocalHabitsColors.current
-    val thumb = if (checked) colors.accent else if (colors.dark) Material.grey400 else Material.grey50
+    // Off: the thumb and track colours measured on upstream (T5).
+    val thumb = if (checked) colors.accent else if (colors.dark) Color(0xFFB9B9B9) else Color(0xFFECECEC)
     val track =
         if (checked) {
             colors.accent.copy(alpha = 0.5f)
         } else if (colors.dark) {
             Color.White.copy(alpha = 0.3f)
         } else {
-            Color.Black.copy(alpha = 0.38f)
+            Color.Black.copy(alpha = 0.3f)
         }
     Canvas(
         modifier
-            .size(width = 52.dp, height = 48.dp)
+            .size(48.dp)
             .toggleable(value = checked, enabled = enabled, role = Role.Switch) { onChange() },
     ) {
         val trackW = 34.dp.toPx()

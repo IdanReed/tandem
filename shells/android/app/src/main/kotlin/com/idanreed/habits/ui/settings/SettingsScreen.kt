@@ -38,9 +38,11 @@ import com.idanreed.habits.shared.SyncStateVm
 import com.idanreed.habits.shared.SyncVm
 import com.idanreed.habits.ui.common.CompatSwitch
 import com.idanreed.habits.ui.common.Toolbar
+import com.idanreed.habits.ui.theme.GravityCenterVertically
 import com.idanreed.habits.ui.theme.HabitsColors
 import com.idanreed.habits.ui.theme.LocalHabitsColors
 import com.idanreed.habits.ui.theme.Material
+import com.idanreed.habits.ui.theme.wholePx
 
 /** Upstream `SettingsActivity`: palette colour 11 toolbar. */
 private const val SETTINGS_TOOLBAR_COLOR = 11
@@ -66,8 +68,8 @@ fun SettingsScreen(vm: SettingsVm, sync: SyncVm, onEvent: (Event) -> Unit, modif
                     Text(
                         section.title,
                         color = colors.accent,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Medium,
+                        // preference_category_custom.xml sets no style: regular weight.
+                        fontSize = 14.sp.wholePx,
                         modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp),
                     )
                 }
@@ -84,8 +86,14 @@ fun SettingsScreen(vm: SettingsVm, sync: SyncVm, onEvent: (Event) -> Unit, modif
     }
 }
 
-private val HabitsColors.secondaryText: Color get() = if (dark) Color(0xB3FFFFFF) else Color(0x8A000000)
+/** MDC `textColorSecondary`: 60% black, or 70% white in the dark themes. */
+private val HabitsColors.secondaryText: Color get() = if (dark) Color(0xB3FFFFFF) else Color(0x99000000)
 
+/**
+ * AndroidX `preference_material.xml`: 16 dp in from either side, the title
+ * and the summary straight under it in a block with 16 dp above and below,
+ * then the widget frame (16 dp, then the 48 dp switch), centred.
+ */
 @Composable
 private fun SettingRow(item: SettingItemVm, onClick: () -> Unit) {
     val colors = LocalHabitsColors.current
@@ -93,19 +101,19 @@ private fun SettingRow(item: SettingItemVm, onClick: () -> Unit) {
         Modifier.fillMaxWidth()
             .clickable(enabled = item.enabled, onClick = onClick)
             .alpha(if (item.enabled) 1f else 0.38f)
-            .padding(horizontal = 16.dp, vertical = 16.dp)
+            .padding(horizontal = 16.dp)
             .testTag("setting:${item.key.name}"),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalAlignment = GravityCenterVertically,
     ) {
-        Column(Modifier.weight(1f)) {
-            Text(item.title, color = colors.text, fontSize = 16.sp)
+        Column(Modifier.weight(1f).padding(vertical = 16.dp)) {
+            Text(item.title, color = colors.text, fontSize = 16.sp.wholePx)
             if (item.summary.isNotEmpty()) {
-                Text(item.summary, color = colors.secondaryText, fontSize = 14.sp, modifier = Modifier.padding(top = 2.dp))
+                Text(item.summary, color = colors.secondaryText, fontSize = 14.sp.wholePx)
             }
         }
         val kind = item.kind
         if (kind is SettingKind.Toggle) {
-            Spacer(Modifier.width(8.dp))
+            Spacer(Modifier.width(16.dp))
             CompatSwitch(
                 checked = kind.checked,
                 onChange = onClick,
@@ -139,20 +147,20 @@ fun SyncStatus(sync: SyncVm, modifier: Modifier = Modifier) {
         Icon(painterResource(icon), contentDescription = sync.state.name, tint = tint, modifier = Modifier.size(24.dp))
         Spacer(Modifier.width(16.dp))
         Column(Modifier.weight(1f)) {
-            Text(sync.label, color = colors.text, fontSize = 16.sp, modifier = Modifier.testTag("sync-label"))
-            sync.account?.let { Text(it, color = colors.secondaryText, fontSize = 14.sp) }
+            Text(sync.label, color = colors.text, fontSize = 16.sp.wholePx, modifier = Modifier.testTag("sync-label"))
+            sync.account?.let { Text(it, color = colors.secondaryText, fontSize = 14.sp.wholePx) }
             sync.pendingLabel?.let {
                 Text(
                     it,
                     color = colors.secondaryText,
-                    fontSize = 14.sp,
+                    fontSize = 14.sp.wholePx,
                     modifier = Modifier.testTag("sync-pending"),
                 )
             }
             sync.error?.let {
                 // Offline is a notice; only a failed round is shown as an error.
                 val color = if (sync.state == SyncStateVm.ERROR) Material.errorRed else colors.secondaryText
-                Text(it, color = color, fontSize = 14.sp, modifier = Modifier.testTag("sync-error"))
+                Text(it, color = color, fontSize = 14.sp.wholePx, modifier = Modifier.testTag("sync-error"))
             }
         }
     }
