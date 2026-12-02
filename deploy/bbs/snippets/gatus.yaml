@@ -1,6 +1,8 @@
 # TARGET: stacks/gatus/gatus.yaml
-# WHERE:  in `endpoints:`, after the two grist endpoints and before
-#         "homeassistant (path: caddy -> service)" (the list is alphabetical).
+# WHERE:  in `endpoints:`, where "tandem" sorts (the list is alphabetical).
+#         [CONFIRM] the neighbours on the day: this anchor was checked as
+#         "habits" (after the grist endpoints, before homeassistant) before
+#         the rename.
 #
 # The fleet's two probes, plus a second path probe because the vhost is split
 # by path, as vaultwarden's is: one for the forward-authed dashboard (302),
@@ -10,9 +12,9 @@
   # The dashboard half: forward auth answers first, so this measures Caddy,
   # the cert and the outpost, not the app. A 200 here means the dashboard is
   # OPEN to the tailnet: fix the route, never relax the condition.
-  - name: "habits (path: caddy -> authentik outpost)"
+  - name: "tandem (path: caddy -> authentik outpost)"
     group: "path"
-    url: "https://habits.svc.idanreed.com/"
+    url: "https://tandem.svc.idanreed.com/"
     interval: 2m
     client:
       ignore-redirect: true
@@ -26,9 +28,9 @@
   # SERVER and be refused by its bearer check (401 with its own JSON). A 302
   # means /api/* fell under forward auth and every phone's sync is failing
   # without an error anyone sees. POST because GET on the route is 405.
-  - name: "habits api (path: caddy -> service, bearer)"
+  - name: "tandem api (path: caddy -> service, bearer)"
     group: "path"
-    url: "https://habits.svc.idanreed.com/api/v1/sync"
+    url: "https://tandem.svc.idanreed.com/api/v1/sync"
     method: "POST"
     interval: 2m
     client:
@@ -43,7 +45,7 @@
   # /healthz runs a database query, so 200 means a live listener over an
   # openable habits.db. Blind to Authentik: the JWKS is fetched only when a
   # phone syncs.
-  - name: "habits (service)"
+  - name: "tandem (service)"
     group: "service"
     url: "http://127.0.0.1:10310/healthz"
     interval: 1m

@@ -11,44 +11,44 @@
 # neighbours.
 # ---------------------------------------------------------------------------
 
-  # Habits (stacks/habits): the dashboard only
+  # Tandem (stacks/tandem): the dashboard only
   # Like Vaultwarden, the Caddy route protects every path EXCEPT a bearer API:
   # /api/* and /healthz skip forward auth in the Caddyfile, not here (no
   # skip_path_regex), so the carve-out lives in one place. external_host is
   # the bare vhost; the outpost never sees the paths Caddy keeps from it.
-  # The application is `habits-dashboard` because habits-oidc.yaml's
-  # application, the apps' sign-in, holds the slug `habits` (the issuer is
+  # The application is `tandem-dashboard` because tandem-oidc.yaml's
+  # application, the apps' sign-in, holds the slug `tandem` (the issuer is
   # built from it).
   - model: authentik_providers_proxy.proxyprovider
-    id: habits-provider
+    id: tandem-provider
     state: present
     identifiers:
-      name: habits
+      name: tandem
     attrs:
       authorization_flow: !Find [authentik_flows.flow, [slug, default-provider-authorization-implicit-consent]]
       invalidation_flow: !Find [authentik_flows.flow, [slug, default-provider-invalidation-flow]]
       mode: forward_single
-      external_host: https://habits.svc.idanreed.com
+      external_host: https://tandem.svc.idanreed.com
       access_token_validity: hours=24
 
   - model: authentik_core.application
-    id: habits-app
+    id: tandem-app
     state: present
     identifiers:
-      slug: habits-dashboard
+      slug: tandem-dashboard
     attrs:
-      name: Habits
-      provider: !KeyOf habits-provider
+      name: Tandem
+      provider: !KeyOf tandem-provider
       policy_engine_mode: any
-      meta_launch_url: "https://habits.svc.idanreed.com"
-      meta_description: "Habit tracker dashboard (habits-users only)"
+      meta_launch_url: "https://tandem.svc.idanreed.com"
+      meta_description: "Habit tracker dashboard (tandem-users only)"
 
 # ---------------------------------------------------------------------------
 # HUNK 2 — WHERE: the embedded outpost's `providers:` list, after
 # `- !KeyOf vaultwarden-provider`. Eight-space indent.
 # ---------------------------------------------------------------------------
 
-        - !KeyOf habits-provider
+        - !KeyOf tandem-provider
 
 # ---------------------------------------------------------------------------
 # HUNK 3 — WHERE: after the embedded outpost entry, with the other
@@ -56,14 +56,14 @@
 # final Admin one).
 # ---------------------------------------------------------------------------
 
-  # Habits: both users' data on one page, so the dashboard admits exactly the
-  # group the apps' sign-in admits (habits-oidc.yaml). habits-users is
+  # Tandem: both users' data on one page, so the dashboard admits exactly the
+  # group the apps' sign-in admits (tandem-oidc.yaml). tandem-users is
   # declared in headscale-oidc.yaml, which this file already applies first.
   - model: authentik_policies.policybinding
     state: present
     identifiers:
-      target: !KeyOf habits-app
-      group: !Find [authentik_core.group, [name, habits-users]]
+      target: !KeyOf tandem-app
+      group: !Find [authentik_core.group, [name, tandem-users]]
       order: 0
     attrs:
       enabled: true

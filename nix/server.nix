@@ -58,7 +58,7 @@ let
   # No shell, no curl: the healthcheck is the binary's own subcommand. TLS
   # roots (webpki) and the tz database are compiled in.
   server-image = pkgs.dockerTools.buildLayeredImage {
-    name = "ghcr.io/idanreed/habits-server";
+    name = "ghcr.io/idanreed/tandem-server";
     tag = version;
     # On PATH as /bin/habits-server, so compose healthchecks can name it
     # (`["CMD", "habits-server", "healthcheck"]`).
@@ -91,9 +91,11 @@ let
         Retries = 3;
       };
       Labels = {
-        "org.opencontainers.image.title" = "habits-server";
+        "org.opencontainers.image.title" = "tandem-server";
         "org.opencontainers.image.description" =
-          "Loop Habit Tracker clone: sync server and read-only dashboard";
+          "Tandem, a Loop Habit Tracker clone: sync server and read-only dashboard";
+        # Links the GHCR package to its repository.
+        "org.opencontainers.image.source" = "https://github.com/IdanReed/tandem";
         "org.opencontainers.image.version" = version;
         "org.opencontainers.image.licenses" = "GPL-3.0-or-later";
       };
