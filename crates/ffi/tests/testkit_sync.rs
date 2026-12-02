@@ -62,7 +62,9 @@ impl CoreDevice {
             is_24_hour: true,
             locale_first_weekday: 1,
             app_version: "test".to_owned(),
-            debug_build: false,
+            // The server under test is plain HTTP, which only a debug build
+            // syncs with (docs/core.md, "Plain HTTP").
+            debug_build: true,
         };
         device.send(Event::App(AppEvent::Start { platform }), env, rt);
         device.send(Event::Intro(habits_core::event::IntroEvent::Done), env, rt);
