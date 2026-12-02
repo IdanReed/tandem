@@ -68,7 +68,7 @@ impl IntoResponse for ApiError {
         if self.status == StatusCode::UNAUTHORIZED {
             resp.headers_mut().insert(
                 header::WWW_AUTHENTICATE,
-                HeaderValue::from_static(r#"Bearer realm="habits", error="invalid_token""#),
+                HeaderValue::from_static(r#"Bearer realm="tandem", error="invalid_token""#),
             );
         }
         resp

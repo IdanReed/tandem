@@ -171,10 +171,10 @@
         {
           "key": "ServerUrl",
           "title": "Sync server",
-          "summary": "https://habits.svc.idanreed.com",
+          "summary": "https://tandem.svc.idanreed.com",
           "kind": {
             "Choice": {
-              "value": "https://habits.svc.idanreed.com"
+              "value": "https://tandem.svc.idanreed.com"
             }
           },
           "enabled": true

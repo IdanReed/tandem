@@ -43,7 +43,7 @@ use sha2::{Digest, Sha256};
 use crate::{Error, Issuer, TokenSpec, now_secs, random_hex};
 
 /// The app's redirect URI (Android `appAuthRedirectScheme`, iOS URL type).
-pub const DEFAULT_REDIRECT_URI: &str = "com.idanreed.habits:/oauth2redirect";
+pub const DEFAULT_REDIRECT_URI: &str = "com.idanreed.tandem:/oauth2redirect";
 
 /// Scopes the provider has mappings for, in Authentik's default set.
 pub const SCOPES: [&str; 4] = ["openid", "email", "profile", "offline_access"];
@@ -872,10 +872,10 @@ mod tests {
     fn redirect_params_are_percent_encoded() {
         assert_eq!(
             with_params(
-                "com.idanreed.habits:/oauth2redirect",
+                "com.idanreed.tandem:/oauth2redirect",
                 &[("code", "ab"), ("state", "a b+c/=")]
             ),
-            "com.idanreed.habits:/oauth2redirect?code=ab&state=a%20b%2Bc%2F%3D"
+            "com.idanreed.tandem:/oauth2redirect?code=ab&state=a%20b%2Bc%2F%3D"
         );
         assert_eq!(
             with_params("http://127.0.0.1:9/cb?x=1", &[("code", "c")]),

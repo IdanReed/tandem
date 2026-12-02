@@ -16,7 +16,7 @@ import WidgetKit
 /// The session in the Keychain, readable after the first unlock so a
 /// background refresh can sync.
 final class KeychainStore: SecureStore {
-    private let service = "com.idanreed.habits.auth"
+    private let service = "com.idanreed.tandem.auth"
     private let account = "session"
 
     private var query: [String: Any] {
@@ -209,7 +209,7 @@ struct WidgetCenterReloader: WidgetReloader {
 /// `BGAppRefreshTask` sync: the system wakes the app now and then; the core
 /// syncs (if signed in) and the task ends when the round does.
 enum BackgroundRefresh {
-    static let identifier = "com.idanreed.habits.sync"
+    static let identifier = "com.idanreed.tandem.sync"
 
     /// From `application(_:didFinishLaunchingWithOptions:)`.
     static func register(_ model: AppModel) {

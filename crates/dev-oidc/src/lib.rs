@@ -47,9 +47,9 @@ use serde_json::{Value, json};
 pub use oauth::{DEFAULT_REDIRECT_URI, SCOPES, Settings, User, pkce_challenge, pkce_verifier};
 
 /// Default application slug (the issuer path is `/application/o/<slug>/`).
-pub const DEFAULT_SLUG: &str = "habits";
+pub const DEFAULT_SLUG: &str = "tandem";
 /// Default client id, which Authentik puts in `aud` and `azp`.
-pub const DEFAULT_AUDIENCE: &str = "habits";
+pub const DEFAULT_AUDIENCE: &str = "tandem";
 /// Authentik's default `acr` value.
 pub const AUTHENTIK_ACR: &str = "goauthentik.io/providers/oauth2/default";
 /// The `scope` of a minted token unless [`TokenSpec::scope`] says otherwise.
@@ -366,7 +366,7 @@ impl Issuer {
     }
 
     /// The `iss` value (and discovery base), e.g.
-    /// `http://127.0.0.1:1234/application/o/habits/`.
+    /// `http://127.0.0.1:1234/application/o/tandem/`.
     pub fn url(&self) -> &str {
         &self.inner.url
     }
@@ -526,7 +526,7 @@ impl Issuer {
             for claim in ["name", "given_name", "preferred_username", "nickname"] {
                 map.insert(claim.into(), username.clone().into());
             }
-            map.insert("groups".into(), json!(["habits"]));
+            map.insert("groups".into(), json!(["tandem-users"]));
         }
         for (claim, value) in &spec.overrides {
             match value {
@@ -600,7 +600,7 @@ impl Issuer {
     }
 }
 
-/// The path component of `url` (`/application/o/habits/`).
+/// The path component of `url` (`/application/o/tandem/`).
 fn url_path(url: &str) -> String {
     let after_scheme = url.split_once("://").map_or(url, |(_, rest)| rest);
     match after_scheme.find('/') {
@@ -609,7 +609,7 @@ fn url_path(url: &str) -> String {
     }
 }
 
-/// `/application/o/` for `/application/o/habits/`; `/` at the top.
+/// `/application/o/` for `/application/o/tandem/`; `/` at the top.
 fn parent_path(path: &str) -> String {
     match path.trim_end_matches('/').rsplit_once('/') {
         Some((parent, _)) => format!("{parent}/"),
@@ -698,11 +698,11 @@ mod tests {
     #[test]
     fn url_paths() {
         assert_eq!(
-            url_path("http://127.0.0.1:9/application/o/habits/"),
-            "/application/o/habits/"
+            url_path("http://127.0.0.1:9/application/o/tandem/"),
+            "/application/o/tandem/"
         );
         assert_eq!(url_path("http://h"), "/");
-        assert_eq!(parent_path("/application/o/habits/"), "/application/o/");
+        assert_eq!(parent_path("/application/o/tandem/"), "/application/o/");
         assert_eq!(parent_path("/habits/"), "/");
         assert_eq!(parent_path("/"), "/");
     }
@@ -710,11 +710,11 @@ mod tests {
     #[test]
     fn claims_mirror_authentik_and_overrides_apply() {
         let issuer = Issuer::new(
-            "http://x/application/o/habits",
+            "http://x/application/o/tandem",
             "client",
             SigningKey::generate(Alg::ES256).unwrap(),
         );
-        assert_eq!(issuer.url(), "http://x/application/o/habits/");
+        assert_eq!(issuer.url(), "http://x/application/o/tandem/");
         let c = issuer.claims(
             &TokenSpec::new("s1")
                 .username("alice")
@@ -723,7 +723,7 @@ mod tests {
                 .remove("groups")
                 .set("aud", json!(["client", "other"])),
         );
-        assert_eq!(c["iss"], "http://x/application/o/habits/");
+        assert_eq!(c["iss"], "http://x/application/o/tandem/");
         assert_eq!(c["sub"], "s1");
         assert_eq!(c["preferred_username"], "alice");
         assert_eq!(c["email"], "a@x");
@@ -733,7 +733,7 @@ mod tests {
         assert!(c.get("groups").is_none());
         assert_eq!(c["aud"], json!(["client", "other"]));
         let d = issuer.discovery();
-        assert_eq!(d["jwks_uri"], "http://x/application/o/habits/jwks/");
+        assert_eq!(d["jwks_uri"], "http://x/application/o/tandem/jwks/");
         assert_eq!(d["token_endpoint"], "http://x/application/o/token/");
         assert_eq!(
             d["authorization_endpoint"],
@@ -742,7 +742,7 @@ mod tests {
         assert_eq!(d["revocation_endpoint"], "http://x/application/o/revoke/");
         assert_eq!(
             d["end_session_endpoint"],
-            "http://x/application/o/habits/end-session/"
+            "http://x/application/o/tandem/end-session/"
         );
         assert_eq!(d["code_challenge_methods_supported"], json!(["S256"]));
         let top = Issuer::new("http://h:1/", "c", issuer.current_key());
@@ -752,7 +752,7 @@ mod tests {
     #[test]
     fn scope_picks_the_claims_and_the_id_token_drops_the_extras() {
         let issuer = Issuer::new(
-            "http://x/application/o/habits/",
+            "http://x/application/o/tandem/",
             "client",
             SigningKey::generate(Alg::ES256).unwrap(),
         );
@@ -760,7 +760,7 @@ mod tests {
         let all = issuer.claims(&spec);
         assert_eq!(all["scope"], DEFAULT_SCOPE);
         assert_eq!(all["email"], "a@x");
-        assert_eq!(all["groups"], json!(["habits"]));
+        assert_eq!(all["groups"], json!(["tandem-users"]));
 
         let bare = issuer.claims(&spec.clone().scope("openid offline_access"));
         for claim in [

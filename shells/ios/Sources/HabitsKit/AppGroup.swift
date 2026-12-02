@@ -4,17 +4,17 @@ import Foundation
 ///
 /// Free-account signers rewrite the group ID we ask for, so the signed ID is
 /// never hardcoded:
-/// - SideStore / AltStore: `group.com.idanreed.habits` becomes
-///   `group.com.idanreed.habits.<TEAMID>`. Releases up to 0.7.0-alpha also write
+/// - SideStore / AltStore: `group.com.idanreed.tandem` becomes
+///   `group.com.idanreed.tandem.<TEAMID>`. Releases up to 0.7.0-alpha also write
 ///   the rewritten IDs into each bundle's Info.plist as `ALTAppGroups`.
-/// - xtool 2.x: `group.XTL-<id>.com.idanreed.habits`. xtool 1.x drops App Groups
+/// - xtool 2.x: `group.XTL-<id>.com.idanreed.tandem`. xtool 1.x drops App Groups
 ///   on free accounts entirely.
 ///
 /// Lookup order: `ALTAppGroups`, then the entitlements in the bundle's
 /// `embedded.mobileprovision`, then the unmodified ID (a paid team or Xcode build).
 public enum AppGroup {
-    public static let requested = "group.com.idanreed.habits"
-    static let marker = "com.idanreed.habits"
+    public static let requested = "group.com.idanreed.tandem"
+    static let marker = "com.idanreed.tandem"
 
     public static func resolve(infoDictionary: [String: Any]?, provisioningProfile: Data?) -> String {
         if let info = infoDictionary, let id = pick(groups(fromInfoDictionary: info)) {

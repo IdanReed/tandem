@@ -19,7 +19,7 @@ use crate::model::{LocalEdit, Mutation, Pending};
 use crate::sync::{BACKOFF_MS, BATCH_LIMIT, DEBOUNCE_MS, TokenResponse};
 use crate::view_model::{DialogVm, SyncStateVm, TextFieldVm};
 
-const SERVER: &str = "https://habits.svc.idanreed.com";
+const SERVER: &str = "https://tandem.svc.idanreed.com";
 const TOKEN_ENDPOINT: &str = "https://auth.idanreed.com/application/o/token/";
 
 /// ADR 0004's server: LWW merge, a log of the changes that won, and every
@@ -69,7 +69,7 @@ impl FakeServer {
                 body.starts_with("grant_type=refresh_token&refresh_token="),
                 "{body}"
             );
-            assert!(body.ends_with("&client_id=habits"), "{body}");
+            assert!(body.ends_with("&client_id=tandem"), "{body}");
             return self.refresh.clone().expect("a refresh answer");
         }
         assert_eq!(req.url, format!("{SERVER}/api/v1/sync"));
@@ -577,7 +577,7 @@ fn sign_in_then_sign_out() {
     assert!(matches!(
         shell.auth_log.last(),
         Some(AuthOperation::SignIn { client_id, scopes, .. })
-            if client_id == "habits" && scopes.iter().any(|s| s == "offline_access")
+            if client_id == "tandem" && scopes.iter().any(|s| s == "offline_access")
     ));
     serve(&mut shell, &mut server);
     assert_eq!(shell.view().sync.state, SyncStateVm::Idle);

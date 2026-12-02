@@ -36,10 +36,10 @@ pub const MIDNIGHT_DELAY_HOURS: i32 = 3;
 /// Defaults for the sync and sign-in configuration (beyond upstream). The
 /// debug override of PLAN §4 is just a different value for these keys, set
 /// in a debug build's Settings (`SettingKey::AuthServer`).
-pub const DEFAULT_SERVER_URL: &str = "https://habits.svc.idanreed.com";
-pub const DEFAULT_AUTH_ISSUER: &str = "https://auth.idanreed.com/application/o/habits/";
-pub const DEFAULT_AUTH_CLIENT_ID: &str = "habits";
-pub const AUTH_REDIRECT_URI: &str = "com.idanreed.habits:/oauth2redirect";
+pub const DEFAULT_SERVER_URL: &str = "https://tandem.svc.idanreed.com";
+pub const DEFAULT_AUTH_ISSUER: &str = "https://auth.idanreed.com/application/o/tandem/";
+pub const DEFAULT_AUTH_CLIENT_ID: &str = "tandem";
+pub const AUTH_REDIRECT_URI: &str = "com.idanreed.tandem:/oauth2redirect";
 pub const AUTH_SCOPES: [&str; 4] = ["openid", "profile", "email", "offline_access"];
 
 pub mod keys {

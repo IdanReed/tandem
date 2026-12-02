@@ -63,9 +63,9 @@ final class WidgetTests: XCTestCase {
         XCTAssertEqual(
             DeepLink.configureWidget(widgetId: 1011, kind: .history).event,
             .widget(.configure(widgetId: 1011, kind: .history)))
-        XCTAssertNil(DeepLink(url: URL(string: "com.idanreed.habits:/oauth2redirect?code=x")!))
+        XCTAssertNil(DeepLink(url: URL(string: "com.idanreed.tandem:/oauth2redirect?code=x")!))
         XCTAssertNil(DeepLink(url: URL(string: "https://habit/x")!))
-        XCTAssertNil(DeepLink(url: URL(string: "com.idanreed.habits://widget/x/configure?kind=history")!))
+        XCTAssertNil(DeepLink(url: URL(string: "com.idanreed.tandem://widget/x/configure?kind=history")!))
 
         // Read-only widgets: a numerical checkmark opens the day's popup,
         // everything else the habit.

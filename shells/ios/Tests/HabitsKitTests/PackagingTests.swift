@@ -74,7 +74,8 @@ final class PackagingTests: XCTestCase {
         let info = try plist("Habits-Info.plist")
         let schemes = (info["CFBundleURLTypes"] as? [[String: Any]])?.flatMap { $0["CFBundleURLSchemes"] as? [String] ?? [] }
         XCTAssertEqual(schemes, [DeepLink.scheme], "deep links and the OIDC redirect share the app's scheme")
-        XCTAssertTrue((info["BGTaskSchedulerPermittedIdentifiers"] as? [String])?.contains("com.idanreed.habits.sync") == true)
+        XCTAssertEqual(info["CFBundleDisplayName"] as? String, "Tandem")
+        XCTAssertTrue((info["BGTaskSchedulerPermittedIdentifiers"] as? [String])?.contains("com.idanreed.tandem.sync") == true)
         XCTAssertTrue((info["UIBackgroundModes"] as? [String])?.contains("fetch") == true)
         XCTAssertNil(info["NSAppTransportSecurity"], "every configuration's keys: no ATS exception")
     }

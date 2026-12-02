@@ -9,7 +9,7 @@ expression: html
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="robots" content="noindex">
-<title>Soda · alice · Habits</title>
+<title>Soda · alice · Tandem</title>
 <link rel="icon" href="/static/favicon.svg?v=[hash]" type="image/svg+xml">
 <link rel="stylesheet" href="/static/vendor/uPlot-1.6.32.min.css?v=[hash]">
 <link rel="stylesheet" href="/static/app.css?v=[hash]">

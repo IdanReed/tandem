@@ -7,14 +7,14 @@ expression: json
     "title": "Sign-in server",
     "issuer": {
       "label": "Issuer URL",
-      "text": "https://auth.idanreed.com/application/o/habits/",
-      "hint": "https://auth.idanreed.com/application/o/habits/",
+      "text": "https://auth.idanreed.com/application/o/tandem/",
+      "hint": "https://auth.idanreed.com/application/o/tandem/",
       "error": null
     },
     "client_id": {
       "label": "Client ID",
-      "text": "habits",
-      "hint": "habits",
+      "text": "tandem",
+      "hint": "tandem",
       "error": null
     },
     "confirm_label": "Save",

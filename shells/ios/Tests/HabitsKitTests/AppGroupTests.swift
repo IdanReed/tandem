@@ -11,7 +11,7 @@ final class AppGroupTests: XCTestCase {
             <plist version="1.0"><dict>
             <key>Entitlements</key><dict>
             <key>com.apple.security.application-groups</key><array>\(entries)</array>
-            <key>application-identifier</key><string>ABCDE12345.com.idanreed.habits.ABCDE12345</string>
+            <key>application-identifier</key><string>ABCDE12345.com.idanreed.tandem.ABCDE12345</string>
             </dict></dict></plist>
             """
         // CMS envelope stand-in: binary bytes before and after the clear plist.
@@ -19,16 +19,16 @@ final class AppGroupTests: XCTestCase {
     }
 
     func testSideStoreInfoPlistKeyWins() {
-        let info: [String: Any] = ["ALTAppGroups": ["group.com.idanreed.habits.ABCDE12345"]]
+        let info: [String: Any] = ["ALTAppGroups": ["group.com.idanreed.tandem.ABCDE12345"]]
         let id = AppGroup.resolve(infoDictionary: info, provisioningProfile: profile(groups: ["group.other"]))
-        XCTAssertEqual(id, "group.com.idanreed.habits.ABCDE12345")
+        XCTAssertEqual(id, "group.com.idanreed.tandem.ABCDE12345")
     }
 
     func testProvisioningProfileEntitlements() {
-        let data = profile(groups: ["group.unrelated", "group.XTL-1A2B3C.com.idanreed.habits"])
+        let data = profile(groups: ["group.unrelated", "group.XTL-1A2B3C.com.idanreed.tandem"])
         XCTAssertEqual(AppGroup.groups(fromProvisioningProfile: data).count, 2)
         let id = AppGroup.resolve(infoDictionary: [:], provisioningProfile: data)
-        XCTAssertEqual(id, "group.XTL-1A2B3C.com.idanreed.habits")
+        XCTAssertEqual(id, "group.XTL-1A2B3C.com.idanreed.tandem")
     }
 
     func testFallsBackToRequestedID() {

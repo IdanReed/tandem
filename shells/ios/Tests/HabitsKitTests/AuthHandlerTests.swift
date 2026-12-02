@@ -40,16 +40,16 @@ private final class ScriptedBrowser: WebAuthenticator {
             let query = FormEncoding.query(of: url)
             var pairs = [("code", code)]
             if let s = state(query["state"]) { pairs.append(("state", s)) }
-            return .success(FormEncoding.url("com.idanreed.habits:/oauth2redirect", adding: pairs)!)
+            return .success(FormEncoding.url("com.idanreed.tandem:/oauth2redirect", adding: pairs)!)
         }
     }
 }
 
 final class AuthHandlerTests: XCTestCase {
-    private let issuer = "https://auth.example/application/o/habits/"
+    private let issuer = "https://auth.example/application/o/tandem/"
     private let signIn = AuthOperation.signIn(
-        issuer: "https://auth.example/application/o/habits/", clientId: "habits",
-        redirectUri: "com.idanreed.habits:/oauth2redirect", scopes: ["openid", "profile", "email", "offline_access"])
+        issuer: "https://auth.example/application/o/tandem/", clientId: "tandem",
+        redirectUri: "com.idanreed.tandem:/oauth2redirect", scopes: ["openid", "profile", "email", "offline_access"])
     private let clock = FixedClock(date: Date(timeIntervalSince1970: 1_700_000_000))
 
     private func idToken(_ claims: [String: String]) -> String {
@@ -108,8 +108,8 @@ final class AuthHandlerTests: XCTestCase {
         let authorize = FormEncoding.query(of: browser.urls[0])
         XCTAssertTrue(browser.urls[0].absoluteString.hasPrefix("https://auth.example/application/o/authorize/?"))
         XCTAssertEqual(authorize["response_type"], "code")
-        XCTAssertEqual(authorize["client_id"], "habits")
-        XCTAssertEqual(authorize["redirect_uri"], "com.idanreed.habits:/oauth2redirect")
+        XCTAssertEqual(authorize["client_id"], "tandem")
+        XCTAssertEqual(authorize["redirect_uri"], "com.idanreed.tandem:/oauth2redirect")
         XCTAssertEqual(authorize["scope"], "openid profile email offline_access")
         XCTAssertEqual(authorize["code_challenge_method"], "S256")
         XCTAssertNotNil(authorize["state"])
@@ -121,8 +121,8 @@ final class AuthHandlerTests: XCTestCase {
         let form = FormEncoding.query(of: URL(string: "x:?" + String(decoding: exchange.httpBody!, as: UTF8.self))!)
         XCTAssertEqual(form["grant_type"], "authorization_code")
         XCTAssertEqual(form["code"], "the-code")
-        XCTAssertEqual(form["redirect_uri"], "com.idanreed.habits:/oauth2redirect")
-        XCTAssertEqual(form["client_id"], "habits")
+        XCTAssertEqual(form["redirect_uri"], "com.idanreed.tandem:/oauth2redirect")
+        XCTAssertEqual(form["client_id"], "tandem")
         // The verifier sent at the exchange hashes to the challenge sent at authorize.
         XCTAssertEqual(PKCE.challenge(for: form["code_verifier"]!), authorize["code_challenge"])
         XCTAssertEqual(form["code_verifier"]?.count, 43)
@@ -173,16 +173,16 @@ final class AuthHandlerTests: XCTestCase {
         // The user closing the browser, or denying on the issuer's page.
         XCTAssertEqual(outcome(ScriptedBrowser { _ in .failure(.cancelled) }), .cancelled)
         XCTAssertEqual(
-            outcome(ScriptedBrowser { _ in .success(URL(string: "com.idanreed.habits:/oauth2redirect?error=access_denied")!) }),
+            outcome(ScriptedBrowser { _ in .success(URL(string: "com.idanreed.tandem:/oauth2redirect?error=access_denied")!) }),
             .cancelled)
     }
 
     func testPlainHTTPIssuerOnlyWhenAllowed() {
         let browser = ScriptedBrowser(answer: ScriptedBrowser.redirect())
-        let devIssuer = "http://127.0.0.1:10311/application/o/habits/"
+        let devIssuer = "http://127.0.0.1:10311/application/o/tandem/"
         // The core's issuer, as a debug build's Settings would set it.
         let devSignIn = AuthOperation.signIn(
-            issuer: devIssuer, clientId: "habits", redirectUri: "com.idanreed.habits:/oauth2redirect",
+            issuer: devIssuer, clientId: "tandem", redirectUri: "com.idanreed.tandem:/oauth2redirect",
             scopes: ["openid", "profile", "email", "offline_access"])
         let transport = FakeTransport { request in .failure(URLError(.cannotConnectToHost)) }
         let strict = AuthHandler(
@@ -221,7 +221,7 @@ final class AuthHandlerTests: XCTestCase {
         XCTAssertEqual(revoke.url?.absoluteString, "https://auth.example/application/o/revoke/")
         let form = FormEncoding.query(of: URL(string: "x:?" + String(decoding: revoke.httpBody!, as: UTF8.self))!)
         XCTAssertEqual(form["token"], "refresh-2", "the rotated token is the one revoked")
-        XCTAssertEqual(form["client_id"], "habits")
+        XCTAssertEqual(form["client_id"], "tandem")
     }
 
     func testSHA256Vectors() {

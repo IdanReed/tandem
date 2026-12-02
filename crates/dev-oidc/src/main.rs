@@ -4,7 +4,7 @@
 //! ```text
 //! dev-oidc serve --port 10311                         # alice signed in, app redirect allowed
 //! dev-oidc serve --port 10311 --user alice --user bob:bob@home.lan --picker
-//! dev-oidc serve --port 10311 --issuer http://10.0.2.2:10311/application/o/habits/
+//! dev-oidc serve --port 10311 --issuer http://10.0.2.2:10311/application/o/tandem/
 //! dev-oidc mint  --key /tmp/dev-oidc.json --sub alice
 //! dev-oidc keygen --out /tmp/dev-oidc.json --alg ES256
 //! ```

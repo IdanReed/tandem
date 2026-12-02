@@ -1,11 +1,10 @@
 ---
 source: crates/core/src/tests/fixtures_test.rs
-assertion_line: 321
 expression: json
 ---
 {
   "title": "About",
-  "app_name": "Loop Habit Tracker",
+  "app_name": "Tandem",
   "version": "Version 0.1.0",
   "links_title": "Links",
   "links": [

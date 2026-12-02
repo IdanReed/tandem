@@ -12,7 +12,7 @@ use reqwest::StatusCode;
 use reqwest::redirect::Policy;
 use serde_json::{Value, json};
 
-const CLIENT: &str = "habits";
+const CLIENT: &str = "tandem";
 const ALL_SCOPES: &str = "openid email profile offline_access";
 const OTHER_REDIRECT: &str = "http://127.0.0.1:8123/callback";
 
@@ -179,7 +179,7 @@ async fn discovery_points_at_served_endpoints_in_authentiks_layout() {
         .await
         .unwrap();
     let origin = format!("http://{}", env.oidc.addr);
-    assert_eq!(doc["issuer"], format!("{origin}/application/o/habits/"));
+    assert_eq!(doc["issuer"], format!("{origin}/application/o/tandem/"));
     assert_eq!(
         doc["authorization_endpoint"],
         format!("{origin}/application/o/authorize/")
@@ -194,11 +194,11 @@ async fn discovery_points_at_served_endpoints_in_authentiks_layout() {
     );
     assert_eq!(
         doc["end_session_endpoint"],
-        format!("{origin}/application/o/habits/end-session/")
+        format!("{origin}/application/o/tandem/end-session/")
     );
     assert_eq!(
         doc["jwks_uri"],
-        format!("{origin}/application/o/habits/jwks/")
+        format!("{origin}/application/o/tandem/jwks/")
     );
     assert_eq!(doc["code_challenge_methods_supported"], json!(["S256"]));
     assert!(
@@ -332,7 +332,7 @@ async fn signed_in_user_or_login_hint_skip_the_page_and_the_picker_covers_nobody
     let resp = env.authorize(&request(&verifier, None)).await;
     assert_eq!(resp.status(), StatusCode::OK);
     let html = resp.text().await.unwrap();
-    assert!(html.contains("Sign in to habits"), "{html}");
+    assert!(html.contains("Sign in to tandem"), "{html}");
     assert!(html.contains("login_hint=bob") && html.contains("login_hint=dora"));
     assert!(html.contains("code_challenge="), "the request is kept");
 
@@ -387,7 +387,7 @@ async fn bad_authorization_requests_are_refused() {
         ("client_id", Some("other-app")),
         ("client_id", None),
         ("redirect_uri", Some("com.evil:/oauth2redirect")),
-        ("redirect_uri", Some("com.idanreed.habits:/oauth2redirect/")),
+        ("redirect_uri", Some("com.idanreed.tandem:/oauth2redirect/")),
         ("redirect_uri", None),
     ] {
         let resp = env.authorize(&with(good(), key, value)).await;
@@ -756,7 +756,7 @@ async fn advertised_issuer_host_may_differ_from_the_bound_address() {
     // 10.0.2.2 (the emulator's alias for it). Routing is by path only.
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let port = listener.local_addr().unwrap().port();
-    let advertised = format!("http://10.0.2.2:{port}/application/o/habits/");
+    let advertised = format!("http://10.0.2.2:{port}/application/o/tandem/");
     let key = SigningKey::generate(Alg::ES256).unwrap();
     let oidc = habits_dev_oidc::serve(listener, Issuer::new(&advertised, CLIENT, key)).unwrap();
     let env = Env {

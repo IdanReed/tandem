@@ -129,7 +129,7 @@ public struct WidgetSlot: Hashable {
 
     /// The WidgetKit `kind` string.
     public var widgetKitKind: String {
-        "com.idanreed.habits.widget.\(Self.name(kind)).\(number)"
+        "com.idanreed.tandem.widget.\(Self.name(kind)).\(number)"
     }
 
     public static func slot(widgetKitKind: String) -> WidgetSlot? {
@@ -161,7 +161,7 @@ public enum DeepLink: Hashable {
     /// The habit picker of a widget slot (`WidgetEvent.configure`).
     case configureWidget(widgetId: Int32, kind: WidgetKind)
 
-    public static let scheme = "com.idanreed.habits"
+    public static let scheme = "com.idanreed.tandem"
 
     public var url: URL {
         switch self {

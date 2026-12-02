@@ -113,11 +113,11 @@ let
       }
       ''
         export HOME=$TMPDIR
-        issuer=http://127.0.0.1:18411/application/o/habits/
+        issuer=http://127.0.0.1:18411/application/o/tandem/
         dev-oidc serve --listen 127.0.0.1:18411 --key $TMPDIR/key.json &
         oidc=$!
         HABITS_DB=$TMPDIR/habits.db HABITS_LISTEN=127.0.0.1:18410 \
-          HABITS_OIDC_ISSUER=$issuer HABITS_OIDC_AUDIENCE=habits habits-server &
+          HABITS_OIDC_ISSUER=$issuer HABITS_OIDC_AUDIENCE=tandem habits-server &
         srv=$!
         for _ in $(seq 100); do
           habits-server healthcheck 127.0.0.1:18410 2>/dev/null && break
@@ -160,7 +160,7 @@ let
       }
       trap cleanup EXIT INT TERM
 
-      issuer="http://127.0.0.1:$oidc_port/application/o/habits/"
+      issuer="http://127.0.0.1:$oidc_port/application/o/tandem/"
       dev-oidc serve --listen "127.0.0.1:$oidc_port" --key "$dir/oidc-key.json" &
       for _ in $(seq 100); do
         curl -fsS "''${issuer}.well-known/openid-configuration" >/dev/null 2>&1 && break
@@ -168,7 +168,7 @@ let
       done
 
       HABITS_DB="$dir/habits.db" HABITS_LISTEN="127.0.0.1:$port" \
-        HABITS_OIDC_ISSUER="$issuer" HABITS_OIDC_AUDIENCE=habits \
+        HABITS_OIDC_ISSUER="$issuer" HABITS_OIDC_AUDIENCE=tandem \
         HABITS_TZ="''${HABITS_TZ:-UTC}" RUST_LOG="''${RUST_LOG:-info}" habits-server &
       for _ in $(seq 100); do
         habits-server healthcheck "127.0.0.1:$port" 2>/dev/null && break

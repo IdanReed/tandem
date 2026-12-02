@@ -20,6 +20,9 @@ use crate::{DashboardData, DashboardUser};
 
 /// Days shown in the overview strip (the phone layout shows the newest 5).
 pub const STRIP_DAYS: i32 = 7;
+/// The app's name, in every page's `<title>`. The overview's heading stays
+/// "Habits", the list screen's title.
+pub const APP_NAME: &str = "Tandem";
 /// The calendar shows at least a year of weeks, the punchcard two years of
 /// months, enough to fill a desktop card as upstream fills its view.
 const HISTORY_MIN_WEEKS: usize = 53;
@@ -104,7 +107,7 @@ pub struct ErrorPage {
 
 pub fn error_page(err: &PageError, viewer: Option<String>) -> String {
     let reason = err.status.canonical_reason().unwrap_or("Error");
-    let mut chrome = Chrome::new(format!("{reason} · Habits"), viewer);
+    let mut chrome = Chrome::new(format!("{reason} · {APP_NAME}"), viewer);
     chrome.back = true;
     let page = ErrorPage {
         chrome,
@@ -339,7 +342,7 @@ pub fn overview(
         })
         .collect();
     let page = OverviewPage {
-        chrome: Chrome::new("Habits", viewer),
+        chrome: Chrome::new(APP_NAME, viewer),
         days,
         columns,
     };
@@ -574,7 +577,7 @@ impl HabitContext {
     pub fn page(&self, viewer: Option<String>) -> Result<String, PageError> {
         let c = &self.cards;
         let owner = model::display_name(&self.user);
-        let mut chrome = Chrome::new(format!("{} · {owner} · Habits", c.title), viewer);
+        let mut chrome = Chrome::new(format!("{} · {owner} · {APP_NAME}", c.title), viewer);
         chrome.back = true;
         chrome.heading = c.title.clone();
         chrome.subheading = owner;

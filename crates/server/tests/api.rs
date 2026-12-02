@@ -225,7 +225,7 @@ async fn claims_are_checked() {
     )
     .await;
     env.assert_rejected(
-        &issuer.mint(&TokenSpec::new("a").issuer("https://evil.example/application/o/habits/")),
+        &issuer.mint(&TokenSpec::new("a").issuer("https://evil.example/application/o/tandem/")),
         "issuer",
     )
     .await;
@@ -257,7 +257,7 @@ async fn claims_are_checked() {
     );
     env.sync_ok(&token, &request(0, vec![])).await;
     // `aud` as an array containing the client id is fine.
-    let token = issuer.mint(&TokenSpec::new("a").set("aud", json!(["x", "habits"])));
+    let token = issuer.mint(&TokenSpec::new("a").set("aud", json!(["x", "tandem"])));
     env.sync_ok(&token, &request(0, vec![])).await;
 }
 
@@ -438,13 +438,13 @@ async fn es256_issuer_is_accepted() {
 async fn unreachable_idp_is_503_until_keys_are_known() {
     // Nothing listens at the issuer: no keys can be fetched.
     let env = env_with(Alg::RS256, |c| {
-        c.oidc.issuer = "http://127.0.0.1:9/application/o/habits/".into();
+        c.oidc.issuer = "http://127.0.0.1:9/application/o/tandem/".into();
     })
     .await;
     let token = env
         .oidc
         .issuer
-        .mint(&TokenSpec::new("alice").issuer("http://127.0.0.1:9/application/o/habits/"));
+        .mint(&TokenSpec::new("alice").issuer("http://127.0.0.1:9/application/o/tandem/"));
     let resp = env.sync(&token, &request(0, vec![])).await;
     assert_eq!(resp.status(), StatusCode::SERVICE_UNAVAILABLE);
     let body: Value = resp.json().await.unwrap();

@@ -4,7 +4,7 @@
 #
 #   nix run .#ios-codegen        Swift types, BoltFFI bindings, type schema
 #   nix run .#swift-linux-test   swift build + swift test on Linux (no SDK)
-#   nix run .#ios-build          Habits.ipa + HabitsFFI.xcframework (needs the SDK)
+#   nix run .#ios-build          Tandem.ipa + HabitsFFI.xcframework (needs the SDK)
 #
 # The one impure input is xtool's Darwin SDK, which the user builds once from an
 # Xcode .xip they download with their Apple ID (`nix run .#ios-sdk-status` says how).
@@ -344,11 +344,11 @@ let
         # and dev-oidc rotates the refresh token on each refresh.
         oidc_port=''${HABITS_IOS_TEST_OIDC_PORT:-18611}
         server_port=''${HABITS_IOS_TEST_SERVER_PORT:-18610}
-        issuer="http://127.0.0.1:$oidc_port/application/o/habits/"
+        issuer="http://127.0.0.1:$oidc_port/application/o/tandem/"
         "$target/debug/dev-oidc" serve --listen "127.0.0.1:$oidc_port" \
           --access-token-ttl 5 --quiet &
         HABITS_DB="$work/server.db" HABITS_LISTEN="127.0.0.1:$server_port" \
-          HABITS_OIDC_ISSUER="$issuer" HABITS_OIDC_AUDIENCE=habits \
+          HABITS_OIDC_ISSUER="$issuer" HABITS_OIDC_AUDIENCE=tandem \
           "$target/debug/habits-server" >"$work/server.log" 2>&1 &
         for _ in $(seq 100); do
           curl -fsS "''${issuer}.well-known/openid-configuration" >/dev/null 2>&1 &&
@@ -365,7 +365,7 @@ let
           swift test --package-path "$shell" --scratch-path "$cache/swiftpm-linux"
       '';
 
-  # Needs the SDK. Produces shells/ios/out/Habits.ipa, unsigned (xtool applies
+  # Needs the SDK. Produces shells/ios/out/Tandem.ipa, unsigned (xtool applies
   # an ad-hoc signature only to embed the entitlements SideStore reads), and
   # shells/ios/out/HabitsFFI.xcframework for an Xcode build later.
   iosBuild =
@@ -474,7 +474,7 @@ let
         # instead of hanging.
         (cd "$shell" && xtool dev build --ipa --configuration "$configuration" </dev/null)
 
-        ipa="$shell/out/Habits.ipa"
+        ipa="$shell/out/Tandem.ipa"
         mkdir -p "$shell/out"
         cp "$shell/xtool/Habits.ipa" "$ipa"
 
@@ -484,12 +484,12 @@ let
           Payload/Habits.app/PlugIns/HabitsWidget.appex/HabitsWidget \
           Payload/Habits.app/PlugIns/HabitsWidget.appex/Info.plist; do
           if ! grep -qxF "$f" <<<"$listing"; then
-            echo "error: $f missing from Habits.ipa" >&2
+            echo "error: $f missing from $ipa" >&2
             exit 1
           fi
         done
         info=$(unzip -p "$ipa" Payload/Habits.app/Info.plist)
-        grep -qF "<string>com.idanreed.habits</string>" <<<"$info"
+        grep -qF "<string>com.idanreed.tandem</string>" <<<"$info"
         # Plain HTTP: only a debug app may carry an ATS exception (xtool
         # writes XML plists).
         if [ "$configuration" = debug ]; then

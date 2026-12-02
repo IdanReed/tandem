@@ -386,7 +386,7 @@ expression: json
     "pages": [
       {
         "title": "Welcome",
-        "description": "Loop Habit Tracker helps you create and maintain good habits."
+        "description": "Tandem helps you create and maintain good habits."
       },
       {
         "title": "Create some new habits",
