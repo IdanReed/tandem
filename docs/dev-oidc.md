@@ -1,6 +1,6 @@
 # dev-oidc
 
-A local stand-in for Authentik (`crates/dev-oidc`, crate `habits-dev-oidc`, binary `dev-oidc`). It publishes Authentik's discovery document and JWKS, signs tokens with Authentik's claims, and runs the login a native app performs: **Authorization Code + PKCE**, then **refresh tokens with rotation**. Only the issuer base URL differs between dev and production: `http://127.0.0.1:10311/application/o/habits/` here, `https://auth.idanreed.com/application/o/habits/` there.
+A local stand-in for Authentik (`crates/dev-oidc`, crate `habits-dev-oidc`, binary `dev-oidc`). It publishes Authentik's discovery document and JWKS, signs tokens with Authentik's claims, and runs the login a native app performs: **Authorization Code + PKCE**, then **refresh tokens with rotation**. Only the issuer base URL differs between dev and production: `http://127.0.0.1:10311/application/o/tandem/` here, `https://auth.idanreed.com/application/o/tandem/` there.
 
 It's used by:
 - server tests (`crates/server/tests/api.rs`);
@@ -22,9 +22,9 @@ nix run .#dev-oidc -- mint --key /tmp/k.json --sub alice        # a bare access 
 |---|---|---|
 | `--port P` / `--listen ADDR` | `127.0.0.1:10311` | Bind address. `--port` binds loopback. Use `--listen 0.0.0.0:P` for a phone on the LAN. |
 | `--issuer URL` | `http://<listen>/application/o/<slug>/` | The advertised issuer: the `iss` claim and the base of every discovery URL. See [Issuer URL](#issuer-url-and-emulator-networking). |
-| `--slug` | `habits` | Authentik application slug. |
-| `--client-id` | `habits` | Public client id, which ends up in `aud` and `azp`. |
-| `--redirect-uri URI` (repeatable) | `com.idanreed.habits:/oauth2redirect` | Exact-match allow-list for `redirect_uri` and `post_logout_redirect_uri`. Giving it replaces the default. |
+| `--slug` | `tandem` | Authentik application slug. |
+| `--client-id` | `tandem` | Public client id, which ends up in `aud` and `azp`. |
+| `--redirect-uri URI` (repeatable) | `com.idanreed.tandem:/oauth2redirect` | Exact-match allow-list for `redirect_uri` and `post_logout_redirect_uri`. Giving it replaces the default. |
 | `--user USERNAME[:EMAIL[:SUB]]` (repeatable) | `alice` | Users. Email defaults to `USERNAME@example.com` and `sub` to `USERNAME`. The first user is **signed in**. |
 | `--picker` | off | Nobody is signed in. A request without `login_hint` gets an HTML user picker. |
 | `--access-token-ttl S` | `300` | Lifetime of access and ID tokens, also sent as `expires_in`. Authentik's form pre-fills `minutes=5`. |
@@ -39,7 +39,7 @@ nix run .#dev-oidc -- mint --key /tmp/k.json --sub alice        # a bare access 
 
 ## Endpoints
 
-These use Authentik's layout. With issuer `I = http://H/application/o/habits/`, the shared endpoints live under its parent `B = http://H/application/o/`.
+These use Authentik's layout. With issuer `I = http://H/application/o/tandem/`, the shared endpoints live under its parent `B = http://H/application/o/`.
 
 | Endpoint | Path | Notes |
 |---|---|---|
@@ -132,27 +132,27 @@ An Android emulator reaches the host's loopback as `10.0.2.2`. There are two wor
 
 ```sh
 dev-oidc serve --port 10311
-HABITS_OIDC_ISSUER=http://127.0.0.1:10311/application/o/habits/ HABITS_OIDC_AUDIENCE=habits … habits-server
+HABITS_OIDC_ISSUER=http://127.0.0.1:10311/application/o/tandem/ HABITS_OIDC_AUDIENCE=tandem … habits-server
 adb reverse tcp:10311 tcp:10311     # issuer
 adb reverse tcp:10310 tcp:10310     # sync server
 ```
 
-In a debug build of the app, set Settings → Sign-in server to `http://127.0.0.1:10311/application/o/habits/` and Settings → Sync server to `http://127.0.0.1:10310` (see [Pointing the app at dev-oidc](#pointing-the-app-at-dev-oidc)).
+In a debug build of the app, set Settings → Sign-in server to `http://127.0.0.1:10311/application/o/tandem/` and Settings → Sync server to `http://127.0.0.1:10310` (see [Pointing the app at dev-oidc](#pointing-the-app-at-dev-oidc)).
 
 **B. `10.0.2.2`.** Advertise the emulator's view of the issuer, and tell the server where the JWKS really is. The host can't reach `10.0.2.2`, so the server must not discover the JWKS URL through it:
 
 ```sh
-dev-oidc serve --port 10311 --issuer http://10.0.2.2:10311/application/o/habits/
-HABITS_OIDC_ISSUER=http://10.0.2.2:10311/application/o/habits/ \
-HABITS_OIDC_JWKS_URL=http://127.0.0.1:10311/application/o/habits/jwks/ \
-HABITS_OIDC_AUDIENCE=habits … habits-server
+dev-oidc serve --port 10311 --issuer http://10.0.2.2:10311/application/o/tandem/
+HABITS_OIDC_ISSUER=http://10.0.2.2:10311/application/o/tandem/ \
+HABITS_OIDC_JWKS_URL=http://127.0.0.1:10311/application/o/tandem/jwks/ \
+HABITS_OIDC_AUDIENCE=tandem … habits-server
 ```
 
-The app uses `http://10.0.2.2:10311/application/o/habits/` and `http://10.0.2.2:10310`.
+The app uses `http://10.0.2.2:10311/application/o/tandem/` and `http://10.0.2.2:10310`.
 
 Other setups:
 - **iOS Simulator** shares the Mac's network, so `127.0.0.1` works as in A.
-- **Physical phone:** `--listen 0.0.0.0:10311 --issuer http://<lan-ip>:10311/application/o/habits/`, with the server's issuer set to the same URL.
+- **Physical phone:** `--listen 0.0.0.0:10311 --issuer http://<lan-ip>:10311/application/o/tandem/`, with the server's issuer set to the same URL.
 
 **Forcing expiry.** Use `--access-token-ttl 5` and server `HABITS_JWT_LEEWAY_SECS=0`; the server's default leeway is 60 s. The sync API then answers `401` with `"message": "invalid token: token expired"` and `WWW-Authenticate: Bearer … error="invalid_token"`.
 
@@ -164,7 +164,7 @@ The login is: discovery → authorize in a browser → custom-scheme redirect �
 
 ### Pointing the app at dev-oidc
 
-The issuer and client id are core preferences (`pref_auth_issuer`, `pref_auth_client_id`), defaulting to Authentik's habits application. Every `Auth::SignIn` and token refresh uses the stored values. Only a **debug build** (`PlatformInfo::debug_build`: Android `BuildConfig.DEBUG`, iOS `#if DEBUG`) can change them:
+The issuer and client id are core preferences (`pref_auth_issuer`, `pref_auth_client_id`), defaulting to Authentik's tandem application. Every `Auth::SignIn` and token refresh uses the stored values. Only a **debug build** (`PlatformInfo::debug_build`: Android `BuildConfig.DEBUG`, iOS `#if DEBUG`) can change them:
 
 - **Settings → Account → Sign-in server** (`SettingKey::AuthServer`, enabled while signed out) opens `DialogVm::AuthServer`; its Save sends `DialogEvent::AuthServerSaved { issuer, client_id }` (trimmed; a blank field restores the default). Release builds have no such row, and the event does nothing there.
 - **Settings → Account → Sync server** (`SettingKey::ServerUrl`) takes an `http://` URL only in a debug build; a release build requires `https://`.
@@ -197,20 +197,20 @@ AuthorizationServiceConfiguration.fetchFromIssuer(
     { config, ex -> /* … */ }, PlainHttpConnectionBuilder,
 )
 val request = AuthorizationRequest.Builder(
-    config, "habits", ResponseTypeValues.CODE, Uri.parse("com.idanreed.habits:/oauth2redirect"),
+    config, "tandem", ResponseTypeValues.CODE, Uri.parse("com.idanreed.tandem:/oauth2redirect"),
 ).setScopes("openid", "email", "profile", "offline_access")
     .setLoginHint(testUser) // e2e only; PKCE S256, state and nonce are AppAuth's defaults
     .build()
 ```
 
 Other setup:
-- **Redirect.** Set `manifestPlaceholders["appAuthRedirectScheme"] = "com.idanreed.habits"`.
+- **Redirect.** Set `manifestPlaceholders["appAuthRedirectScheme"] = "com.idanreed.tandem"`.
 - **Cleartext.** Android 9+ blocks cleartext, so add a debug-only `network_security_config.xml` that permits it for `10.0.2.2` and `127.0.0.1`.
-- **The browser leg.** With a signed-in user or a `login_hint`, dev-oidc answers the Custom Tab's request with an immediate 302 to `com.idanreed.habits:/oauth2redirect?code=…`, so no UI automation is needed. Headless emulator images may have no Custom Tabs browser, and a browser may refuse to hand a redirect to an app without a user gesture. In either case use the `--picker` page and tap the user with UI Automator. Or run the authorize GET from the test itself (no redirects followed, as `NativeClient` does) and deliver the `Location` to the app's redirect handler, with the code exchange and everything after it running for real.
+- **The browser leg.** With a signed-in user or a `login_hint`, dev-oidc answers the Custom Tab's request with an immediate 302 to `com.idanreed.tandem:/oauth2redirect?code=…`, so no UI automation is needed. Headless emulator images may have no Custom Tabs browser, and a browser may refuse to hand a redirect to an app without a user gesture. In either case use the `--picker` page and tap the user with UI Automator. Or run the authorize GET from the test itself (no redirects followed, as `NativeClient` does) and deliver the `Location` to the app's redirect handler, with the code exchange and everything after it running for real.
 
 ### iOS (`ASWebAuthenticationSession`)
 
-- Use `callbackURLScheme: "com.idanreed.habits"`, and `prefersEphemeralWebBrowserSession = true` in tests.
+- Use `callbackURLScheme: "com.idanreed.tandem"`, and `prefersEphemeralWebBrowserSession = true` in tests.
 - PKCE (`S256`), `state` and `nonce` are the app's job. Then POST the code to the token endpoint.
 - Only the debug app has an App Transport Security exception (`NSAllowsLocalNetworking`, from `Support/Habits-Info.debug.plist`), and only debug builds' handlers send plain HTTP (`docs/ios.md`, "Plain HTTP").
 
@@ -223,8 +223,8 @@ The shell's `AuthOperation::SignIn` (`crates/core/src/effects.rs`) returns an `A
 - `username` and `email` from the ID token's `preferred_username` and `email`.
 
 The core's defaults already match dev-oidc's:
-- client id `habits`;
-- redirect URI `com.idanreed.habits:/oauth2redirect`;
+- client id `tandem`;
+- redirect URI `com.idanreed.tandem:/oauth2redirect`;
 - scopes `openid profile email offline_access`.
 
 Only the issuer differs: set it in a debug build's Settings → Sign-in server ([above](#pointing-the-app-at-dev-oidc)).
@@ -256,7 +256,7 @@ The rules dev-oidc enforces and Authentik relies on:
 
 These are for the D1 deploy track:
 - **Client type:** public.
-- **Redirect URI:** `com.idanreed.habits:/oauth2redirect`, strict.
+- **Redirect URI:** `com.idanreed.tandem:/oauth2redirect`, strict.
 - **Signing key:** a certificate (RS256).
 - **Scope mappings:** openid, email, profile **and offline_access**. Without offline_access there is no refresh token.
 - **Token lifetimes:** access-token validity of a few minutes, refresh-token validity of `days=30` (or longer, since the phones may stay offline).

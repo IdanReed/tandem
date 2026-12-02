@@ -32,7 +32,7 @@ A Loop Habit Tracker clone that matches upstream 1:1 in behaviour, for two peopl
 | iOS | SwiftUI, iOS 17+, **`ObservableObject` instead of `@Observable`** (xtool has macro issues, #197), WidgetKit, `UNUserNotificationCenter`, `ASWebAuthenticationSession`, `BGAppRefreshTask`. A **SwiftPM layout** so xtool builds it on Linux now and Xcode (via XcodeGen) can build it later. | See §7. |
 | Distribution | Android: a signed release APK on Forgejo/GitHub releases (Obtainium can track it). iOS: an **unsigned .ipa signed and installed by SideStore** with a free Apple ID. | No $99/yr account (see §7). |
 | License | **GPL-3.0-or-later.** | We port upstream algorithms, tests, fixtures and later strings, so the result is a derivative work. |
-| Name | Working name **`habits`**, app ID **`com.idanreed.habits`** (placeholder; change before the M3 OIDC redirect URI is registered). | |
+| Name | **Tandem** (decided 2026-12-01). App ID **`com.idanreed.tandem`** (redirect `com.idanreed.tandem:/oauth2redirect`), host `tandem.svc.idanreed.com`, Authentik application `tandem`, image `ghcr.io/idanreed/tandem-server`. | Internal names stay `habits`: crates `habits-*`, the `habits-server` binary, `HABITS_*` variables, Kotlin packages. Renaming them is churn with no user-visible effect. |
 
 ## 2. Architecture
 

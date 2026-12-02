@@ -37,14 +37,14 @@ Status: accepted (2026-11-30, spike S3; implemented by M3-C3, see [docs/ios.md](
    - Swift 5 language mode for the UI targets until their first real compile.
    - A PNG icon via `iconPath`, with no asset catalogs.
    - Read-only widgets, with no App Intents.
-   - The App Group is requested as `group.com.idanreed.habits` and resolved at run time (`HabitsKit`'s App Group resolver; see `docs/ios.md`), because free-account signers rewrite it.
+   - The App Group is requested as `group.com.idanreed.tandem` and resolved at run time (`HabitsKit`'s App Group resolver; see `docs/ios.md`), because free-account signers rewrite it.
 
 ## Fallbacks, in order
 
 | If… | Then… |
 |---|---|
 | The SideStore refresh fights Tailscale (one VPN at a time) | Use an iOS Shortcut that swaps Tailscale ↔ LocalDevVPN around "Refresh All Apps". Failing that, try tailrpproxy on a tailnet node. Failing that, reinstall weekly over USB. |
-| SideStore sign-in breaks (Apple server changes, as in Nov 2026) | Use a newer SideStore or iloader release, or Impactor (in nixpkgs), or **xtool's own install**: `xtool auth login` (password mode), then `xtool install shells/ios/out/Habits.ipa` over USB. xtool 1.24.0 drops App Groups on free accounts (2.0 keeps one), and its IDs are `XTL-…`, so this is a separate app with separate data and needs another App ID. |
+| SideStore sign-in breaks (Apple server changes, as in Nov 2026) | Use a newer SideStore or iloader release, or Impactor (in nixpkgs), or **xtool's own install**: `xtool auth login` (password mode), then `xtool install shells/ios/out/Tandem.ipa` over USB. xtool 1.24.0 drops App Groups on free accounts (2.0 keeps one), and its IDs are `XTL-…`, so this is a separate app with separate data and needs another App ID. |
 | The xtool-managed SDK is a problem (staleness, garbage collection) | Switch to nixpkgs' hermetic `xtool.sdk`: add the extracted `Xcode.app` with `nix-store --add-fixed --recursive sha256` against nixpkgs' pinned hash, then build the app as a derivation with `xtoolBuildHook`. |
 | `systemLibrary` + `-L` won't link under Swift Build for iOS | Hand-assemble a static-library `.xcframework` and use `.binaryTarget`, which xtool's Packer already supports for static archives. |
 | xtool can't build the shell at all | Per PLAN.md §7: keep writing the shell against the contract, unbuilt, and record the blocker in `docs/status.md`. |

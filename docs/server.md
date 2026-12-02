@@ -22,8 +22,8 @@ By hand, from the devshell:
 ```sh
 cargo run -p habits-dev-oidc -- serve --key /tmp/dev-oidc.json &
 HABITS_DB=/tmp/habits.db HABITS_LISTEN=127.0.0.1:10310 \
-HABITS_OIDC_ISSUER=http://127.0.0.1:10311/application/o/habits/ \
-HABITS_OIDC_AUDIENCE=habits cargo run -p habits-server
+HABITS_OIDC_ISSUER=http://127.0.0.1:10311/application/o/tandem/ \
+HABITS_OIDC_AUDIENCE=tandem cargo run -p habits-server
 cargo run -p habits-dev-oidc -- mint --key /tmp/dev-oidc.json --sub alice
 ```
 
@@ -164,7 +164,7 @@ ADR 0004 Amendment 1. A restored or replaced database lacks writes the devices a
 
 ## Image
 
-`nix build .#server-image` produces `ghcr.io/idanreed/habits-server:0.1.0`, a `dockerTools.buildLayeredImage` tarball (about 22 MB compressed, 58 MB unpacked: the binary, glibc, libgcc). There is no shell.
+`nix build .#server-image` produces `ghcr.io/idanreed/tandem-server:0.1.0`, a `dockerTools.buildLayeredImage` tarball (about 22 MB compressed, 58 MB unpacked: the binary, glibc, libgcc). There is no shell.
 
 - Entrypoint `habits-server`, user `1000:1000`, workdir and volume `/data` (owned by 1000), `/tmp` 1777, port `8080/tcp`.
 - Env `HABITS_DB=/data/habits.db`, `HABITS_LISTEN=0.0.0.0:8080`; set `HABITS_OIDC_ISSUER`, `HABITS_OIDC_AUDIENCE`, `HABITS_TZ` in compose.

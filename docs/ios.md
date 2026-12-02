@@ -9,7 +9,7 @@ The SwiftUI app for the partner's iPhone. Like the Android shell it renders the 
 ```sh
 nix run .#ios-codegen        # Generated/: Swift types, BoltFFI bindings, type schema
 nix run .#swift-linux-test   # codegen, habits-ffi staticlib, dev-oidc + habits-server, swift build + swift test
-nix run .#ios-build          # needs the SDK: Habits.ipa + HabitsFFI.xcframework in shells/ios/out/
+nix run .#ios-build          # needs the SDK: Tandem.ipa + HabitsFFI.xcframework in shells/ios/out/
 nix run .#ios-sdk-status     # is the SDK there? how to install it
 ```
 
@@ -20,7 +20,7 @@ nix run .#ios-sdk-status     # is the SDK there? how to install it
 ```
 shells/ios/
   Package.swift          one SwiftPM package: xtool, swift test on Linux, Xcode later
-  xtool.yml              app com.idanreed.habits + widget extension
+  xtool.yml              app com.idanreed.tandem + widget extension
   boltffi.apple.toml     overlay enabling [targets.apple] for `boltffi generate swift`
   Generated/             (git-ignored) SharedTypes + Serde, HabitsFFI bindings, schema.json,
                          Info/ (the app's Info.plist per configuration)
@@ -37,7 +37,7 @@ shells/ios/
     HabitsKitTests/      fixtures, wire format, Core, handlers, palette, packaging
     HabitsCoreTests/     the real core over FFI: end to end, and sync through dev-oidc + habits-server
   Support/               Info.plists (Habits-Info.plist for every configuration, Habits-Info.debug.plist
-                         the debug app's additions) and entitlements (App Group group.com.idanreed.habits)
+                         the debug app's additions) and entitlements (App Group group.com.idanreed.tandem)
   Resources/AppIcon.png  xtool iconPath (no asset catalogs)
 ```
 
@@ -72,7 +72,7 @@ SwiftUI (HabitsApp, HabitsUI) ──Event──▶ Core (HabitsKit) ──bincod
 - **Notify** applies the core's iOS plan (`schedule.ios.requests`, B4's `views::reminders`): every pending request is replaced, `Daily`/`Weekly` become repeating `UNCalendarNotificationTrigger`s, `Once` a single one, capped at 64. Categories `YesNo` (Yes, No, Later) and `Numerical` (Enter as a text field, Later) carry the core's labels; Later opens the app (the snooze picker is an in-app dialog). Responses become `NotificationEvent`s; a repeating reminder's day is the delivery's local date; text typed into Enter is `EnterValue` (the core parses it as the number popup does), and Enter with nothing typed opens the app at the popup. Permission is requested with the first scheduled reminder.
 - **Platform:** the document picker (`fileImporter`; the pick is copied to `<cache>/Import/` and sent as `ImportEvent.filePicked`), the share sheet (which also offers Save to Files), open URL, a toast, confetti (skipped with Reduce Motion), a haptic tick, the app's notification settings.
 - **Widgets:** each `WidgetData` is written as bincode to `<App Group>/Widgets/<id>.bin` (`WidgetStore`), stale files are removed, then `WidgetCenter.reloadAllTimelines()`. The App Group ID is resolved at run time (`AppGroup.current`), since free-account signers rewrite it.
-- **Background:** `BGAppRefreshTask` `com.idanreed.habits.sync`, scheduled on entering the background (15 min earliest) and after each run, sends `SyncRequested` (queued by the core until it has loaded) and completes when the round ends, or at once when the core, past `SyncStateVm.loading`, is signed out (`BackgroundSync`). Becoming active sends `Foreground` (the core syncs, replans reminders, pushes widgets) and `SystemThemeChanged` when the system theme flipped; a significant time change sends `Foreground` too.
+- **Background:** `BGAppRefreshTask` `com.idanreed.tandem.sync`, scheduled on entering the background (15 min earliest) and after each run, sends `SyncRequested` (queued by the core until it has loaded) and completes when the round ends, or at once when the core, past `SyncStateVm.loading`, is signed out (`BackgroundSync`). Becoming active sends `Foreground` (the core syncs, replans reminders, pushes widgets) and `SystemThemeChanged` when the system theme flipped; a significant time change sends `Foreground` too.
 
 ### Plain HTTP
 
@@ -117,7 +117,7 @@ Interactive widgets need App Intents, which xtool can't build, so iOS widgets ar
 
 ## Installing
 
-Build with `nix run .#ios-build` (after the one-time `nix run .#ios-sdk-setup`), then follow [install-ios.md](install-ios.md) (SideStore with a free Apple ID; Habits needs 2 App IDs: app + widget extension). After installing: the intro shows on first launch; add a Habits widget and tap it to choose its habit. That doc's "Hello from Rust: 42" check is from the S3 spike and is now the intro screen.
+Build with `nix run .#ios-build` (after the one-time `nix run .#ios-sdk-setup`), then follow [install-ios.md](install-ios.md) (SideStore with a free Apple ID; Tandem needs 2 App IDs: app + widget extension). After installing: the intro shows on first launch; add a Tandem widget and tap it to choose its habit. That doc's "Hello from Rust: 42" check is from the S3 spike and is now the intro screen.
 
 ## Core gaps
 

@@ -1,4 +1,4 @@
-# Installing Habits on an iPhone from Linux (draft)
+# Installing Tandem on an iPhone from Linux (draft)
 
 Status: **draft from spike S3 (2026-11-30). Not yet run end to end.** Steps marked *(unverified)* come from documentation or reports, not from a run of our own. Background is in [docs/spikes/s3-ios.md](spikes/s3-ios.md) and [ADR 0003](adr/0003-ios-on-linux.md).
 
@@ -27,7 +27,7 @@ Apple's sign-in changes broke third-party sideloading tools several times in 202
       It runs unattended. It needs about 25 GB free while it runs and keeps about 7 GB (about 3 GB with `--slim`). Expect 10–30 minutes *(estimate)*.
 3. **Build the app:**
    ```sh
-   nix run .#ios-build      # → shells/ios/out/Habits.ipa (unsigned)
+   nix run .#ios-build      # → shells/ios/out/Tandem.ipa (unsigned)
    ```
 
 ## 2. Install SideStore on the iPhone, once
@@ -52,20 +52,20 @@ Apple's sign-in changes broke third-party sideloading tools several times in 202
    The toggle only appears after a developer-signed app such as SideStore is installed *(unverified)*.
 6. Open **LocalDevVPN** and connect. Open **SideStore** and sign in with the **same Apple ID**. In **My Apps**, tap the **7 DAYS** badge to refresh once.
 
-## 3. Install Habits
+## 3. Install Tandem
 
-1. **Put `Habits.ipa` in the phone's Files app.** For example, serve it from Linux and download it in Safari:
+1. **Put `Tandem.ipa` in the phone's Files app.** For example, serve it from Linux and download it in Safari:
    ```sh
    nix shell nixpkgs#python3 -c python3 -m http.server 8000 --directory shells/ios/out
-   # on the iPhone, in Safari: http://<linux-host>:8000/Habits.ipa → Download
+   # on the iPhone, in Safari: http://<linux-host>:8000/Tandem.ipa → Download
    ```
    Close the server afterwards. Your NixOS firewall may need port 8000 open temporarily.
 2. **Swap VPNs.** Only one VPN can be active on iOS. Turn **Tailscale off**, then connect **LocalDevVPN**.
-3. In SideStore, go to **My Apps → +** and pick `Habits.ipa`. When asked about app extensions, choose **Keep app extensions (register App ID for each extension)**. Habits then uses 2 App IDs: the app and its widget.
+3. In SideStore, go to **My Apps → +** and pick `Tandem.ipa`. When asked about app extensions, choose **Keep app extensions (register App ID for each extension)**. Tandem then uses 2 App IDs: the app and its widget.
 4. Disconnect LocalDevVPN and turn **Tailscale** back on. Tailscale's On Demand setting may need re-enabling in the Tailscale app.
 5. **Check the install:**
-   - Habits opens on the habit list, or the intro on first launch. Create a habit and tick today.
-   - Add a **Habits** widget to the home screen and pick the habit. It should show today's state. If it stays empty after you tick the habit in the app, App Groups aren't working under this signing setup; please report that back (see `docs/ios.md`).
+   - Tandem opens on the habit list, or the intro on first launch. Create a habit and tick today.
+   - Add a **Tandem** widget to the home screen and pick the habit. It should show today's state. If it stays empty after you tick the habit in the app, App Groups aren't working under this signing setup; please report that back (see `docs/ios.md`).
    - Sign in (Settings → Account). Sync needs Tailscale connected.
 
 ## 4. Every 7 days: refresh
@@ -85,12 +85,12 @@ Free-account apps stop opening after 7 days unless refreshed. Refreshing keeps t
 
 You can also run it as a weekly personal automation.
 
-**Updating Habits:** build a new `.ipa` and install it over the old one the same way. A reinstall with the same bundle ID reuses its App IDs and keeps the data.
+**Updating Tandem:** build a new `.ipa` and install it over the old one the same way. A reinstall with the same bundle ID reuses its App IDs and keeps the data.
 
 ## Limits of a free Apple ID
 
-- **3 active sideloaded apps per device, SideStore included.** Habits plus SideStore uses 2.
-- **10 App IDs per rolling 7 days.** Habits needs 2 for a fresh install.
+- **3 active sideloaded apps per device, SideStore included.** Tandem plus SideStore uses 2.
+- **10 App IDs per rolling 7 days.** Tandem needs 2 for a fresh install.
 - **The signature expires after 7 days**, hence the refresh in step 4.
 
 ## Fallback: install from Linux with xtool, without SideStore
@@ -98,9 +98,9 @@ You can also run it as a weekly personal automation.
 Use this if SideStore can't sign in, or as a weekly USB reinstall. Connect the phone by USB, then run:
 ```sh
 nix develop .#ios -c xtool auth login     # "Password" mode; any Apple ID
-nix develop .#ios -c xtool install shells/ios/out/Habits.ipa
+nix develop .#ios -c xtool install shells/ios/out/Tandem.ipa
 ```
 Caveats:
 - xtool 1.24.0, the nixpkgs version, **drops App Groups** for free accounts, so the widget can't see app data. xtool 2.0 fixes this.
-- It installs under a different bundle ID (`XTL-<id>.com.idanreed.habits`): a separate app with separate data, and more App IDs.
+- It installs under a different bundle ID (`XTL-<id>.com.idanreed.tandem`): a separate app with separate data, and more App IDs.
 - It still expires after 7 days.
