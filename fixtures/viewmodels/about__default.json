@@ -5,24 +5,12 @@
   "links_title": "Links",
   "links": [
     {
-      "label": "Rate this app on Google Play",
-      "url": "market://details?id=org.isoron.uhabits"
-    },
-    {
-      "label": "Send feedback to developer",
-      "url": "mailto:dev@loophabits.org?subject=Feedback%20about%20Loop%20Habit%20Tracker"
-    },
-    {
-      "label": "Help translate this app",
-      "url": "http://translate.loophabits.org/"
+      "label": "Based on Loop Habit Tracker by Álinson S. Xavier (GPLv3)",
+      "url": "https://www.gnu.org/licenses/gpl-3.0.html"
     },
     {
       "label": "View source code at GitHub",
       "url": "https://github.com/iSoron/uhabits"
-    },
-    {
-      "label": "View privacy policy",
-      "url": "http://loophabits.org/privacy"
     }
   ],
   "developers_title": "Developers",

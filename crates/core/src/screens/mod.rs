@@ -72,17 +72,19 @@ pub fn view(model: &Model) -> ViewModel {
     }
 }
 
-/// Upstream `constants.xml`: `playStoreURL`, `feedbackURL`, `translateURL`,
-/// `sourceCodeURL`, `privacyPolicyURL`, `codeContributorsURL`.
-pub const PLAY_STORE_URL: &str = "market://details?id=org.isoron.uhabits";
-pub const FEEDBACK_URL: &str =
-    "mailto:dev@loophabits.org?subject=Feedback%20about%20Loop%20Habit%20Tracker";
-pub const TRANSLATE_URL: &str = "http://translate.loophabits.org/";
+/// Upstream `constants.xml`: `sourceCodeURL`, `codeContributorsURL`.
 pub const SOURCE_CODE_URL: &str = "https://github.com/iSoron/uhabits";
-pub const PRIVACY_POLICY_URL: &str = "http://loophabits.org/privacy";
 pub const CODE_CONTRIBUTORS_URL: &str = "https://github.com/iSoron/uhabits/graphs/contributors";
+/// The licence upstream's code (and so this app) is under.
+pub const GPL_URL: &str = "https://www.gnu.org/licenses/gpl-3.0.html";
 
-/// Upstream `AboutView` over `about.xml`.
+/// Upstream `AboutView` over `about.xml`, whose credits are kept: the
+/// developers, all contributors and the translators. Of its links only
+/// the source code stays, after a line saying whose app this is based on
+/// (GPL attribution). Upstream's other links speak for upstream's app:
+/// rating it on Google Play (`market://`, no listing for this one),
+/// mailing feedback to its developer, translating it on its Crowdin (this
+/// app is English only) and its privacy policy (deviation core-13).
 fn about_view(model: &Model) -> AboutVm {
     let version = model
         .platform
@@ -98,11 +100,8 @@ fn about_view(model: &Model) -> AboutVm {
         version: strings::VERSION_N.replace("%s", version),
         links_title: strings::LINKS.to_owned(),
         links: vec![
-            link(strings::PREF_RATE_THIS_APP, PLAY_STORE_URL),
-            link(strings::PREF_SEND_FEEDBACK, FEEDBACK_URL),
-            link(strings::HELP_TRANSLATE, TRANSLATE_URL),
+            link(strings::BASED_ON_LOOP, GPL_URL),
             link(strings::PREF_VIEW_SOURCE_CODE, SOURCE_CODE_URL),
-            link(strings::PREF_VIEW_PRIVACY, PRIVACY_POLICY_URL),
         ],
         developers_title: strings::DEVELOPERS.to_owned(),
         developers: credits::DEVELOPERS

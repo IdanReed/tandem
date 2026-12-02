@@ -57,10 +57,9 @@ pub const HELP: &str = "Help & FAQ";
 pub const APP_NAME: &str = "Loop Habit Tracker";
 pub const VERSION_N: &str = "Version %s";
 pub const PREF_VIEW_SOURCE_CODE: &str = "View source code at GitHub";
-pub const PREF_VIEW_PRIVACY: &str = "View privacy policy";
-pub const PREF_RATE_THIS_APP: &str = "Rate this app on Google Play";
-pub const PREF_SEND_FEEDBACK: &str = "Send feedback to developer";
-pub const HELP_TRANSLATE: &str = "Help translate this app";
+/// Beyond upstream: About's attribution (upstream's rate, feedback,
+/// translate and privacy links aren't offered, deviation core-13).
+pub const BASED_ON_LOOP: &str = "Based on Loop Habit Tracker by Álinson S. Xavier (GPLv3)";
 pub const DEVELOPERS: &str = "Developers";
 pub const TRANSLATORS: &str = "Translators";
 pub const VIEW_ALL_CONTRIBUTORS: &str = "View all contributors…";

@@ -243,23 +243,41 @@ fn links_end_with_about() {
     );
 }
 
-/// `about.xml`: five links, then the developers and translators cards.
+/// `about.xml`'s cards with upstream's credits. The links card keeps only
+/// upstream's source code, after the attribution: the rest speak for
+/// upstream's app (a Play listing, its developer's mailbox, its Crowdin,
+/// its privacy policy; deviation core-13).
 #[test]
-fn about_has_upstreams_links_and_credits() {
+fn about_has_upstreams_credits_and_attribution() {
     let mut shell = settings_shell();
     tap(&mut shell, SettingKey::About);
     let about = shell.view().about.unwrap();
+    assert_eq!(about.app_name, "Loop Habit Tracker");
     assert_eq!(about.links_title, "Links");
-    let links: Vec<_> = about.links.iter().map(|l| l.label.as_str()).collect();
+    let links: Vec<_> = about
+        .links
+        .iter()
+        .map(|l| (l.label.as_str(), l.url.as_str()))
+        .collect();
     assert_eq!(
         links,
         [
-            "Rate this app on Google Play",
-            "Send feedback to developer",
-            "Help translate this app",
-            "View source code at GitHub",
-            "View privacy policy",
+            (
+                "Based on Loop Habit Tracker by Álinson S. Xavier (GPLv3)",
+                "https://www.gnu.org/licenses/gpl-3.0.html"
+            ),
+            (
+                "View source code at GitHub",
+                "https://github.com/iSoron/uhabits"
+            ),
         ]
+    );
+    // Nothing that mails upstream's developer or needs a store listing.
+    assert!(
+        about
+            .links
+            .iter()
+            .all(|l| l.url.starts_with("https://") && !l.url.contains("loophabits.org"))
     );
     assert_eq!(about.developers_title, "Developers");
     assert_eq!(about.developers.len(), 15);
