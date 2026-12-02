@@ -69,7 +69,7 @@ services:
       - HABITS_TZ=America/Chicago
       # The dashboard's first weekday, as in the app's settings. Upstream's
       # default.
-      - HABITS_FIRST_WEEKDAY=sunday
+      - HABITS_FIRST_WEEKDAY=monday
       # The default, pinned: the contract with the Caddyfile's (protected)
       # copy_headers.
       - HABITS_FORWARD_AUTH_HEADER=X-Authentik-Username

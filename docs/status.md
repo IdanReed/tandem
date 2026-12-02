@@ -34,6 +34,28 @@ The orchestrator keeps this file up to date. It's the resume point after compact
 | M1 A-algo (crates/domain) | agent | worktree | in progress | started early: does not depend on spikes |
 | M1 A-io (crates/io) | agent | merged d43b28f | done | 92 tests; 15/15 csv_export files byte-identical from fixture data. Held: crates/io/tests/pending/csv_golden.rs (not compiled; move to tests/ after A-algo) |
 
+## User decisions (2026-12-01)
+- **Confirmed:**
+  - hostname/port `*.svc.idanreed.com:10310`;
+  - dashboard TZ America/Chicago, **week starts Monday**;
+  - GHCR image;
+  - Forgejo primary with a GitHub `IdanReed/habits` push mirror, **public** repo;
+  - Authentik: PKCE app + forward-auth app, both restricted to a dedicated group (only its members get access);
+  - tokens: access 5 min, refresh 90 days rotated;
+  - healthz, Gatus and egress as drafted;
+  - About drops Rate/Feedback/Translate;
+  - Android release keystore at `~/.config/habits-clone/release.jks` (outside the repo, user backs it up), APK on GitHub releases (Obtainium).
+- **Pre-approved outward actions (do them when the step comes, no re-ask):**
+  - 13: create the Forgejo + GitHub repos/mirror, push main and tags;
+  - 14: push the `v0.1.0` tag → GHCR image via GitHub Actions;
+  - 15: local BBS branch + stack tests;
+  - 16: push the BBS branch to Forgejo main (Komodo deploy), run `nrs-vps` (blueprint) and `nrs-vm` if needed;
+  - 17: publish the Android APK to GitHub releases.
+- **Pending:**
+  - the **app name** (the user is choosing from fun options). It sets the app id, redirect URI, hostname, Authentik slugs/group, image and repo names;
+  - item 11, the public backup folder (D3), explained to the user;
+  - the partner's Authentik username.
+
 ## Blocked on user
 - iOS SDK: download Xcode_27.1.xip (free Apple ID), then `nix run .#ios-sdk-setup -- ~/Downloads/Xcode_27.1.xip`. Until then, iOS is compiled only through Swift-on-Linux tests.
 

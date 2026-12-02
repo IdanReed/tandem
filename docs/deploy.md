@@ -47,18 +47,18 @@ Every outward step needs explicit approval: publishing the image, pushing BBS, a
 
 | | Draft value | Notes |
 |---|---|---|
-| **[CONFIRM]** Port | `10310` | The next free port in the Tracking block (10300–10309 are taken; nothing in BBS uses 10310–10349). Re-check `docs/services.md` on the day. |
-| **[CONFIRM]** Hostname | `habits.svc.idanreed.com` | |
-| **[CONFIRM]** Registry and image | GHCR, `ghcr.io/idanreed/habits-server:0.1.0` | BBS publishes its own images the same way: ratio-manager, caddy-cloudflare. The Forgejo registry is the alternative; nothing in BBS uses it yet. |
-| **[CONFIRM]** GitHub repo | `IdanReed/habits` | Hosts the workflow. The image's `org.opencontainers.image.source` label should name it. |
-| **[CONFIRM]** Authentik names | Application `habits` (provider `habits-mobile`, client id `habits`); forward-auth provider `habits` with application `habits-dashboard` | This is Vaultwarden's layout. BBS's `deploy.md` rule would instead give the OIDC side the suffix (`habits-sso`, issuer `/application/o/habits-sso/`). That would change the issuer and client id the apps and the server are built with. |
+| ✅ Port (confirmed 2026-12-01) | `10310` | The next free port in the Tracking block (10300–10309 are taken; nothing in BBS uses 10310–10349). Re-check `docs/services.md` on the day. |
+| ✅ Hostname (confirmed 2026-12-01) | `habits.svc.idanreed.com` | |
+| ✅ Registry and image (confirmed 2026-12-01) | GHCR, `ghcr.io/idanreed/habits-server:0.1.0` | BBS publishes its own images the same way: ratio-manager, caddy-cloudflare. The Forgejo registry is the alternative; nothing in BBS uses it yet. |
+| ✅ GitHub repo (confirmed 2026-12-01) | `IdanReed/habits` | Hosts the workflow. The image's `org.opencontainers.image.source` label should name it. |
+| ✅ Authentik names (confirmed 2026-12-01) | Application `habits` (provider `habits-mobile`, client id `habits`); forward-auth provider `habits` with application `habits-dashboard` | This is Vaultwarden's layout. BBS's `deploy.md` rule would instead give the OIDC side the suffix (`habits-sso`, issuer `/application/o/habits-sso/`). That would change the issuer and client id the apps and the server are built with. |
 | **[CONFIRM]** Redirect URI | `com.idanreed.habits:/oauth2redirect` | The app id is still a placeholder (PLAN §1). Settle it before the blueprint lands, because the scheme is the app id. |
 | **[CONFIRM]** Group and partner | `habits-users`: idan (declared) and the partner (added by hand) | Needs the partner's Authentik username. If they have no account yet: `headscale-vps/invite.sh <username> <email>` first. |
-| **[CONFIRM]** Token lifetimes | Access 5 min; refresh 90 days, rotated on every refresh (`refresh_token_threshold: seconds=0`) | These are what dev-oidc issues, so production runs the refresh path the app tests exercise (`docs/dev-oidc.md`). A phone that hasn't synced for 90 days must sign in again. |
-| **[CONFIRM]** Dashboard calendar | `HABITS_TZ=America/Chicago`, `HABITS_FIRST_WEEKDAY=sunday` | |
-| **[CONFIRM]** `/healthz` outside forward auth | yes | It answers `ok`, nothing more. It is what you curl through the tailnet to check the deploy. |
-| **[CONFIRM]** Gatus probes | 3: dashboard 302, API 401, service `/healthz` | Vaultwarden's split-route precedent. The API probe is the only one that notices if `/api/*` falls under forward auth. |
-| **[CONFIRM]** Egress | `deny`, allow `100.64.0.1:443` | `nixos/modules/egress.nix` is not imported by the services VM yet, so the file is inert until egress enforcement lands. The VPS's tailnet IP is the target because compose pins `auth.idanreed.com` there, as `ldap` and `docspace` do. |
+| ✅ Token lifetimes (confirmed 2026-12-01) | Access 5 min; refresh 90 days, rotated on every refresh (`refresh_token_threshold: seconds=0`) | These are what dev-oidc issues, so production runs the refresh path the app tests exercise (`docs/dev-oidc.md`). A phone that hasn't synced for 90 days must sign in again. |
+| ✅ Dashboard calendar (confirmed 2026-12-01) | `HABITS_TZ=America/Chicago`, `HABITS_FIRST_WEEKDAY=monday` | |
+| ✅ `/healthz` outside forward auth (confirmed 2026-12-01) | yes | It answers `ok`, nothing more. It is what you curl through the tailnet to check the deploy. |
+| ✅ Gatus probes (confirmed 2026-12-01) | 3: dashboard 302, API 401, service `/healthz` | Vaultwarden's split-route precedent. The API probe is the only one that notices if `/api/*` falls under forward auth. |
+| ✅ Egress (confirmed 2026-12-01) | `deny`, allow `100.64.0.1:443` | `nixos/modules/egress.nix` is not imported by the services VM yet, so the file is inert until egress enforcement lands. The VPS's tailnet IP is the target because compose pins `auth.idanreed.com` there, as `ldap` and `docspace` do. |
 
 **Values the app builds must match** (shells and core):
 
