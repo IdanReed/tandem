@@ -137,7 +137,7 @@ adb reverse tcp:10311 tcp:10311     # issuer
 adb reverse tcp:10310 tcp:10310     # sync server
 ```
 
-The app's debug issuer override and server URL are then `http://127.0.0.1:10311/application/o/habits/` and `http://127.0.0.1:10310`.
+In a debug build of the app, set Settings → Sign-in server to `http://127.0.0.1:10311/application/o/habits/` and Settings → Sync server to `http://127.0.0.1:10310` (see [Pointing the app at dev-oidc](#pointing-the-app-at-dev-oidc)).
 
 **B. `10.0.2.2`.** Advertise the emulator's view of the issuer, and tell the server where the JWKS really is. The host can't reach `10.0.2.2`, so the server must not discover the JWKS URL through it:
 
@@ -162,6 +162,15 @@ AppAuth treats a token as needing refresh 60 s before it expires, so any TTL ≤
 
 The login is: discovery → authorize in a browser → custom-scheme redirect → code exchange. That's what [`NativeClient::login`](../crates/testkit/src/oidc.rs) does. Only the browser leg differs on a device.
 
+### Pointing the app at dev-oidc
+
+The issuer and client id are core preferences (`pref_auth_issuer`, `pref_auth_client_id`), defaulting to Authentik's habits application. Every `Auth::SignIn` and token refresh uses the stored values. Only a **debug build** (`PlatformInfo::debug_build`: Android `BuildConfig.DEBUG`, iOS `#if DEBUG`) can change them:
+
+- **Settings → Account → Sign-in server** (`SettingKey::AuthServer`, enabled while signed out) opens `DialogVm::AuthServer`; its Save sends `DialogEvent::AuthServerSaved { issuer, client_id }` (trimmed; a blank field restores the default). Release builds have no such row, and the event does nothing there.
+- **Settings → Account → Sync server** (`SettingKey::ServerUrl`) takes an `http://` URL only in a debug build; a release build requires `https://`.
+
+The end-to-end tests set both through these settings. Plain HTTP works only in debug builds, at every layer: the core, the shells' HTTP and auth handlers, Android's network security config and iOS's App Transport Security exception (`docs/core.md`, "Plain HTTP").
+
 ### Android (AppAuth)
 
 AppAuth refuses plain HTTP twice: `DefaultConnectionBuilder` rejects non-`https` URLs ("only https connections are permitted"), and ID token validation rejects a non-`https` issuer. Debug builds that talk to dev-oidc therefore need both escape hatches below. Release builds keep the defaults.
@@ -184,7 +193,8 @@ val appAuthConfig = AppAuthConfiguration.Builder()
 val service = AuthorizationService(context, appAuthConfig)
 
 AuthorizationServiceConfiguration.fetchFromIssuer(
-    Uri.parse(BuildConfig.OIDC_ISSUER), { config, ex -> /* … */ }, PlainHttpConnectionBuilder,
+    Uri.parse(signIn.issuer), // AuthOperation.SignIn's: the core's sign-in server
+    { config, ex -> /* … */ }, PlainHttpConnectionBuilder,
 )
 val request = AuthorizationRequest.Builder(
     config, "habits", ResponseTypeValues.CODE, Uri.parse("com.idanreed.habits:/oauth2redirect"),
@@ -202,7 +212,7 @@ Other setup:
 
 - Use `callbackURLScheme: "com.idanreed.habits"`, and `prefersEphemeralWebBrowserSession = true` in tests.
 - PKCE (`S256`), `state` and `nonce` are the app's job. Then POST the code to the token endpoint.
-- Debug builds need an App Transport Security exception for the dev issuer's host.
+- Only the debug app has an App Transport Security exception (`NSAllowsLocalNetworking`, from `Support/Habits-Info.debug.plist`), and only debug builds' handlers send plain HTTP (`docs/ios.md`, "Plain HTTP").
 
 ### Token handling (the core, PLAN §4)
 
@@ -217,7 +227,7 @@ The core's defaults already match dev-oidc's:
 - redirect URI `com.idanreed.habits:/oauth2redirect`;
 - scopes `openid profile email offline_access`.
 
-Only the issuer preference needs the debug override.
+Only the issuer differs: set it in a debug build's Settings → Sign-in server ([above](#pointing-the-app-at-dev-oidc)).
 
 The rules dev-oidc enforces and Authentik relies on:
 - **Store the new refresh token before using the new access token.** Each successful refresh may revoke the token just used, and a crash in between loses the session.
