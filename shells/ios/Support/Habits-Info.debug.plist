@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Debug builds only (HABITS_IOS_CONFIGURATION=debug): added to
+     Habits-Info.plist by `nix run .#ios-codegen`; a key may not repeat one of
+     Habits-Info.plist's. Release builds carry no ATS exception. -->
+<plist version="1.0">
+<dict>
+	<!-- Plain HTTP only to local addresses: dev-oidc and a dev habits-server
+	     (docs/dev-oidc.md). A debug build's handlers and core accept http
+	     (AppModel.debugBuild); a release build's refuse it. -->
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
+</dict>
+</plist>

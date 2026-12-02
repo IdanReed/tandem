@@ -27,11 +27,7 @@ final class AppModel: ObservableObject, PlatformUI {
 
     private init() {
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
-        #if DEBUG
-        environment = AppEnvironment.standard(appVersion: version, debugBuild: true)
-        #else
-        environment = AppEnvironment.standard(appVersion: version, debugBuild: false)
-        #endif
+        environment = AppEnvironment.standard(appVersion: version, debugBuild: AppModel.debugBuild)
         notifications = UserNotifications()
         lastSystemDark = AppModel.systemIsDark()
 
@@ -42,7 +38,7 @@ final class AppModel: ObservableObject, PlatformUI {
             .map(WidgetStore.init(container:))
         let handlers = EffectHandlers(
             time: TimeHandler(),
-            http: HttpHandler(transport: transport),
+            http: HttpHandler(transport: transport, allowInsecure: AppModel.debugBuild),
             auth: AuthHandler(
                 store: KeychainStore(), browser: WebAuthenticationSessionAuthenticator(), transport: transport,
                 config: AppModel.authConfig),
@@ -61,15 +57,24 @@ final class AppModel: ObservableObject, PlatformUI {
         core.start(environment: environment, systemDark: lastSystemDark)
     }
 
+    /// A debug build (`xtool dev build --configuration debug`): the core
+    /// offers the sign-in server setting and takes an http sync server, and
+    /// the handlers send plain HTTP (dev-oidc, a local habits-server; only
+    /// the debug Info.plist lets ATS through, to local addresses). Release
+    /// builds are https only, in the core and in every handler.
+    static var debugBuild: Bool {
+        #if DEBUG
+        return true
+        #else
+        return false
+        #endif
+    }
+
     /// Debug builds may sign in to dev-oidc over plain HTTP; its issuer is
     /// set in the debug build's Settings (the core's sign-in server). Release
     /// builds accept https issuers only.
     static var authConfig: AuthConfig {
-        #if DEBUG
-        return AuthConfig(allowInsecureIssuer: true)
-        #else
-        return AuthConfig()
-        #endif
+        AuthConfig(allowInsecureIssuer: debugBuild)
     }
 
     static func systemIsDark() -> Bool {

@@ -5,7 +5,9 @@ version: 1
 bundleID: com.idanreed.habits
 # Library product in Package.swift that becomes the app executable.
 product: Habits
-infoPath: Support/Habits-Info.plist
+# Generated per configuration (ios-codegen writes both from Support/Habits-Info*.plist,
+# ios-build copies HABITS_IOS_CONFIGURATION's here): only debug allows plain HTTP.
+infoPath: Generated/Info/Habits-Info.plist
 entitlementsPath: Support/Habits.entitlements
 # No asset catalogs in xtool: a single PNG, copied to the bundle root and named
 # by CFBundleIconFile.

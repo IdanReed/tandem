@@ -46,12 +46,17 @@ struct DialogPresenter: ViewModifier {
                     .environment(\.habitsTheme, theme)
                     .preferredColorScheme(theme.isDark ? .dark : .light)
             }
+            // A refused server URL comes back as the same dialog with an
+            // error: the alert closed itself after Save, and shows again
+            // with the typed text and the reason.
             .alert(textInputTitle, isPresented: alertShown(.textInput)) {
-                if case .textInput(_, _, let hint, let confirm, let cancel)? = dialog {
+                if case .textInput(_, _, let hint, _, let confirm, let cancel)? = dialog {
                     TextField(hint, text: $draft.text)
                     Button(confirm) { send(.textConfirmed(text: draft.text)) }
                     Button(cancel, role: .cancel) { send(.dismissed(notes: nil)) }
                 }
+            } message: {
+                if case .textInput(_, _, _, let error?, _, _)? = dialog { Text(error) }
             }
             .alert(authServerTitle, isPresented: alertShown(.authServer)) {
                 if case .authServer(_, let issuer, let clientId, let confirm, let cancel)? = dialog {
@@ -82,7 +87,7 @@ struct DialogPresenter: ViewModifier {
     }
 
     private var textInputTitle: String {
-        if case .textInput(let title, _, _, _, _)? = dialog { return title }
+        if case .textInput(let title, _, _, _, _, _)? = dialog { return title }
         return ""
     }
 
@@ -223,7 +228,7 @@ final class DialogDraft: ObservableObject {
             text = value
             self.notes = notes
             hasNotes = true
-        case .textInput(_, let text, _, _, _)?:
+        case .textInput(_, let text, _, _, _, _)?:
             self.text = text
         case .authServer(_, let issuer, let clientId, _, _)?:
             // The issuer in `text`, the client id in `notes`.

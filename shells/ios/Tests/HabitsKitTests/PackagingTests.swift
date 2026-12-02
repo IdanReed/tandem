@@ -50,8 +50,24 @@ final class PaletteTests: XCTestCase {
 
 final class PackagingTests: XCTestCase {
     private func plist(_ name: String) throws -> [String: Any] {
-        let data = try Data(contentsOf: Repo.shell.appendingPathComponent("Support/\(name)"))
+        try plist(path: "Support/\(name)")
+    }
+
+    private func plist(path: String) throws -> [String: Any] {
+        let data = try Data(contentsOf: Repo.shell.appendingPathComponent(path))
         return try XCTUnwrap(PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any])
+    }
+
+    /// A plist value with dictionaries in key order, for comparing.
+    private func canonical(_ value: Any) -> String {
+        switch value {
+        case let dictionary as [String: Any]:
+            return "{" + dictionary.keys.sorted().map { "\($0)=\(canonical(dictionary[$0]!))" }.joined(separator: ";") + "}"
+        case let array as [Any]:
+            return "[" + array.map(canonical).joined(separator: ",") + "]"
+        default:
+            return "\(value)"
+        }
     }
 
     func testAppInfoPlistMatchesTheCode() throws {
@@ -60,9 +76,30 @@ final class PackagingTests: XCTestCase {
         XCTAssertEqual(schemes, [DeepLink.scheme], "deep links and the OIDC redirect share the app's scheme")
         XCTAssertTrue((info["BGTaskSchedulerPermittedIdentifiers"] as? [String])?.contains("com.idanreed.habits.sync") == true)
         XCTAssertTrue((info["UIBackgroundModes"] as? [String])?.contains("fetch") == true)
-        let ats = info["NSAppTransportSecurity"] as? [String: Any]
-        XCTAssertEqual(ats?["NSAllowsLocalNetworking"] as? Bool, true)
-        XCTAssertNil(ats?["NSAllowsArbitraryLoads"], "no blanket HTTP")
+        XCTAssertNil(info["NSAppTransportSecurity"], "every configuration's keys: no ATS exception")
+    }
+
+    /// `ios-codegen` writes the app's Info.plist per configuration and
+    /// `ios-build` hands xtool the one it builds: the release app carries no
+    /// App Transport Security exception, the debug app only
+    /// `NSAllowsLocalNetworking` (dev-oidc and a dev server).
+    func testOnlyTheDebugAppMayUsePlainHTTP() throws {
+        let shared = try plist("Habits-Info.plist")
+        let release = try plist(path: "Generated/Info/Habits-Info.release.plist")
+        let debug = try plist(path: "Generated/Info/Habits-Info.debug.plist")
+
+        XCTAssertNil(release["NSAppTransportSecurity"], "a release build is https only")
+        XCTAssertEqual(canonical(release), canonical(shared), "release: the shared keys, nothing else")
+
+        let ats = try XCTUnwrap(debug["NSAppTransportSecurity"] as? [String: Any])
+        XCTAssertEqual(ats.keys.sorted(), ["NSAllowsLocalNetworking"], "no blanket HTTP")
+        XCTAssertEqual(ats["NSAllowsLocalNetworking"] as? Bool, true)
+        var rest = debug
+        rest["NSAppTransportSecurity"] = nil
+        XCTAssertEqual(canonical(rest), canonical(shared), "debug: the shared keys plus the ATS exception")
+
+        let xtool = try String(contentsOf: Repo.shell.appendingPathComponent("xtool.yml"), encoding: .utf8)
+        XCTAssertTrue(xtool.contains("\ninfoPath: Generated/Info/Habits-Info.plist\n"), "xtool builds the generated plist")
     }
 
     func testWidgetExtensionAndAppGroup() throws {

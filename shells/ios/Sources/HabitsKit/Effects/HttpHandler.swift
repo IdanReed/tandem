@@ -40,21 +40,44 @@ public final class URLSessionTransport: HttpTransport {
     }
 }
 
+/// The shell's one rule for plain HTTP: https always, http only in a debug
+/// build (dev-oidc and a local habits-server, docs/dev-oidc.md). `HttpHandler`
+/// and `AuthHandler` both apply it, so a release build never sends a token or
+/// the habits in the clear. The core refuses the same URLs, and the release
+/// app carries no App Transport Security exception (docs/ios.md).
+public enum PlainHTTP {
+    public static func allows(_ url: URL, debugBuild: Bool) -> Bool {
+        switch url.scheme?.lowercased() {
+        case "https": return true
+        case "http": return debugBuild
+        default: return false
+        }
+    }
+}
+
 /// `Http`: crux_http's request, performed with the transport. Every
 /// completed exchange is `Ok`, whatever its status (crux_http turns 4xx/5xx
-/// into errors itself); only transport failures are `Err`.
+/// into errors itself); only transport failures are `Err`. A plain-HTTP
+/// request outside a debug build is a URL error, and never reaches the
+/// transport.
 public struct HttpHandler {
     public let transport: HttpTransport
     public let timeout: TimeInterval
+    /// Send `http://` requests (`PlainHTTP`). Debug builds only.
+    public let allowInsecure: Bool
 
-    public init(transport: HttpTransport, timeout: TimeInterval = 30) {
+    public init(transport: HttpTransport, timeout: TimeInterval = 30, allowInsecure: Bool = false) {
         self.transport = transport
         self.timeout = timeout
+        self.allowInsecure = allowInsecure
     }
 
     public func perform(_ request: HttpRequest, completion: @escaping (HttpResult) -> Void) {
-        guard let urlRequest = Self.urlRequest(request, timeout: timeout) else {
+        guard let urlRequest = Self.urlRequest(request, timeout: timeout), let url = urlRequest.url else {
             return completion(.err(.url("invalid URL: \(request.url)")))
+        }
+        guard PlainHTTP.allows(url, debugBuild: allowInsecure) else {
+            return completion(.err(.url("plain HTTP is allowed in debug builds only: \(request.url)")))
         }
         transport.send(urlRequest) { completion(Self.result($0)) }
     }

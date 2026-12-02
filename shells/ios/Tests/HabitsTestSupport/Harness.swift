@@ -89,6 +89,7 @@ public final class TestShell {
         transport: HttpTransport = URLSessionTransport(),
         browser: WebAuthenticator = DirectAuthorizeAuthenticator(),
         authConfig: AuthConfig = AuthConfig(),
+        allowInsecureHttp: Bool = false,
         secureStore: InMemorySecureStore = InMemorySecureStore(),
         clock: Clock = SystemClock(),
         makeBridge: (@escaping ([UInt8]) -> Void) -> CoreBridge
@@ -100,7 +101,7 @@ public final class TestShell {
         auth = AuthHandler(store: secureStore, browser: browser, transport: transport, clock: clock, config: authConfig)
         let handlers = EffectHandlers(
             time: TimeHandler(clock: clock),
-            http: HttpHandler(transport: transport),
+            http: HttpHandler(transport: transport, allowInsecure: allowInsecureHttp),
             auth: auth,
             notify: NotifyHandler(center: notifications),
             platform: PlatformHandler(ui: platform),

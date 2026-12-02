@@ -36,6 +36,8 @@ final class SyncTests: XCTestCase {
             transport: URLSessionTransport(),
             browser: DirectAuthorizeAuthenticator(),
             authConfig: AuthConfig(allowInsecureIssuer: true, loginHint: user),
+            // A debug build's: dev-oidc and habits-server are plain HTTP.
+            allowInsecureHttp: true,
             secureStore: secureStore
         ) { processEffects in
             FfiBridge(databasePath: environment.databasePath, processEffects: processEffects)

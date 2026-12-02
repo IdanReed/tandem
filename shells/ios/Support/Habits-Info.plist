@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<!-- Merged over xtool's generated Info.plist (keys here win). -->
+<!-- The app's Info.plist keys for every configuration. `nix run .#ios-codegen`
+     writes Generated/Info/Habits-Info.<release|debug>.plist from it (debug adds
+     Habits-Info.debug.plist), `nix run .#ios-build` copies the configuration's
+     to Generated/Info/Habits-Info.plist, and xtool merges that over its own
+     generated Info.plist (keys here win). -->
 <plist version="1.0">
 <dict>
 	<key>CFBundleDisplayName</key>
@@ -34,14 +38,9 @@
 	<!-- Local notifications need no usage-description key; permission is asked at
 	     runtime through UNUserNotificationCenter, when the first reminder is
 	     scheduled. -->
-	<!-- Plain HTTP only to local addresses (dev-oidc and a dev server on the
-	     LAN, docs/dev-oidc.md); the production issuer and server are https.
-	     The app accepts an http issuer only in debug builds (AppModel.authConfig). -->
-	<key>NSAppTransportSecurity</key>
-	<dict>
-		<key>NSAllowsLocalNetworking</key>
-		<true/>
-	</dict>
+	<!-- No App Transport Security exception: the release app is https only.
+	     A debug build adds Habits-Info.debug.plist's keys (plain HTTP to local
+	     addresses, for dev-oidc and a dev server). -->
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 </dict>

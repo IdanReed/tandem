@@ -222,7 +222,13 @@ let
   #                            CHabitsFFI module map
   #   Generated/schema.json    the facet registry behind those types (the
   #                            codegen binary's `schema`), read by the fixture tests
-  codegen = mkApp "ios-codegen" [ toolchain boltffi pkgs.stdenv.cc ] ''
+  #   Generated/Info/          the app's Info.plist per configuration: release is
+  #                            Support/Habits-Info.plist, debug adds
+  #                            Support/Habits-Info.debug.plist (the ATS exception
+  #                            for plain HTTP to dev-oidc and a dev server). xtool
+  #                            takes one plist for every configuration, so ios-build
+  #                            copies the one it builds to Habits-Info.plist.
+  codegen = mkApp "ios-codegen" [ toolchain boltffi pkgs.stdenv.cc pkgs.python3 ] ''
     ${helpers}
     root=$(repo_root)
     shell="$root/shells/ios"
@@ -247,6 +253,30 @@ let
     echo "::: type schema"
     cargo run --locked --quiet --manifest-path "$root/Cargo.toml" \
       -p habits-ffi --features codegen --bin codegen -- schema "$gen/schema.json"
+
+    echo "::: Info.plist per configuration"
+    rm -rf "$gen/Info"
+    mkdir -p "$gen/Info"
+    # merge <out> <plist>...: the plists' top-level keys; none may repeat.
+    merge_plists() {
+      python3 - "$@" <<'PY'
+    import plistlib, sys
+    out, *paths = sys.argv[1:]
+    info = {}
+    for path in paths:
+        with open(path, "rb") as f:
+            keys = plistlib.load(f)
+        clash = sorted(set(info) & set(keys))
+        if clash:
+            sys.exit(f"{path} repeats {clash}")
+        info.update(keys)
+    with open(out, "wb") as f:
+        plistlib.dump(info, f)
+    PY
+    }
+    merge_plists "$gen/Info/Habits-Info.release.plist" "$shell/Support/Habits-Info.plist"
+    merge_plists "$gen/Info/Habits-Info.debug.plist" "$shell/Support/Habits-Info.plist" \
+      "$shell/Support/Habits-Info.debug.plist"
   '';
 
   # habits-ffi as BoltFFI's own `build` compiles it: with the
@@ -364,16 +394,28 @@ let
             exit 1
             ;;
         esac
-        # Debug builds allow a plain-HTTP OIDC issuer (dev-oidc, docs/ios.md).
+        # Debug builds allow plain HTTP to dev-oidc and a dev server (the
+        # core, the handlers and the Info.plist's ATS exception, docs/ios.md);
+        # release builds are https only.
         configuration=''${HABITS_IOS_CONFIGURATION:-release}
-        profile=release
-        cargo_profile=(--release)
-        if [ "$configuration" = debug ]; then
-          profile=debug
-          cargo_profile=()
-        fi
+        case $configuration in
+          release)
+            profile=release
+            cargo_profile=(--release)
+            ;;
+          debug)
+            profile=debug
+            cargo_profile=()
+            ;;
+          *)
+            echo "error: HABITS_IOS_CONFIGURATION must be release or debug, not '$configuration'" >&2
+            exit 2
+            ;;
+        esac
 
         ${lib.getExe codegen.drv}
+        # xtool.yml's infoPath: the configuration's Info.plist.
+        cp "$shell/Generated/Info/Habits-Info.$configuration.plist" "$shell/Generated/Info/Habits-Info.plist"
 
         # cc-rs adds --target=arm64-apple-ios[-simulator] -m*-version-min
         # -isysroot "$SDKROOT" itself; it only needs the compiler, archiver and
@@ -448,6 +490,22 @@ let
         done
         info=$(unzip -p "$ipa" Payload/Habits.app/Info.plist)
         grep -qF "<string>com.idanreed.habits</string>" <<<"$info"
+        # Plain HTTP: only a debug app may carry an ATS exception (xtool
+        # writes XML plists).
+        if [ "$configuration" = debug ]; then
+          if ! grep -qF "<key>NSAllowsLocalNetworking</key>" <<<"$info"; then
+            echo "error: the debug app's Info.plist lacks NSAllowsLocalNetworking" >&2
+            exit 1
+          fi
+        else
+          for plist in Payload/Habits.app/Info.plist Payload/Habits.app/PlugIns/HabitsWidget.appex/Info.plist; do
+            contents=$(unzip -p "$ipa" "$plist")
+            if grep -qF NSAppTransportSecurity <<<"$contents"; then
+              echo "error: the release $plist carries an App Transport Security exception" >&2
+              exit 1
+            fi
+          done
+        fi
         exe="$cache/Habits.bin"
         unzip -p "$ipa" Payload/Habits.app/Habits >"$exe"
         llvm-objdump --macho --private-headers "$exe" | grep -A4 LC_BUILD_VERSION | grep -E 'platform|minos' ||

@@ -333,11 +333,7 @@ public final class AuthHandler {
     // MARK: HTTP
 
     private func allowed(_ url: URL) -> Bool {
-        switch url.scheme?.lowercased() {
-        case "https": return true
-        case "http": return config.allowInsecureIssuer
-        default: return false
-        }
+        PlainHTTP.allows(url, debugBuild: config.allowInsecureIssuer)
     }
 
     private func formRequest(_ url: URL, _ pairs: [(String, String)]) -> URLRequest {

@@ -11,9 +11,9 @@ import FoundationNetworking
 /// included, crux_http turns them into errors itself); only transport
 /// failures are `Err`.
 final class HttpHandlerTests: XCTestCase {
-    private func perform(_ request: HttpRequest, _ transport: FakeTransport) -> HttpResult {
+    private func perform(_ request: HttpRequest, _ transport: FakeTransport, debugBuild: Bool = false) -> HttpResult {
         var result: HttpResult?
-        HttpHandler(transport: transport).perform(request) { result = $0 }
+        HttpHandler(transport: transport, allowInsecure: debugBuild).perform(request) { result = $0 }
         return result!
     }
 
@@ -53,9 +53,37 @@ final class HttpHandlerTests: XCTestCase {
         XCTAssertEqual(sent.httpBody, Data(#"{"cursor":0}"#.utf8))
         XCTAssertEqual(sent.cachePolicy, .reloadIgnoringLocalCacheData)
 
-        let get = HttpRequest(method: "GET", url: "http://127.0.0.1:10310/healthz", headers: [], body: [])
+        let get = HttpRequest(method: "GET", url: "https://habits.example/healthz", headers: [], body: [])
         _ = perform(get, transport)
         XCTAssertNil(transport.requests[1].httpBody)
+    }
+
+    /// AuthHandler's gate: a release build never sends plain HTTP (the
+    /// bearer token and the habits would go in the clear), even if the core
+    /// asked; a debug build does, for dev-oidc and a local habits-server.
+    func testPlainHTTPOnlyInADebugBuild() {
+        let transport = FakeTransport { request in FakeTransport.response(request.url!, status: 200, json: "{}") }
+        let plain = HttpRequest(
+            method: "POST", url: "http://127.0.0.1:10310/api/v1/sync",
+            headers: [HttpHeader(name: "Authorization", value: "Bearer t")], body: Array("{}".utf8))
+        for url in ["http://127.0.0.1:10310/api/v1/sync", "HTTP://habits.example/api/v1/sync"] {
+            let request = HttpRequest(method: plain.method, url: url, headers: plain.headers, body: plain.body)
+            guard case .err(.url(let message)) = perform(request, transport) else {
+                return XCTFail("\(url) must be refused in a release build")
+            }
+            XCTAssertTrue(message.contains("debug builds only"), message)
+        }
+        XCTAssertTrue(transport.requests.isEmpty, "nothing reached the transport")
+
+        guard case .ok(let response) = perform(plain, transport, debugBuild: true) else {
+            return XCTFail("a debug build sends plain HTTP")
+        }
+        XCTAssertEqual(response.status, 200)
+        XCTAssertEqual(transport.requests.map { $0.url?.absoluteString }, ["http://127.0.0.1:10310/api/v1/sync"])
+        // https in either build; other schemes in neither.
+        guard case .ok = perform(post, transport) else { return XCTFail("https in a release build") }
+        XCTAssertTrue(PlainHTTP.allows(URL(string: "https://x/")!, debugBuild: false))
+        XCTAssertFalse(PlainHTTP.allows(URL(string: "ftp://x/")!, debugBuild: true))
     }
 
     func testTransportFailuresAreErrors() {
