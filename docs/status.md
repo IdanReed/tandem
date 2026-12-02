@@ -2,7 +2,7 @@
 
 The orchestrator keeps this file up to date. It's the resume point after compaction or a crash.
 
-## Current milestone: M0–M4 done (tags m0–m4) · M5: image published; APK release in progress; homeserver deploy blocked on user
+## Current milestone: M0–M4 done (tags m0–m4) · M5 done except the homeserver deploy, which is blocked on the user
 
 | Track | Owner | Branch/worktree | State | Notes |
 |---|---|---|---|---|
@@ -73,6 +73,20 @@ The orchestrator keeps this file up to date. It's the resume point after compact
 - iOS SDK: download Xcode_27.1.xip (free Apple ID), then `nix run .#ios-sdk-setup -- ~/Downloads/Xcode_27.1.xip`. Until then, iOS is compiled only through Swift-on-Linux tests.
 
 ## Log
+- 2026-12-02: M5 status:
+  - **Done:** 13 (Forgejo idan/tandem + GitHub IdanReed/tandem public, both in sync); 14 (GHCR tandem-server:0.1.0, digest fce32e2a…); 15 (BBS branch `tandem` green in ~/local/projects/server/bbs-tandem); 17 (GitHub release android-v0.1.0: tandem-0.1.0.apk 44.7 MB, sha256 2283e026…, cert BA:74:8B:…:2E:78).
+  - Final T5: 69/122 pairs matching. The new differences are expected: about and intro.s1 show the Tandem name (core-15); settings has the D3 row and the Account section (core-14).
+  - **Remaining (user):**
+    - 16: homeserver deploy. Merge `tandem` into BBS main, `sopsgen apply`, push, nrs-vm + nrs-vps; or tell the orchestrator to do it.
+    - The partner's Authentik username (add them to tandem-users).
+    - Xcode 27.1 SDK for iOS builds; SideStore setup on the partner's iPhone.
+    - Back up ~/.config/habits-clone/.
+  - **Optional follow-ups:**
+    - R8 minify (keep rules for BoltFFI/generated types);
+    - Forgejo→GitHub push mirror (UI token);
+    - the Mac checklist;
+    - the empty-list icon size (upstream draws ~105 sp);
+    - the dashboard history-chart first label on phones.
 - 2026-12-02: main green on every tier: T1 759/759, T2, T3 (18 instrumented + server check), T4 2000 seed 41 0 mismatches → tagged m3, m4 (pushed to both remotes). Final T5 capture running, then the release APK build and publish.
 - 2026-12-02:
   - A watchdog-revived (unattended) session couldn't merge, commit or push: approvals aren't available headless. It left an uncommitted ledger note; the interactive session then merged R1 (214d63b, one backup per resume, core-17) and A1 (signed release build, keystore at ~/.config/habits-clone, cert SHA-256 BA:74:8B:…:2E:78).
