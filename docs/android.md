@@ -37,6 +37,19 @@ Every label comes from the view model; `res/values/strings.xml` holds only platf
 
 `ui/App.kt` draws the theme (`ViewModel.theme`: light, dark, pure black), the last route of `stack` and the open `dialog`. The detail route is `:charts`' `ShowHabitScreen` (with `history_editor` as its dialog); the dialog host comes after it, so core popups stack above the editor. `widget_config` isn't a route: `:widgets`' configure activity draws it. `HabitsApp` installs the `WidgetActionSink` (`send` → `Core.update`, `viewModel` → `Core.viewState`, Compose snapshot state) so widget taps and the configure activity reach the process's core with no activity of ours alive. System back sends `AppEvent::Back` unless `back_exits_app`. Text fields stay local until submitted (`EditEvent::Save`, popup buttons, `TextConfirmed`); local form state resets when `EditVm.form_id` changes. `ProcessLifecycleOwner` sends `AppEvent::Foreground` on each start, and configuration changes send `SystemThemeChanged`.
 
+## Drawing like upstream's views
+
+The T5 review (`docs/parity-review.md`) measured where Compose and upstream's Android views part ways. The shell copies the views' arithmetic:
+
+| Upstream | Here |
+|---|---|
+| `TextView` reads `android:textSize` (XML, styles, text appearances) with `getDimensionPixelSize`, so text is drawn at whole pixels: 14 sp is 37 px at 420 dpi, not 36.75. Width and line height follow (51 px lines, not 49). | `fontSize = 14.sp.wholePx` (`ui/theme`), and `:charts`' `ViewText` rounds the same way. Text a view paints on a canvas with `getDimension` (list cells, the header, charts, widgets) keeps the exact size. |
+| TextViews have no tracking. | The theme's typography sets `letterSpacing = 0`; Material 3's styles add up to 0.5 sp. Only MDC buttons track (0.0892857 em, the edit SAVE). |
+| The list views size themselves in code with `dp(x).toInt()`, truncating (3 dp is 7 px). | `3.dp.truncated` (`ui/common`). |
+| `Gravity.CENTER*` halves leftover space with integer division. | `GravityCenterVertically`, `GravityCenter` (`ui/theme`). |
+| AppCompat's toolbar: a 56 dp navigation button, the title at 72 dp (16 dp without a button), action items at their drawable's size and tint with 12 dp either side (min 48 dp), a 40 dp overflow button. | `Toolbar`, `ToolbarIcon`, `ToolbarOverflow` (`ui/common`); `:charts` has its own for the habit screen. |
+| `LinearLayout` never lets negative margins shrink it: the edit form's boxes are 7 px taller than their label and field. | `FormBox` (`ui/edit`) lays out as that LinearLayout. |
+
 ## Effect handlers
 
 | Effect | Handler | What it does |
