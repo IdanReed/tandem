@@ -51,15 +51,24 @@ The orchestrator keeps this file up to date. It's the resume point after compact
   - 15: local BBS branch + stack tests;
   - 16: push the BBS branch to Forgejo main (Komodo deploy), run `nrs-vps` (blueprint) and `nrs-vm` if needed;
   - 17: publish the Android APK to GitHub releases.
-- **Pending:**
-  - the **app name** (the user is choosing from fun options). It sets the app id, redirect URI, hostname, Authentik slugs/group, image and repo names;
-  - item 11, the public backup folder (D3), explained to the user;
-  - the partner's Authentik username.
+- **App name: Tandem** (2026-12-01). It gives:
+  - app id `com.idanreed.tandem`, redirect `com.idanreed.tandem:/oauth2redirect`;
+  - host `tandem.svc.idanreed.com` (port 10310);
+  - Authentik: app `tandem` (client id `tandem`), forward-auth app `tandem-dashboard`, group `tandem-users`;
+  - image `ghcr.io/idanreed/tandem-server`, GitHub repo `IdanReed/tandem`, Forgejo repo `tandem`.
+  - Crate names stay `habits-*` (internal).
+- **Item 11, public backup folder (D3): yes**, to be built (core SettingKey + Platform folder pick + Android SAF tree URI).
+- **Partner's Authentik username: skipped for now.** Deploy with `tandem-users` = idan only; add the partner by hand later (the runbook covers it).
 
 ## Blocked on user
 - iOS SDK: download Xcode_27.1.xip (free Apple ID), then `nix run .#ios-sdk-setup -- ~/Downloads/Xcode_27.1.xip`. Until then, iOS is compiled only through Swift-on-Linux tests.
 
 ## Log
+- 2026-12-01: User chose **Tandem**, D3 yes, partner later. Autonomous run approved, with deadman re-armed. Plan:
+  1. Merge P2.
+  2. Rename track (Tandem ids everywhere user-facing) + D3.
+  3. Tag m3/m4.
+  4. M5 approved steps 13–17: repos/mirror/push, v0.1.0 image, BBS branch + stack tests, push BBS (Komodo) + nrs-vps/nrs-vm, verify the deploy, Android release APK on GitHub releases.
 - 2026-12-01: F4 merged → M4 review finding closed. Follow-up sent to P2: Android TextInputDialog must render TextInput.error.
 - 2026-12-01 (after the limit reset): F3 merged (T1 739/739, T2, T3 green). M4 review: 1 Important finding (iOS cleartext) → F4. P2 polish started. Remaining after P2+F4: tag m3/m4, final ledger, M5 needs the user's approval.
 - 2026-12-01: C1 merged; main T1 730/730, T2 green, T3 green (17 instrumented + sign-in e2e: the server has the synced habit). parity-shots now also captures ours. T5 review and F3 started.
