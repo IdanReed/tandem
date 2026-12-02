@@ -31,6 +31,12 @@ sealed interface UiRequest {
     /** SAF "open document"; the result comes back as `ImportEvent.FilePicked`. */
     data class PickFile(val mimeTypes: List<String>) : UiRequest
 
+    /**
+     * SAF "open document tree" for the public backup folder; the result goes
+     * to `PlatformEffects.onFolderPicked`. [initial] is where it opens (tests).
+     */
+    data class PickFolder(val initial: android.net.Uri?) : UiRequest
+
     /** AppAuth's authorization intent; the result goes to `AuthEffects.onAuthorizationResult`. */
     data class SignIn(val intent: Intent) : UiRequest
 

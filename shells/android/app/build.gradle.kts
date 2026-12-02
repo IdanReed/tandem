@@ -126,6 +126,7 @@ dependencies {
     implementation(libs.appauth)
     implementation(libs.okhttp)
     implementation(libs.konfetti.compose)
+    implementation(libs.androidx.documentfile)
     debugImplementation(libs.androidx.compose.ui.tooling)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
 

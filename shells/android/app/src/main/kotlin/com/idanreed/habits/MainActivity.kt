@@ -88,6 +88,12 @@ class MainActivity : ComponentActivity() {
             app.effects.auth.onAuthorizationResult(result.resultCode, result.data)
         }
 
+    /** Upstream `SettingsFragment`'s `ACTION_OPEN_DOCUMENT_TREE` for the public backup folder. */
+    private val pickFolder =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            app.effects.platform.onFolderPicked(result.data?.data.takeIf { result.resultCode == RESULT_OK })
+        }
+
     private val notificationPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
 
@@ -175,6 +181,25 @@ class MainActivity : ComponentActivity() {
                 app.ui.requests.collect { request ->
                     when (request) {
                         is UiRequest.PickFile -> pickFile.launch(request.mimeTypes.toTypedArray())
+                        is UiRequest.PickFolder ->
+                            try {
+                                pickFolder.launch(
+                                    Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
+                                        .addFlags(
+                                            Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                                                Intent.FLAG_GRANT_WRITE_URI_PERMISSION or
+                                                Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION,
+                                        )
+                                        .apply {
+                                            request.initial?.let {
+                                                putExtra(android.provider.DocumentsContract.EXTRA_INITIAL_URI, it)
+                                            }
+                                        },
+                                )
+                            } catch (e: ActivityNotFoundException) {
+                                app.effects.platform.onFolderPicked(null)
+                                scope.launch { snackbar.showSnackbar(notFound) }
+                            }
                         is UiRequest.SignIn ->
                             try {
                                 signIn.launch(request.intent)

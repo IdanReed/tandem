@@ -87,7 +87,7 @@ class Core(context: Context, dbPath: String, private val effects: Effects) {
                 is Effect.Http -> effects.http.handle(effect.value, resolve)
                 is Effect.Auth -> effects.auth.handle(effect.value, resolve)
                 is Effect.Notify -> effects.notify.handle(effect.value)
-                is Effect.Platform -> effects.platform.handle(effect.value)
+                is Effect.Platform -> effects.platform.handle(effect.value, resolve)
                 is Effect.Widgets -> effects.widgets.handle(effect.value)
             }
         }
