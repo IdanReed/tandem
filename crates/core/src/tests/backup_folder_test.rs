@@ -231,7 +231,7 @@ fn the_folder_keeps_five_backups() {
 
 /// A folder that can't be read (permission revoked, folder deleted): the
 /// backup goes to the app's directory, as without a folder. Upstream lets
-/// the exception through (deviation core-15).
+/// the exception through (deviation core-16).
 #[test]
 fn an_unreadable_folder_falls_back_to_the_app_directory() {
     let mut shell = shell(Some((TREE, PATH)));

@@ -24,7 +24,7 @@ pub const EDIT_HABIT: &str = "Edit habit";
 pub const SNOOZE: &str = "Later";
 pub const INTRO_TITLE_1: &str = "Welcome";
 /// Upstream's names "Loop Habit Tracker"; this app is Tandem (deviation
-/// core-14).
+/// core-15).
 pub const INTRO_DESCRIPTION_1: &str = "Tandem helps you create and maintain good habits.";
 pub const INTRO_TITLE_2: &str = "Create some new habits";
 pub const INTRO_DESCRIPTION_2: &str =
@@ -55,7 +55,7 @@ pub const EVERY_DAY: &str = "Every day";
 pub const EVERY_WEEK: &str = "Every week";
 pub const EVERY_MONTH: &str = "Every month";
 pub const HELP: &str = "Help & FAQ";
-/// Upstream's is "Loop Habit Tracker" (deviation core-14). The list's
+/// Upstream's is "Loop Habit Tracker" (deviation core-15). The list's
 /// toolbar title, [`MAIN_ACTIVITY_TITLE`], stays upstream's "Habits".
 pub const APP_NAME: &str = "Tandem";
 pub const VERSION_N: &str = "Version %s";
