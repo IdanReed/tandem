@@ -4,7 +4,8 @@
 //! `.db` files (`habits-io`).
 
 use std::{
-    path::Path,
+    fs,
+    path::{Path, PathBuf},
     sync::{
         Arc,
         mpsc::{Receiver, RecvTimeoutError, Sender, channel},
@@ -14,7 +15,8 @@ use std::{
 
 use crux_core::bridge::{BincodeFfiFormat, EffectId, FfiFormat, Request};
 use habits_core::effects::{
-    AuthOperation, AuthResult, PlatformOperation, TimeOperation, TimeResult,
+    AuthOperation, AuthResult, FolderFile, PickedFolder, PlatformOperation, PlatformResult,
+    TimeOperation, TimeResult,
 };
 use habits_core::event::{
     AppEvent, DialogEvent, EditEvent, Event, ImportEvent, ListEvent, PlatformInfo, PlatformKind,
@@ -42,6 +44,8 @@ struct Shell {
     files: String,
     platform: Vec<PlatformOperation>,
     timers: usize,
+    /// What the folder picker picks; its path is the folder's token.
+    pick: Option<PathBuf>,
 }
 
 fn encode<T: serde::Serialize>(value: &T) -> Vec<u8> {
@@ -63,6 +67,7 @@ impl Shell {
             files: files.to_str().unwrap().to_owned(),
             platform: Vec::new(),
             timers: 0,
+            pick: None,
         }
     }
 
@@ -103,11 +108,68 @@ impl Shell {
                     }
                     EffectFfi::Auth(_) => self.resolve(id, &AuthResult::Cancelled),
                     EffectFfi::Http(_) => panic!("a signed-out device made an HTTP request"),
-                    EffectFfi::Platform(op) => self.platform.push(op),
+                    EffectFfi::Platform(op) => {
+                        if let Some(answer) = self.folder(&op) {
+                            self.resolve(id, &answer);
+                        }
+                        self.platform.push(op);
+                    }
                     EffectFfi::Notify(_) | EffectFfi::Widgets(_) => {}
                 }
             }
         }
+    }
+
+    /// The public backup folder's requests, over a plain directory.
+    fn folder(&self, op: &PlatformOperation) -> Option<PlatformResult> {
+        let failed = |e: std::io::Error| PlatformResult::Failed {
+            message: e.to_string(),
+        };
+        Some(match op {
+            PlatformOperation::PickFolder => PlatformResult::Picked {
+                folder: self.pick.as_ref().map(|p| PickedFolder {
+                    token: p.to_str().unwrap().to_owned(),
+                    label: format!("Folder {}", p.file_name().unwrap().to_string_lossy()),
+                }),
+            },
+            PlatformOperation::ListFolder { folder } => match fs::read_dir(folder) {
+                Ok(entries) => PlatformResult::Files {
+                    files: entries
+                        .map(|e| {
+                            let e = e.unwrap();
+                            let modified = e.metadata().unwrap().modified().unwrap();
+                            FolderFile {
+                                name: e.file_name().to_string_lossy().into_owned(),
+                                modified_ms: i64::try_from(
+                                    modified
+                                        .duration_since(std::time::UNIX_EPOCH)
+                                        .unwrap()
+                                        .as_millis(),
+                                )
+                                .unwrap(),
+                            }
+                        })
+                        .collect(),
+                },
+                Err(e) => failed(e),
+            },
+            PlatformOperation::WriteToFolder {
+                folder,
+                source_path,
+                name,
+                ..
+            } => match fs::copy(source_path, Path::new(folder).join(name)) {
+                Ok(_) => PlatformResult::Done,
+                Err(e) => failed(e),
+            },
+            PlatformOperation::DeleteFromFolder { folder, names } => {
+                for name in names {
+                    let _ = fs::remove_file(Path::new(folder).join(name));
+                }
+                PlatformResult::Done
+            }
+            _ => return None,
+        })
     }
 
     fn view(&self) -> ViewModel {
@@ -120,7 +182,7 @@ impl Shell {
         let platform = PlatformInfo {
             kind: PlatformKind::Android,
             files_dir: self.files.clone(),
-            cache_dir: self.files.clone(),
+            cache_dir: format!("{}/cache", self.files),
             system_dark: false,
             is_24_hour: true,
             locale_first_weekday: 2,
@@ -257,6 +319,84 @@ fn export_then_import_through_the_io_worker() {
     assert!(b.platform.contains(&PlatformOperation::ShowMessage {
         text: "File not recognized.".to_owned()
     }));
+}
+
+/// Upstream `BackupTest.shouldExportBackupToPublicFolder`, through the FFI:
+/// with a folder picked, "Export full backup" lands in it and is shared, and
+/// automatic backups keep five there.
+#[test]
+fn backups_go_to_a_picked_folder() {
+    let dir = tempfile::tempdir().unwrap();
+    let folder = dir.path().join("Download");
+    fs::create_dir(&folder).unwrap();
+    let files = dir.path().join("files");
+    let mut shell = Shell::open(&dir.path().join("habits.db"), &files);
+    shell.start();
+    shell.create("Read");
+    shell.send(&Event::List(ListEvent::OpenSettings));
+    shell.pick = Some(folder.clone());
+    shell.send(&Event::Settings(SettingsEvent::Tapped {
+        key: SettingKey::PublicBackupFolder,
+    }));
+    let row = shell
+        .view()
+        .settings
+        .unwrap()
+        .sections
+        .into_iter()
+        .flat_map(|s| s.items)
+        .find(|i| i.key == SettingKey::PublicBackupFolder)
+        .unwrap();
+    assert_eq!(row.summary, "Folder Download");
+
+    shell.send(&Event::Settings(SettingsEvent::Tapped {
+        key: SettingKey::ExportDb,
+    }));
+    let name = "Loop Habits Backup 2015-01-25 120000.db";
+    let copy = fs::read(folder.join(name)).expect("the export is in the folder");
+    assert!(copy.starts_with(b"SQLite format 3\0"));
+    let shared = shell
+        .platform
+        .iter()
+        .find_map(|p| match p {
+            PlatformOperation::ShareFile { path, .. } => Some(path.clone()),
+            _ => None,
+        })
+        .expect("the export is shared");
+    assert_eq!(
+        shared,
+        files.join("cache/Backups").join(name).to_str().unwrap()
+    );
+    assert_eq!(fs::read(&shared).unwrap(), copy);
+
+    // Seven older backups and an unrelated file: on resume, the newest five
+    // backups stay (the export among them) and nothing else is touched.
+    for d in 1..=7 {
+        let old = folder.join(format!("Loop Habits Backup old-{d}.db"));
+        fs::write(&old, "old").unwrap();
+        let age = Duration::from_secs(86_400 * d);
+        let file = fs::File::options().write(true).open(&old).unwrap();
+        file.set_modified(std::time::SystemTime::now() - age)
+            .unwrap();
+    }
+    fs::write(folder.join("notes.txt"), "keep").unwrap();
+    shell.send(&Event::App(AppEvent::Foreground));
+    let mut left: Vec<_> = fs::read_dir(&folder)
+        .unwrap()
+        .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
+        .collect();
+    left.sort();
+    assert_eq!(
+        left,
+        [
+            name,
+            "Loop Habits Backup old-1.db",
+            "Loop Habits Backup old-2.db",
+            "Loop Habits Backup old-3.db",
+            "Loop Habits Backup old-4.db",
+            "notes.txt"
+        ]
+    );
 }
 
 #[test]
