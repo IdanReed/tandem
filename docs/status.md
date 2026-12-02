@@ -65,6 +65,7 @@ The orchestrator keeps this file up to date. It's the resume point after compact
 - iOS SDK: download Xcode_27.1.xip (free Apple ID), then `nix run .#ios-sdk-setup -- ~/Downloads/Xcode_27.1.xip`. Until then, iOS is compiled only through Swift-on-Linux tests.
 
 ## Log
+- 2026-12-01: GHCR image published: ghcr.io/idanreed/tandem-server:0.1.0 @ sha256:fce32e2ac0f48b39a163e3e609829abbf5b91808fd9f8db1ea9c4422ee22fb0d (public, anonymous pull OK). Workflow run 46816581936 green (5 min).
 - 2026-12-01: M5 progress:
   - GitHub repo IdanReed/tandem created (public), main + tags pushed. Forgejo idan/tandem in sync.
   - Tag v0.1.0 pushed. The tag push didn't trigger Actions, so the workflow was dispatched by hand on v0.1.0 (run 46816581936).
