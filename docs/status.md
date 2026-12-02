@@ -2,7 +2,7 @@
 
 The orchestrator keeps this file up to date. It's the resume point after compaction or a crash.
 
-## Current milestone: M3 build done (T1/T2/T3 green incl. sign-in e2e) · T5 review + F3 core gaps in progress · M4 partly done (H1, M4-T)
+## Current milestone: M3 closing (P2 parity polish) · M4 closing (F4 security fix) · then M5 is approval-gated
 
 | Track | Owner | Branch/worktree | State | Notes |
 |---|---|---|---|---|
@@ -20,6 +20,8 @@ The orchestrator keeps this file up to date. It's the resume point after compact
 | M3 C2 Android detail/charts/widgets | agent | merged | done | upstream drawing ports; 54 JVM tests + Roborazzi goldens (show/widget fixtures, dark/pure black); 4 instrumented (widget host); card heights match upstream refs; deviation android-1 |
 | M3 C1 Android infra + list/edit/settings/account | agent | merged | done | all screens/dialogs; AppAuth+Keystore; AlarmManager per DST contract; WorkManager; 14+3 instrumented incl. sign-in e2e with server check; parity ours 122 PNGs; deviations android-2..4 |
 | T5 parity review | agent | merged | done | docs/parity-review.md: data identical everywhere; 38/38 screens have chrome/styling defects (D1–D16); cards 27 exact + 33 acceptable + 22 defects. D2/D4 routed to F3; the rest → polish track P2 after F3 |
+| F4 cleartext gate (core/iOS/Android) + About links | agent | worktree | in progress | |
+| P2 Android parity polish D1,D3,D5–D16 + harness | agent | worktree | in progress | re-capture + re-review section in docs/parity-review.md |
 | M4 review (post-m2 crates + Android/iOS security) | agent | read-only | done | 1 finding: iOS release allows cleartext sync (NSAllowsLocalNetworking + no scheme gate on Server URL). Everything else sound (server-id rotation, azp/scope, logging, DST cache, Keystore, exported components, PendingIntents, Keychain, App Group) |
 | F3 core gaps (1)–(11) + shell updates | agent | merged | done | + D2/D4; T1 739/739, T2, T3 green on main; goldens: only intended settings/about changes |
 | M2 B2 store/server/auth/testkit | agent | merged | done | 474 tests; PROPTEST_CASES=10000 67/67; 8 HTTP scenarios; image 21.8MB; fixed serde_json float round-trip bug in sync |
@@ -37,6 +39,7 @@ The orchestrator keeps this file up to date. It's the resume point after compact
 - Arm the deadman watchdog (the auto-mode classifier blocked the assistant from doing it).
 
 ## Log
+- 2026-12-01 (after the limit reset): F3 merged (T1 739/739, T2, T3 green). M4 review: 1 Important finding (iOS cleartext) → F4. P2 polish started. Remaining after P2+F4: tag m3/m4, final ledger, M5 needs the user's approval.
 - 2026-12-01: C1 merged; main T1 730/730, T2 green, T3 green (17 instrumented + sign-in e2e: the server has the synced habit). parity-shots now also captures ours. T5 review and F3 started.
 - 2026-12-01: M4-T merged; T1 730/730; T4 3000 cases seed 23: 0 mismatches. C1 told about the DST alarm contract.
 - 2026-12-01: H1 merged (T1 708/708, T2 green). Doc follow-ups fixed (ADR 0005 ApplyResponse, deploy.md Authentik rebuild). Polish backlog: the uPlot History chart cuts its first axis label on phones (dashboard).
