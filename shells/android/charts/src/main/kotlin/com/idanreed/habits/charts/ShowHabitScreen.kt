@@ -41,6 +41,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import com.idanreed.habits.shared.AppEvent
@@ -89,7 +90,8 @@ fun ShowHabitScreen(
                 .verticalScroll(rememberScrollState())
                 .testTag(ShowHabitTags.SCROLL),
         ) {
-            SubtitleCard(vm.subtitle, colors, habitColor)
+            // Elevation 2dp over the cards' 1dp: its shadow falls on the next card.
+            SubtitleCard(vm.subtitle, colors, habitColor, Modifier.zIndex(1f))
             vm.notes?.let { NotesCard(it, colors) }
             vm.overview?.let { OverviewCard(it, colors, habitColor) }
             vm.target?.let { TargetCard(it, colors, habitColor) }
@@ -140,6 +142,8 @@ private fun Toolbar(
                 weight = FontWeight.Medium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
+                // MDC's toolbar title appearance (Headline6) tracks 0.0125 em.
+                tracking = 0.0125.em,
             )
             for (item in menu.filter { it.showAsIcon }) {
                 // ic_action_edit_dark is the only icon item (`menu/show_habit.xml`).
@@ -180,7 +184,7 @@ private fun Toolbar(
 }
 
 /** `Gravity.CENTER_VERTICAL`: integer division, the odd pixel below. */
-private val GravityCenterVertically = Alignment.Vertical { size, space -> (space - size) / 2 }
+internal val GravityCenterVertically = Alignment.Vertical { size, space -> (space - size) / 2 }
 
 /** An icon centred in [modifier]'s bounds; the click area is the whole box. */
 @Composable

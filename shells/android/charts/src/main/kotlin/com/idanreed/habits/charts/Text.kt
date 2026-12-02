@@ -22,13 +22,14 @@ internal fun viewTextStyle(
     weight: FontWeight? = null,
     family: FontFamily? = null,
     align: TextAlign = TextAlign.Unspecified,
+    tracking: TextUnit = 0.sp,
 ) = TextStyle(
     color = Color(color),
     fontSize = size,
     fontWeight = weight,
     fontFamily = family,
     textAlign = align,
-    letterSpacing = 0.sp,
+    letterSpacing = tracking,
     platformStyle = PlatformTextStyle(includeFontPadding = true),
 )
 
@@ -49,11 +50,20 @@ internal fun ViewText(
     align: TextAlign = TextAlign.Unspecified,
     maxLines: Int = Int.MAX_VALUE,
     overflow: TextOverflow = TextOverflow.Clip,
+    tracking: TextUnit = 0.sp,
 ) {
     BasicText(
         text = text,
         modifier = modifier,
-        style = viewTextStyle(with(LocalDensity.current) { (size.toPx() + 0.5f).toInt().toSp() }, color, weight, family, align),
+        style =
+            viewTextStyle(
+                with(LocalDensity.current) { (size.toPx() + 0.5f).toInt().toSp() },
+                color,
+                weight,
+                family,
+                align,
+                tracking,
+            ),
         maxLines = maxLines,
         overflow = overflow,
     )

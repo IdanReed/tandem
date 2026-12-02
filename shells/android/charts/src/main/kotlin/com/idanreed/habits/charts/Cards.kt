@@ -7,14 +7,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
@@ -25,10 +24,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -115,7 +116,7 @@ fun SubtitleCard(card: SubtitleCardViewModel, colors: ChartColors, habitColor: I
         card.question?.let {
             ViewText(it, REGULAR_TEXT, habitColor, Modifier.fillMaxWidth().padding(bottom = 8.dp))
         }
-        Row(Modifier.padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.padding(bottom = 8.dp), verticalAlignment = GravityCenterVertically) {
             card.target?.let { target ->
                 ViewText(target.glyph.text, 16.sp, colors.contrast60, family = FontAwesome.family)
                 ViewText(
@@ -133,7 +134,7 @@ fun SubtitleCard(card: SubtitleCardViewModel, colors: ChartColors, habitColor: I
             ViewText(card.reminderLabel, SMALL_TEXT, colors.contrast60, Modifier.padding(start = 4.dp, top = 1.dp))
         }
         card.category?.let { category ->
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(verticalAlignment = GravityCenterVertically) {
                 ViewText(FontAwesome.TAG, SMALL_TEXT, colors.contrast60, family = FontAwesome.family)
                 ViewText(
                     category,
@@ -218,7 +219,11 @@ private fun HeaderWithSpinner(
     }
 }
 
-/** An `AppCompatSpinner` in `@style/SmallSpinner` (22dp tall). */
+/**
+ * An `AppCompatSpinner` in `@style/SmallSpinner` (22dp tall): as wide as its
+ * widest option (`simple_spinner_item`, 8dp padding either side, the text at
+ * the start), then the background's 48dp arrow area.
+ */
 @Composable
 internal fun BucketSpinner(
     bucket: BucketSelector,
@@ -232,10 +237,15 @@ internal fun BucketSpinner(
     Box(modifier) {
         Row(
             Modifier.height(22.dp).clickable { open = true },
-            verticalAlignment = Alignment.CenterVertically,
+            verticalAlignment = GravityCenterVertically,
         ) {
-            ViewText(bucket.options.getOrElse(bucket.selected) { "" }, SMALL_TEXT, colors.contrast60)
-            Spacer(Modifier.width(22.dp))
+            Box(Modifier.padding(horizontal = 8.dp)) {
+                // Every option takes part in the width; only the selected one shows.
+                for (option in bucket.options) {
+                    ViewText(option, SMALL_TEXT, colors.contrast60, Modifier.alpha(0f).clearAndSetSemantics {})
+                }
+                ViewText(bucket.options.getOrElse(bucket.selected) { "" }, SMALL_TEXT, colors.contrast60)
+            }
             Box(Modifier.width(48.dp), contentAlignment = Alignment.Center) {
                 Image(Icons.ArrowDropDown, null, Modifier.size(24.dp), colorFilter = ColorFilter.tint(Color(arrow)))
             }
