@@ -10,6 +10,7 @@ shells/android/
   shared/                 generated code only (BoltFFI bindings, facet types, the .so's)
   charts/, widgets/       C2: the habit screen and Glance widgets (docs/android-widgets.md)
   generated/              written by every nix script (gitignored)
+  out/                    android-release's signed APKs and checksums (gitignored)
   app/src/
     main/kotlin/com/idanreed/habits/
       HabitsApp.kt        the process's single Core and its effect handlers
@@ -91,6 +92,7 @@ Release builds allow HTTPS only. Debug builds allow cleartext to `127.0.0.1`, `1
 
 ```sh
 nix run .#android-build                 # .so + bindings + assembleDebug
+nix run .#android-release               # signed release APK → shells/android/out/ (see "Releases")
 nix run .#android-emulator              # boot AVD tandem-api37_0 on 5580 (-- stop); HABITS_EMULATOR_PORT=… for another
 nix run .#android-test-e2e              # T3: dev-oidc + habits-server, connectedDebugAndroidTest, server check
 nix run .#android-screenshots           # verify goldens (or: record | compare)
@@ -102,6 +104,51 @@ nix develop .#android                   # gradle, adb, emulator, cargo, boltffi
 Emulator instances run `-read-only`, so several tracks can share the AVD on different ports. The e2e script reuses a running emulator on its port and stops only one it started. Extra arguments go to Gradle (e.g. `-Pandroid.testInstrumentationRunnerArguments.class=com.idanreed.habits.ListFlowsTest`); a filtered run skips the server check.
 
 **Several checkouts.** Builds stay in each checkout (cargo's `target/`, `shells/android/**/build`); the Gradle home, `ANDROID_USER_HOME` and the AVD under `~/.cache/habits-clone/` are shared, which is safe. A running emulator, its `adb reverse` ports and the backend ports 10411/10410 are not: `android-test-e2e` takes `~/.cache/habits-clone/e2e-<emulator port>.lock` for the whole run (`flock`; another checkout's run waits, up to `HABITS_E2E_LOCK_TIMEOUT` seconds, default 3600), refuses to start when a backend port already answers, and writes its dev-oidc and server logs to `~/.cache/habits-clone/e2e/<checkout>/` (`<checkout>`: the first 12 hex digits of the SHA-256 of the checkout's path). Two checkouts can also run at once on different `HABITS_EMULATOR_PORT`s with different `HABITS_E2E_OIDC_PORT` / `HABITS_E2E_SERVER_PORT`.
+
+## Releases
+
+`nix run .#android-release` (in `nix/android.nix`) does the following:
+
+1. It builds the Rust `.so` for arm64-v8a and x86_64 with cargo's release profile (`boltffi pack android --release`), then runs `gradle assembleRelease`, signed with the release key. Extra arguments go to Gradle.
+2. It copies the APK to `shells/android/out/tandem-<versionName>.apk` (gitignored) and writes `tandem-<versionName>.sha256` beside it.
+3. It runs `apksigner verify --print-certs` and fails unless the signer is the release certificate below. It also fails if the APK is debuggable.
+4. It prints the file's size and SHA-256.
+
+`versionName` and `versionCode` live in `app/build.gradle.kts` (currently `0.1.0` and `1`). Bump both for every release, because Android refuses an update with a lower `versionCode`. Tag the release `v<versionName>`, so Obtainium's version check matches the installed app.
+
+The APK carries only arm64-v8a and x86_64 (`ndk.abiFilters`), the ABIs `libhabits_ffi.so` is built for. Without the filter, a dependency's 32-bit `.so` would let a 32-bit device install an app that can't load the core.
+
+R8 is off (`isMinifyEnabled = false`), so v0.1.0 is about 45 MB, mostly unshrunk dex. Turning R8 on needs keep rules first, for the BoltFFI JNI bindings (the native methods, and the classes the Rust side looks up by name) and for the generated types. It then needs a T3 run against the minified build.
+
+### The keystore
+
+| | |
+|---|---|
+| Keystore | `~/.config/habits-clone/release.jks` (PKCS12, RSA 4096, alias `tandem`, `CN=Tandem, O=idanreed`, valid until 2056-12-01) |
+| Passwords | `~/.config/habits-clone/release.properties`, with `storeFile`, `storePassword`, `keyAlias` and `keyPassword` |
+| Permissions | The directory is mode 700 and both files are 600. Neither is in the repo. |
+| Another location | Set `TANDEM_RELEASE_PROPERTIES` to another properties file. A relative `storeFile` is resolved against the properties file's directory. |
+
+Without the properties file or the keystore, packaging a release fails with `Release signing: …` (the `checkReleaseSigning` task). It never falls back to the debug key. Debug builds, release compiles, lint and unit tests don't need the file.
+
+> **Back up both files**, somewhere other than this machine. Android installs an update only when it's signed by the same key as the installed app. If the keystore is lost, users must uninstall to update, which loses their data unless they've exported a backup first.
+
+Certificate fingerprint (public, and `nix/android.nix` pins it):
+
+```
+SHA-256: BA:74:8B:E9:05:92:07:0A:C3:FB:5E:2D:B2:3B:20:9A:0C:93:8D:C0:B4:5D:A7:65:46:D3:12:BC:FC:00:2E:78
+SHA-1:   7A:B9:BB:44:78:EE:42:1B:39:78:38:97:87:8D:10:F7:10:7F:96:9C
+```
+
+To check an APK by hand, run `$ANDROID_HOME/build-tools/37.0.0/apksigner verify --print-certs tandem-<version>.apk` in `nix develop .#android`.
+
+### Distribution (Obtainium)
+
+The APK and its `.sha256` are attached to the GitHub release of the `v<version>` tag in `IdanReed/habits`. Publishing needs the user's approval (CLAUDE.md). On the phone, in Obtainium:
+
+1. Add an app with the source URL `https://github.com/IdanReed/habits`. The source type is GitHub, which uses releases.
+2. Under "Filter APKs by regular expression", enter `tandem-.*\.apk`.
+3. On the first install, compare the APK's signing certificate with the fingerprint above. You can use `apksigner` on the downloaded file, or an app such as AppVerifier. From then on, Android itself refuses any update signed by a different key.
 
 ## Tests
 

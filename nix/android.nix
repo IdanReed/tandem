@@ -1,6 +1,7 @@
 # Track: android (spike S2, M3 C1). The Android SDK (nixpkgs androidenv), the
 # `android` devshell, and the scripts behind
 #   nix run .#android-build        Rust .so + Kotlin bindings/types + assembleDebug
+#   nix run .#android-release      release .so + signed assembleRelease → shells/android/out/
 #   nix run .#android-emulator     headless AVD boot (`-- stop` to stop it)
 #   nix run .#android-test-e2e     build, boot if needed, start dev-oidc + server,
 #                                  connectedDebugAndroidTest, check the server
@@ -135,9 +136,10 @@ let
   # Rust → arm64-v8a + x86_64 .so (boltffi drives cargo with the NDK clang,
   # then links its generated JNI glue in) + BoltFFI Kotlin bindings, then the
   # facet-generated Kotlin types (Event, ViewModel, Effect, Requests).
-  generate = ''
-    echo "::: boltffi pack android"
-    (cd "$repo/crates/ffi" && boltffi pack android)
+  # `packFlags`: "--release" builds the .so with cargo's release profile.
+  generateWith = packFlags: ''
+    echo "::: boltffi pack android ${packFlags}"
+    (cd "$repo/crates/ffi" && boltffi pack android ${packFlags})
     echo "::: codegen kotlin"
     rm -rf "$repo/shells/android/generated/types"
     cargo run --locked --quiet --manifest-path "$repo/Cargo.toml" \
@@ -147,6 +149,7 @@ let
     # sources inside :shared instead, and a stray .kts there breaks kotlinc.
     rm -f "$repo/shells/android/generated/types/build.gradle.kts"
   '';
+  generate = generateWith "";
 
   gradleRun = ''
     gradle_run() {
@@ -161,6 +164,74 @@ let
     gradle_run assembleDebug "$@"
     ls -l "$repo"/shells/android/app/build/outputs/apk/debug/*.apk
   '';
+
+  # The release key's certificate (SHA-256, docs/android.md "Releases").
+  # android-release refuses an APK signed by anything else: phones only
+  # update an app signed by the key they installed it with.
+  releaseCertSha256 = "ba748be90592070ac3fb5e2db23b209a0c938dc0b45da76546d312bcfc002e78";
+  buildToolsDir = "${sdkRoot}/build-tools/${pins.buildTools}";
+
+  # The signed release APK: release .so's, assembleRelease (signed with the
+  # key from ~/.config/habits-clone/release.properties or
+  # $TANDEM_RELEASE_PROPERTIES; app/build.gradle.kts), copied to
+  # shells/android/out/tandem-<versionName>.apk with a .sha256 beside it.
+  androidRelease =
+    mkScript "android-release"
+      (
+        buildInputs
+        ++ [
+          pkgs.gnused
+          pkgs.gnugrep
+        ]
+      )
+      ''
+        props="''${TANDEM_RELEASE_PROPERTIES:-$HOME/.config/habits-clone/release.properties}"
+        if [ ! -f "$props" ]; then
+          echo "android-release: no release signing properties at $props" >&2
+          echo "  (set TANDEM_RELEASE_PROPERTIES, or see docs/android.md \"Releases\")" >&2
+          exit 1
+        fi
+
+        ${generateWith "--release"}
+        ${gradleRun}
+        echo "::: gradle assembleRelease"
+        gradle_run assembleRelease "$@"
+
+        apk="$repo/shells/android/app/build/outputs/apk/release/app-release.apk"
+        if [ ! -f "$apk" ]; then
+          echo "android-release: no signed APK at $apk" >&2
+          exit 1
+        fi
+        badging="$(${buildToolsDir}/aapt2 dump badging "$apk")"
+        version="$(printf '%s\n' "$badging" | sed -n "s/^package: .* versionName='\([^']*\)'.*/\1/p")"
+        if [ -z "$version" ]; then
+          echo "android-release: no versionName in $apk" >&2
+          exit 1
+        fi
+        if printf '%s\n' "$badging" | grep -q '^application-debuggable'; then
+          echo "android-release: $apk is debuggable" >&2
+          exit 1
+        fi
+
+        out="$repo/shells/android/out"
+        mkdir -p "$out"
+        dest="$out/tandem-$version.apk"
+        cp "$apk" "$dest"
+
+        echo "::: apksigner verify --print-certs"
+        certs="$(${buildToolsDir}/apksigner verify --verbose --print-certs "$dest")"
+        printf '%s\n' "$certs"
+        # Every signer line (v1 "Signer #1", v2 "V2 Signer", …) names one cert.
+        signers="$(printf '%s\n' "$certs" | sed -n 's/.*[Ss]igner.*certificate SHA-256 digest: //p' | sort -u)"
+        if [ "$signers" != "${releaseCertSha256}" ]; then
+          echo "android-release: $dest is not signed by the release key (${releaseCertSha256}) alone" >&2
+          exit 1
+        fi
+
+        (cd "$out" && sha256sum "tandem-$version.apk" >"tandem-$version.sha256")
+        echo "::: $dest ($(stat -c %s "$dest") bytes)"
+        echo "::: sha256 $(cut -d' ' -f1 "$out/tandem-$version.sha256")"
+      '';
 
   androidEmulator = mkScript "android-emulator" [ sdk pkgs.procps ] ''
     ${emulatorPrelude}
@@ -490,6 +561,7 @@ in
 
   apps = {
     android-build = app androidBuild;
+    android-release = app androidRelease;
     android-emulator = app androidEmulator;
     android-test-e2e = app androidTestE2e;
     android-screenshots = app androidScreenshots;

@@ -1,4 +1,5 @@
 import com.android.build.api.variant.HasDeviceTests
+import java.util.Properties
 
 plugins {
     alias(libs.plugins.android.application)
@@ -10,6 +11,37 @@ plugins {
 val repoRoot: File = rootDir.resolve("../..")
 val viewModelFixtures: File = repoRoot.resolve("fixtures/viewmodels")
 val upstreamLoopDb: File = repoRoot.resolve("fixtures/upstream/loop.db")
+
+// Release signing (docs/android.md "Releases"). The keystore and its
+// passwords live outside the repo, in a properties file with storeFile,
+// storePassword, keyAlias and keyPassword: $TANDEM_RELEASE_PROPERTIES, else
+// ~/.config/habits-clone/release.properties. Without it, packaging a release
+// fails (checkReleaseSigning); it never falls back to the debug key. Debug
+// builds don't need it.
+val releasePropertiesFile: File =
+    providers.environmentVariable("TANDEM_RELEASE_PROPERTIES").orNull?.takeIf { it.isNotBlank() }?.let(::File)
+        ?: File(System.getProperty("user.home"), ".config/habits-clone/release.properties")
+val releaseSigningKeys = listOf("storeFile", "storePassword", "keyAlias", "keyPassword")
+val releaseSigning: Properties? =
+    releasePropertiesFile.takeIf { it.isFile }?.let { file ->
+        Properties().apply { file.inputStream().use(::load) }
+    }
+val releaseStoreFile: File? =
+    releaseSigning?.getProperty("storeFile")?.takeIf { it.isNotBlank() }?.let { path ->
+        // A relative storeFile is relative to the properties file.
+        File(path).let { if (it.isAbsolute) it else releasePropertiesFile.parentFile.resolve(path) }
+    }
+val releaseSigningProblem: String? =
+    when {
+        releaseSigning == null ->
+            "no release signing properties at $releasePropertiesFile " +
+                "(set TANDEM_RELEASE_PROPERTIES, or create it: docs/android.md \"Releases\")"
+        releaseSigningKeys.any { releaseSigning.getProperty(it).isNullOrBlank() } ->
+            "$releasePropertiesFile must set " +
+                releaseSigningKeys.filter { releaseSigning.getProperty(it).isNullOrBlank() }.joinToString()
+        releaseStoreFile?.isFile != true -> "the release keystore $releaseStoreFile does not exist"
+        else -> null
+    }
 
 android {
     // The Kotlin package (and R class) keep the working name; the installed
@@ -30,15 +62,37 @@ android {
         targetSdk = 37
         versionCode = 1
         versionName = "0.1.0"
+        // The ABIs libhabits_ffi.so is built for (crates/ffi/boltffi.toml).
+        // Without this a dependency's 32-bit .so's (androidx graphics-path)
+        // would let a 32-bit device install an app that can't load the core.
+        ndk {
+            abiFilters += listOf("arm64-v8a", "x86_64")
+        }
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // AppAuth's redirect receiver (PLAN §1: custom-scheme redirect).
         manifestPlaceholders["appAuthRedirectScheme"] = "com.idanreed.tandem"
     }
 
+    signingConfigs {
+        create("release") {
+            if (releaseSigningProblem == null && releaseSigning != null) {
+                storeFile = releaseStoreFile
+                storePassword = releaseSigning.getProperty("storePassword")
+                keyAlias = releaseSigning.getProperty("keyAlias")
+                keyPassword = releaseSigning.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
+            // R8 stays off for now: the BoltFFI JNI bindings and the
+            // generated types would need keep rules first.
             isMinifyEnabled = false
+            if (releaseSigningProblem == null) {
+                signingConfig = signingConfigs.getByName("release")
+            }
         }
     }
 
@@ -99,6 +153,21 @@ val fixtureAssets =
         loopDb.set(upstreamLoopDb)
         outputDir.set(layout.buildDirectory.dir("generated/fixtureAssets"))
     }
+
+// Packaging a release APK or bundle needs the release key (see the top of
+// this file). Only packaging depends on it, so release compiles, lint and
+// unit tests still run without the keystore.
+val checkReleaseSigning =
+    tasks.register("checkReleaseSigning") {
+        description = "Fails unless the release signing properties and keystore are present."
+        val problem = releaseSigningProblem
+        doLast {
+            if (problem != null) throw GradleException("Release signing: $problem")
+        }
+    }
+tasks
+    .matching { it.name in setOf("packageRelease", "packageReleaseBundle", "signReleaseBundle") }
+    .configureEach { dependsOn(checkReleaseSigning) }
 
 androidComponents {
     onVariants { variant ->
