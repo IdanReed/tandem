@@ -310,6 +310,12 @@ def prepare(dev: Device, dataset: dict, spec: dict) -> dict:
     for cmd in DEMO:
         verb, _, extra = cmd.partition(" ")
         s(f"am broadcast -a com.android.systemui.demo -e command {verb} {extra}".strip())
+    # Notifications posted since boot still show their status-bar icon in
+    # demo mode, e.g. Safety Center's "no screen lock" shield, which appears
+    # some time after the AVD boots (gotcha 10): snooze them all for a day.
+    for key in s("cmd notification list", check=False).splitlines():
+        if key.strip() and "'" not in key:
+            s(f"cmd notification snooze --for 86400000 '{key.strip()}'", check=False)
     observed = {
         "date": s("date '+%Y-%m-%d %H:%M:%S %Z'"),
         "locale": s("getprop persist.sys.locale") or s("getprop ro.product.locale"),

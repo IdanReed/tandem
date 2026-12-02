@@ -248,6 +248,7 @@ What makes it stable:
 7. **adb server.** One server (port 5037) serves T3's and T5's emulators. Both use the same SDK's adb, and the same `ANDROID_USER_HOME` keys (`~/.cache/habits-clone/android`), so neither restarts the server or ends up with an unauthorised device.
 8. **`uiautomator dump`** takes about 2 s, and lists only on-screen views, with bounds clipped to the viewport.
 9. **Demo mode alone doesn't fix the status bar.** Real connectivity icons that arrive a few seconds after boot still get drawn: a second wifi icon next to the demo one on 4 of 5 cold boots, and one or two satellite icons once wifi was hidden. `icon_blacklist` didn't hide those (they come from SystemUI's new pipeline). Airplane mode removes the state itself. With it, 4 of 4 cold boots gave identical status bars, unchanged after 15 s.
+10. **Posted notifications keep their icons in demo mode.** Some hours into an AVD's life, Safety Center posts "no screen lock" (`android`, channel `safety_center_recommendation`), and its shield showed left of the clock in all 37 of our full-screen shots of one run. `prepare` now snoozes every posted notification for a day (`cmd notification list`, `cmd notification snooze`).
 
 ## M3: capturing our app
 
