@@ -7,11 +7,14 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
@@ -83,9 +86,18 @@ fun IntroScreen(vm: IntroVm, onEvent: (Event) -> Unit, modifier: Modifier = Modi
                 Box(Modifier.weight(2f).fillMaxWidth().padding(8.dp), contentAlignment = GravityCenter) {
                     Text(p.title, color = Color.White, fontSize = 28.sp.wholePx, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                 }
-                // AppIntroDefaultImage: 32 dp side padding, centerInside.
+                // AppIntroDefaultImage: 32 dp side padding, centerInside. Upstream's
+                // images are mdpi drawables, so one pixel is one dp; ours are
+                // nodpi bitmaps sized here the same way, shrunk to fit.
                 Box(Modifier.weight(5f).fillMaxWidth().padding(horizontal = 32.dp), contentAlignment = GravityCenter) {
-                    Image(painterResource(pageImages[i % pageImages.size]), null, contentScale = ContentScale.Inside)
+                    val image = painterResource(pageImages[i % pageImages.size])
+                    val (w, h) = image.intrinsicSize.let { it.width to it.height }
+                    Image(
+                        image,
+                        null,
+                        Modifier.widthIn(max = w.dp).heightIn(max = h.dp).aspectRatio(w / h),
+                        contentScale = ContentScale.Fit,
+                    )
                 }
                 // AppIntroDefaultText: 16 sp, 16 dp padding, centred.
                 Box(Modifier.weight(3f).fillMaxWidth().padding(16.dp), contentAlignment = GravityCenter) {

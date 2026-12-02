@@ -43,6 +43,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -50,6 +51,7 @@ import androidx.compose.ui.zIndex
 import com.idanreed.habits.R
 import com.idanreed.habits.shared.Glyph
 import com.idanreed.habits.ui.theme.Fa
+import com.idanreed.habits.ui.theme.GravityCenter
 import com.idanreed.habits.ui.theme.GravityCenterVertically
 import com.idanreed.habits.ui.theme.HabitsColors
 import com.idanreed.habits.ui.theme.LocalHabitsColors
@@ -122,6 +124,8 @@ fun Toolbar(
                     color = Color.White,
                     fontSize = 20.sp.wholePx,
                     fontWeight = FontWeight.Medium,
+                    // MDC's toolbar title appearance (Headline6) tracks 0.0125 em.
+                    letterSpacing = 0.0125.em,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f).testTag("toolbar-title"),
@@ -146,7 +150,7 @@ fun ToolbarIcon(
 ) {
     Box(
         Modifier.height(48.dp).widthIn(min = 48.dp).clickable(onClick = onClick).padding(horizontal = 12.dp).testTag(tag),
-        contentAlignment = Alignment.Center,
+        contentAlignment = GravityCenter,
     ) {
         Icon(painterResource(icon), contentDescription = description, tint = Color.Unspecified)
     }

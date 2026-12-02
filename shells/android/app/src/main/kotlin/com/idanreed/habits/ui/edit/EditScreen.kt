@@ -58,6 +58,7 @@ import com.idanreed.habits.shared.TextFieldVm
 import com.idanreed.habits.ui.common.FieldError
 import com.idanreed.habits.ui.common.Toolbar
 import com.idanreed.habits.ui.common.truncated
+import com.idanreed.habits.ui.theme.GravityCenter
 import com.idanreed.habits.ui.theme.HabitsColors
 import com.idanreed.habits.ui.theme.LocalHabitsColors
 import com.idanreed.habits.ui.theme.wholePx
@@ -100,7 +101,7 @@ fun EditScreen(vm: EditVm, onEvent: (Event) -> Unit, modifier: Modifier = Modifi
                     .border(1.dp, Color.White, RoundedCornerShape(4.dp))
                     .padding(horizontal = 16.dp)
                     .testTag("save"),
-                contentAlignment = Alignment.Center,
+                contentAlignment = GravityCenter,
             ) {
                 Text(
                     vm.saveLabel.uppercase(),
