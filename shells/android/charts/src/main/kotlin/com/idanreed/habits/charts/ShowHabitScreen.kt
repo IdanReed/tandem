@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
@@ -40,6 +42,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import com.idanreed.habits.shared.AppEvent
 import com.idanreed.habits.shared.DetailEvent
 import com.idanreed.habits.shared.Event
@@ -103,8 +106,12 @@ fun ShowHabitScreen(
 
 /**
  * `@style/Toolbar` as `setupToolbar` styles it: `?actionBarSize` (56dp) in
- * the habit colour (light theme) or `colorPrimary`, elevation 2dp, white
- * 20sp medium title at 72dp, then the icon items and the overflow menu.
+ * the habit colour (light theme) or `colorPrimary`, elevation 2dp (drawn
+ * over the cards, T5 D13), a 56dp navigation button and the white 20sp
+ * medium title at 72dp, then the action items: `ic_action_edit_dark` (32dp,
+ * so 56dp wide with AppCompat's 12dp either side) and the 40dp overflow
+ * button (6dp, the 24dp icon, 10dp; T5 D7). Children are centred as
+ * `Gravity` does, rounding down.
  */
 @Composable
 private fun Toolbar(
@@ -116,13 +123,14 @@ private fun Toolbar(
 ) {
     Box(
         Modifier
+            .zIndex(1f)
             .fillMaxWidth()
             .shadow(2.dp)
             .background(Color(background))
             .windowInsetsPadding(WindowInsets.statusBars),
     ) {
-        Row(Modifier.fillMaxWidth().height(56.dp), verticalAlignment = Alignment.CenterVertically) {
-            ToolbarIcon(Icons.ArrowBack, stringResource(R.string.charts_navigate_up), Modifier.width(56.dp), onBack)
+        Row(Modifier.fillMaxWidth().height(56.dp), verticalAlignment = GravityCenterVertically) {
+            ToolbarIcon(Icons.ArrowBack, stringResource(R.string.charts_navigate_up), Modifier.width(56.dp).fillMaxHeight(), onBack)
             Spacer(Modifier.width(16.dp))
             ViewText(
                 title,
@@ -135,7 +143,14 @@ private fun Toolbar(
             )
             for (item in menu.filter { it.showAsIcon }) {
                 // ic_action_edit_dark is the only icon item (`menu/show_habit.xml`).
-                ToolbarIcon(Icons.Edit, item.label, Modifier.width(48.dp), { onMenu(item) }, iconSize = 32, tint = 0xFFD8D9D9.toInt())
+                ToolbarIcon(
+                    Icons.Edit,
+                    item.label,
+                    Modifier.height(48.dp).widthIn(min = 48.dp).padding(horizontal = 12.dp),
+                    { onMenu(item) },
+                    iconSize = 32,
+                    tint = 0xFFD8D9D9.toInt(),
+                )
             }
             val overflow = menu.filter { !it.showAsIcon }
             if (overflow.isNotEmpty()) {
@@ -144,7 +159,7 @@ private fun Toolbar(
                     ToolbarIcon(
                         Icons.MoreVert,
                         stringResource(R.string.charts_more_options),
-                        Modifier.width(48.dp).testTag("show-habit-overflow"),
+                        Modifier.height(48.dp).padding(start = 6.dp, end = 10.dp).testTag("show-habit-overflow"),
                         { open = true },
                     )
                     DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
@@ -164,6 +179,10 @@ private fun Toolbar(
     }
 }
 
+/** `Gravity.CENTER_VERTICAL`: integer division, the odd pixel below. */
+private val GravityCenterVertically = Alignment.Vertical { size, space -> (space - size) / 2 }
+
+/** An icon centred in [modifier]'s bounds; the click area is the whole box. */
 @Composable
 private fun ToolbarIcon(
     icon: ImageVector,
@@ -173,7 +192,7 @@ private fun ToolbarIcon(
     iconSize: Int = 24,
     tint: Int = android.graphics.Color.WHITE,
 ) {
-    Box(modifier.height(56.dp).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
+    Box(Modifier.clickable(onClick = onClick).then(modifier), contentAlignment = Alignment.Center) {
         Image(icon, description, Modifier.size(iconSize.dp), colorFilter = ColorFilter.tint(Color(tint)))
     }
 }

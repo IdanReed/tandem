@@ -11,15 +11,20 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.DeviceFontFamilyName
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.sp
 import com.idanreed.habits.charts.FontAwesome
 import com.idanreed.habits.shared.ColorVm
 import com.idanreed.habits.shared.ThemeVm
@@ -190,14 +195,41 @@ object Fonts {
 /**
  * Text measured like upstream's TextViews: line height from the font's
  * metrics with font padding, not Material 3's fixed line heights (which
- * spread 14 sp text over 24 sp lines).
+ * spread 14 sp text over 24 sp lines), and no tracking (Material 3's body
+ * styles add 0.25–0.5 sp, which ran every label ~6% wide; T5 D8).
  */
 private fun TextStyle.textView() =
     copy(
+        letterSpacing = 0.sp,
         lineHeight = TextUnit.Unspecified,
         lineHeightStyle = null,
         platformStyle = PlatformTextStyle(includeFontPadding = true),
     )
+
+/**
+ * This size as a TextView applies one from XML or a text appearance:
+ * `TextView` reads `android:textSize` with `getDimensionPixelSize`, so it
+ * draws at a whole number of pixels (14 sp is 36.75 px at 420 dpi and is
+ * drawn at 37). The glyphs, advances and line height follow, so text at a
+ * fractional size runs 1–4% narrower and a line 1–2 px shorter (T5 D11,
+ * D15). Canvas-drawn text (`Paint.setTextSize(getDimension(…))`) keeps the
+ * exact size and must not use this.
+ */
+val TextUnit.wholePx: TextUnit
+    @Composable
+    @ReadOnlyComposable
+    get() = with(LocalDensity.current) { (toPx() + 0.5f).toInt().toSp() }
+
+/**
+ * `Gravity.CENTER_VERTICAL` as Android lays it out: the leftover space is
+ * halved with integer division, so an odd remainder puts the extra pixel
+ * below (Compose's `CenterVertically` rounds it the other way).
+ */
+val GravityCenterVertically: Alignment.Vertical = Alignment.Vertical { size, space -> (space - size) / 2 }
+
+/** `Gravity.CENTER`, with the same integer division on both axes. */
+val GravityCenter: Alignment =
+    Alignment { size, space, _ -> IntOffset((space.width - size.width) / 2, (space.height - size.height) / 2) }
 
 private val TextViewTypography: Typography =
     Typography().run {

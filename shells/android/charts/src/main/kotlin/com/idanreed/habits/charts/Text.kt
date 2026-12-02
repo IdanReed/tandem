@@ -4,6 +4,7 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -31,7 +32,12 @@ internal fun viewTextStyle(
     platformStyle = PlatformTextStyle(includeFontPadding = true),
 )
 
-/** Upstream's plain `TextView`. */
+/**
+ * Upstream's plain `TextView`, at the size it really draws: TextView reads
+ * `android:textSize` with `getDimensionPixelSize`, so 14 sp is drawn at
+ * 37 px rather than 36.75 at 420 dpi, which widens the text 1–4% and its
+ * line by 2 px (T5 D11, D15).
+ */
 @Composable
 internal fun ViewText(
     text: String,
@@ -47,7 +53,7 @@ internal fun ViewText(
     BasicText(
         text = text,
         modifier = modifier,
-        style = viewTextStyle(size, color, weight, family, align),
+        style = viewTextStyle(with(LocalDensity.current) { (size.toPx() + 0.5f).toInt().toSp() }, color, weight, family, align),
         maxLines = maxLines,
         overflow = overflow,
     )

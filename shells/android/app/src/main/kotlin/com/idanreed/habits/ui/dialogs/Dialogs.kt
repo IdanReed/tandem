@@ -71,6 +71,7 @@ import com.idanreed.habits.ui.common.HabitsDialog
 import com.idanreed.habits.ui.common.dialogSecondaryText
 import com.idanreed.habits.ui.common.dialogText
 import com.idanreed.habits.ui.theme.LocalHabitsColors
+import com.idanreed.habits.ui.theme.wholePx
 
 /** Every popup and picker the core can open (`ViewModel.dialog`). */
 @Composable
@@ -128,9 +129,9 @@ private fun ChoiceCard(card: ChoiceCardVm, tag: String, onClick: () -> Unit) {
             .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 16.dp)
             .testTag(tag),
     ) {
-        Text(card.title, color = colors.text, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+        Text(card.title, color = colors.text, fontSize = 20.sp.wholePx, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(8.dp))
-        Text(card.description, color = colors.text, fontSize = 14.sp, lineHeight = 21.sp)
+        Text(card.description, color = colors.text, fontSize = 14.sp.wholePx, lineHeight = 21.sp)
     }
 }
 
@@ -276,7 +277,7 @@ fun ConfirmDialog(d: DialogVm.Confirm, onEvent: (Event) -> Unit, dismiss: () -> 
             Text(
                 d.message,
                 color = colors.dialogSecondaryText,
-                fontSize = 16.sp,
+                fontSize = 16.sp.wholePx,
                 modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 8.dp),
             )
         }
@@ -348,14 +349,14 @@ private fun FrequencyRow(
             colors = RadioButtonDefaults.colors(selectedColor = colors.accent),
         )
         labels.forEachIndexed { i, label ->
-            if (label.isNotEmpty()) Text(label, color = colors.dialogText, fontSize = 14.sp)
+            if (label.isNotEmpty()) Text(label, color = colors.dialogText, fontSize = 14.sp.wholePx)
             fields.getOrNull(i)?.let { f ->
                 val shape = RoundedCornerShape(4.dp)
                 BasicTextField(
                     value = f.text,
                     onValueChange = { if (it.length <= f.maxLength && it.all(Char::isDigit)) f.onChange(it) },
                     singleLine = true,
-                    textStyle = TextStyle(color = colors.dialogText, fontSize = 14.sp, textAlign = TextAlign.Center),
+                    textStyle = TextStyle(color = colors.dialogText, fontSize = 14.sp.wholePx, textAlign = TextAlign.Center),
                     cursorBrush = SolidColor(colors.accent),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier =
@@ -398,7 +399,7 @@ fun OptionsDialog(d: DialogVm.Options, onEvent: (Event) -> Unit, dismiss: () -> 
                         } else {
                             Spacer(Modifier.width(12.dp))
                         }
-                        Text(option, color = colors.dialogText, fontSize = 16.sp)
+                        Text(option, color = colors.dialogText, fontSize = 16.sp.wholePx)
                     }
                 }
             }
@@ -432,7 +433,7 @@ fun TimeDialog(d: DialogVm.Time, onEvent: (Event) -> Unit, dismiss: () -> Unit) 
                     Text(
                         if (keyboard) "⏲" else "⌨",
                         color = colors.contrast60,
-                        fontSize = 20.sp,
+                        fontSize = 20.sp.wholePx,
                         modifier = Modifier.clickable { keyboard = !keyboard }.padding(12.dp).testTag("time-mode"),
                     )
                     Spacer(Modifier.weight(1f))
@@ -444,7 +445,7 @@ fun TimeDialog(d: DialogVm.Time, onEvent: (Event) -> Unit, dismiss: () -> Unit) 
                         Text(
                             label.uppercase(),
                             color = colors.accent,
-                            fontSize = 14.sp,
+                            fontSize = 14.sp.wholePx,
                             fontWeight = FontWeight.Medium,
                             modifier = Modifier.clickable(onClick = action).padding(12.dp).testTag(tag),
                         )
@@ -486,7 +487,7 @@ fun WeekdaysDialog(d: DialogVm.Weekdays, onEvent: (Event) -> Unit, dismiss: () -
                             onCheckedChange = { selected[i] = it },
                             colors = CheckboxDefaults.colors(checkedColor = colors.accent),
                         )
-                        Text(name, color = colors.dialogText, fontSize = 16.sp)
+                        Text(name, color = colors.dialogText, fontSize = 16.sp.wholePx)
                     }
                 }
             }
@@ -505,7 +506,7 @@ fun SnoozeDialog(vm: SnoozePickerViewModel, onEvent: (Event) -> Unit, dismiss: (
                     Text(
                         option.label,
                         color = colors.dialogText,
-                        fontSize = 16.sp,
+                        fontSize = 16.sp.wholePx,
                         modifier =
                             Modifier.fillMaxWidth()
                                 .clickable { onEvent(Event.Dialog(DialogEvent.SnoozePicked(option.minutes))) }

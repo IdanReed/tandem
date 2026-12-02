@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -27,6 +28,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,6 +36,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -43,12 +46,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.zIndex
 import com.idanreed.habits.R
 import com.idanreed.habits.shared.Glyph
 import com.idanreed.habits.ui.theme.Fa
+import com.idanreed.habits.ui.theme.GravityCenterVertically
 import com.idanreed.habits.ui.theme.HabitsColors
 import com.idanreed.habits.ui.theme.LocalHabitsColors
 import com.idanreed.habits.ui.theme.Material
+import com.idanreed.habits.ui.theme.wholePx
 import kotlin.math.roundToLong
 
 /** Upstream `R.dimen.checkmarkWidth` / `checkmarkHeight`. */
@@ -56,6 +62,16 @@ val CheckmarkSize = 48.dp
 
 /** Upstream `R.dimen.habitNameWidth`. */
 val HabitNameWidth = 160.dp
+
+/**
+ * Upstream's `dp(x).toInt()`: the list views size themselves in code and
+ * truncate to whole pixels, where a resource dimension rounds (3 dp is 7 px
+ * at 420 dpi, not 8; T5 D9).
+ */
+val Dp.truncated: Dp
+    @Composable
+    @ReadOnlyComposable
+    get() = with(LocalDensity.current) { toPx().toInt().toDp() }
 
 /** The FontAwesome text for a core [Glyph]. */
 fun Glyph.text(): String =
@@ -72,6 +88,12 @@ fun Glyph.text(): String =
  * Upstream's toolbar (`res/layout/toolbar.xml`, `setupToolbar`): 56dp under
  * the status bar, painted in [background] behind it too (the status bar
  * takes the toolbar colour), white title and icons, 2dp elevation.
+ *
+ * AppCompat's geometry: the navigation button is 56 dp wide and the title
+ * starts at 72 dp (`contentInsetStartWithNavigation`), or at 16 dp without
+ * one; children are centred with `Gravity`'s integer division. The bar is
+ * drawn above what follows it, so its shadow falls over the content (T5 D7,
+ * D13).
  */
 @Composable
 fun Toolbar(
@@ -82,20 +104,23 @@ fun Toolbar(
     backTag: String = "back",
     actions: @Composable RowScope.() -> Unit = {},
 ) {
-    Box(modifier.fillMaxWidth().shadow(2.dp).background(background).windowInsetsPadding(WindowInsets.statusBars)) {
-        Row(Modifier.fillMaxWidth().height(56.dp), verticalAlignment = Alignment.CenterVertically) {
+    Box(modifier.zIndex(1f).fillMaxWidth().shadow(2.dp).background(background).windowInsetsPadding(WindowInsets.statusBars)) {
+        Row(Modifier.fillMaxWidth().height(56.dp), verticalAlignment = GravityCenterVertically) {
             if (onBack != null) {
-                ToolbarIcon(R.drawable.ic_arrow_back, "Navigate up", backTag, onBack)
-                Spacer(Modifier.width(16.dp))
-            } else {
-                Spacer(Modifier.width(16.dp))
+                Box(
+                    Modifier.width(56.dp).fillMaxHeight().clickable(onClick = onBack).testTag(backTag),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = "Navigate up", tint = Color.White)
+                }
             }
+            Spacer(Modifier.width(16.dp))
             // An empty title leaves the row to the actions (the search field).
             if (title.isNotEmpty()) {
                 Text(
                     title,
                     color = Color.White,
-                    fontSize = 20.sp,
+                    fontSize = 20.sp.wholePx,
                     fontWeight = FontWeight.Medium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -107,19 +132,37 @@ fun Toolbar(
     }
 }
 
+/**
+ * An action item (AppCompat `ActionMenuItemView`): the drawable at its own
+ * size and tint (`ic_action_add_dark` is 32 dp in #D8D9D9), 12 dp either
+ * side, at least 48 dp wide and 48 dp tall.
+ */
 @Composable
 fun ToolbarIcon(
     @DrawableRes icon: Int,
     description: String,
     tag: String,
     onClick: () -> Unit,
-    tint: Color = Color.White,
 ) {
     Box(
-        Modifier.size(48.dp).clickable(onClick = onClick).testTag(tag),
+        Modifier.height(48.dp).widthIn(min = 48.dp).clickable(onClick = onClick).padding(horizontal = 12.dp).testTag(tag),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(painterResource(icon), contentDescription = description, tint = tint, modifier = Modifier.size(24.dp))
+        Icon(painterResource(icon), contentDescription = description, tint = Color.Unspecified)
+    }
+}
+
+/**
+ * The overflow button (`Widget.AppCompat.ActionButton.Overflow`): a 24 dp
+ * icon with 6 dp before it and 10 dp after, 40 dp in all.
+ */
+@Composable
+fun ToolbarOverflow(description: String, tag: String, onClick: () -> Unit) {
+    Box(
+        Modifier.height(48.dp).clickable(onClick = onClick).padding(start = 6.dp, end = 10.dp).testTag(tag),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(painterResource(R.drawable.ic_more_vert), contentDescription = description, tint = Color.White)
     }
 }
 
@@ -204,7 +247,7 @@ fun AlertFrame(
                 Text(
                     title,
                     color = colors.dialogText,
-                    fontSize = 20.sp,
+                    fontSize = 20.sp.wholePx,
                     fontWeight = FontWeight.Medium,
                     modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 20.dp, bottom = 4.dp),
                 )
@@ -217,7 +260,7 @@ fun AlertFrame(
                 ) {
                     for (b in buttons) {
                         TextButton(onClick = b.onClick, modifier = Modifier.testTag(b.tag)) {
-                            Text(b.label.uppercase(), color = colors.accent, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                            Text(b.label.uppercase(), color = colors.accent, fontSize = 14.sp.wholePx, fontWeight = FontWeight.Medium)
                         }
                     }
                 }

@@ -50,6 +50,7 @@ import com.idanreed.habits.ui.common.HabitsDialog
 import com.idanreed.habits.ui.theme.Fa
 import com.idanreed.habits.ui.theme.Fonts
 import com.idanreed.habits.ui.theme.LocalHabitsColors
+import com.idanreed.habits.ui.theme.wholePx
 
 /**
  * Upstream `checkmark_popup.xml`: a 208×128 dp box (contrast0, 2 dp
@@ -84,11 +85,11 @@ private fun Divider(vertical: Boolean) {
 private fun NotesField(notes: String, hint: String, onChange: (String) -> Unit, onDone: () -> Unit, modifier: Modifier) {
     val colors = LocalHabitsColors.current
     Box(modifier.fillMaxWidth().padding(4.dp), contentAlignment = Alignment.Center) {
-        if (notes.isEmpty()) Text(hint, color = colors.contrast60, fontSize = 14.sp, textAlign = TextAlign.Center)
+        if (notes.isEmpty()) Text(hint, color = colors.contrast60, fontSize = 14.sp.wholePx, textAlign = TextAlign.Center)
         BasicTextField(
             value = notes,
             onValueChange = onChange,
-            textStyle = TextStyle(color = colors.text, fontSize = 14.sp, textAlign = TextAlign.Center),
+            textStyle = TextStyle(color = colors.text, fontSize = 14.sp.wholePx, textAlign = TextAlign.Center),
             cursorBrush = SolidColor(colors.accent),
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { onDone() }),
@@ -118,7 +119,7 @@ private fun RowScope.PopupButton(
         Text(
             if (fontAwesome) label else label.uppercase(),
             color = color,
-            fontSize = 12.sp,
+            fontSize = 12.sp.wholePx,
             fontFamily = if (fontAwesome) Fonts.fontAwesome else null,
             fontWeight = if (fontAwesome) null else FontWeight.Bold,
         )
@@ -173,7 +174,7 @@ fun NumberPopup(d: DialogVm.Number, onEvent: (Event) -> Unit) {
                     value = value,
                     onValueChange = { value = it },
                     singleLine = true,
-                    textStyle = TextStyle(color = colors.text, fontSize = 14.sp, textAlign = TextAlign.Center),
+                    textStyle = TextStyle(color = colors.text, fontSize = 14.sp.wholePx, textAlign = TextAlign.Center),
                     cursorBrush = SolidColor(colors.accent),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions(onDone = { save() }),

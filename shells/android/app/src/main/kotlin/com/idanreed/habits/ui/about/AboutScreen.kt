@@ -31,6 +31,7 @@ import com.idanreed.habits.shared.Event
 import com.idanreed.habits.shared.LinkVm
 import com.idanreed.habits.ui.common.Toolbar
 import com.idanreed.habits.ui.theme.LocalHabitsColors
+import com.idanreed.habits.ui.theme.wholePx
 
 /** Upstream `AboutActivity` (`about.xml`): the app card and the links card. */
 @Composable
@@ -49,11 +50,11 @@ fun AboutScreen(vm: AboutVm, onEvent: (Event) -> Unit, openUrl: (String) -> Unit
                 Text(
                     vm.appName,
                     color = colors.accent,
-                    fontSize = 16.sp,
+                    fontSize = 16.sp.wholePx,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.padding(6.dp),
                 )
-                Text(vm.version, color = colors.text, fontSize = 14.sp, modifier = Modifier.testTag("about-version"))
+                Text(vm.version, color = colors.text, fontSize = 14.sp.wholePx, modifier = Modifier.testTag("about-version"))
             }
             Card {
                 CardHeader(vm.linksTitle)
@@ -67,13 +68,13 @@ fun AboutScreen(vm: AboutVm, onEvent: (Event) -> Unit, openUrl: (String) -> Unit
             Card {
                 CardHeader(vm.translatorsTitle)
                 for (group in vm.translators) {
-                    // About.Item.Language: bold, small, on contrast20.
+                    // About.Item.Language: bold, small, on contrast20; About.Item's 6 dp above and below.
                     Text(
                         group.language,
                         color = colors.text,
-                        fontSize = 14.sp,
+                        fontSize = 14.sp.wholePx,
                         fontWeight = FontWeight.Bold,
-                        modifier = Modifier.fillMaxWidth().background(colors.contrast20),
+                        modifier = Modifier.fillMaxWidth().background(colors.contrast20).padding(vertical = 6.dp),
                     )
                     for (name in group.names) Item(name)
                 }
@@ -88,7 +89,7 @@ private fun CardHeader(text: String) {
     Text(
         text,
         color = LocalHabitsColors.current.accent,
-        fontSize = 16.sp,
+        fontSize = 16.sp.wholePx,
         modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
     )
 }
@@ -99,7 +100,7 @@ private fun Item(text: String) {
     Text(
         text,
         color = LocalHabitsColors.current.text,
-        fontSize = 16.sp,
+        fontSize = 16.sp.wholePx,
         modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
     )
 }
@@ -110,7 +111,7 @@ private fun LinkItem(link: LinkVm, tag: String, openUrl: (String) -> Unit) {
     Text(
         link.label,
         color = LocalHabitsColors.current.text,
-        fontSize = 16.sp,
+        fontSize = 16.sp.wholePx,
         modifier =
             Modifier.fillMaxWidth()
                 .clickable { openUrl(link.url) }
