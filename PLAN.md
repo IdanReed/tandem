@@ -53,7 +53,7 @@ A Loop Habit Tracker clone that matches upstream 1:1 in behaviour, for two peopl
 └──────────┬─────────────────────────┬───────────────────────────┬─────────────────┘
            │ JNI (.so via cargo-ndk) │ C ABI (staticlib/xcfw)    │ crate dep
    shells/android                shells/ios                  server binary → OCI image
-   Compose · Glance · AppAuth    SwiftUI · WidgetKit         habits.svc.idanreed.com
+   Compose · Glance · AppAuth    SwiftUI · WidgetKit         tandem.svc.idanreed.com
            └────────── HTTPS over tailnet (Headscale) ───────────┘
 ```
 
@@ -366,7 +366,7 @@ Prepared autonomously; **each outward step needs your approval.**
     - `user: 1000:1000`, healthcheck subcommand.
     - Data in `/mnt/fast/habits`.
   - Komodo `[[stack]]` entry.
-  - Caddy vhost `habits.svc.idanreed.com`: forward-auth for the web, bearer for `/api/*`; satisfies the AS-5 lint.
+  - Caddy vhost `tandem.svc.idanreed.com`: forward-auth for the web, bearer for `/api/*`; satisfies the AS-5 lint.
   - Authentik blueprint: public PKCE client, custom-scheme redirect, group-bound.
   - `secrets.sops.json` + `secrets.example.env`.
   - `sqlite_backup` line in `backup-prepare.sh`.
@@ -402,7 +402,7 @@ Prepared autonomously; **each outward step needs your approval.**
 
 ## 12. Defaults you can override in the goal prompt
 
-- App name `habits` and ID `com.idanreed.habits`.
+- ~~App name `habits` and ID `com.idanreed.habits`~~ → decided: **Tandem**, `com.idanreed.tandem` (2026-12-01).
 - Port 10310.
 - GHCR rather than the Forgejo registry.
 - minSdk 28 / iOS 17.
