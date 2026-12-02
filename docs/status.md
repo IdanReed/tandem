@@ -2,7 +2,7 @@
 
 The orchestrator keeps this file up to date. It's the resume point after compaction or a crash.
 
-## Current milestone: M3 closing (P2 parity polish) · M4 closing (F4 security fix) · then M5 is approval-gated
+## Current milestone: M0–M4 done (tags m0–m4) · M5: image published; APK release in progress; homeserver deploy blocked on user
 
 | Track | Owner | Branch/worktree | State | Notes |
 |---|---|---|---|---|
@@ -73,6 +73,7 @@ The orchestrator keeps this file up to date. It's the resume point after compact
 - iOS SDK: download Xcode_27.1.xip (free Apple ID), then `nix run .#ios-sdk-setup -- ~/Downloads/Xcode_27.1.xip`. Until then, iOS is compiled only through Swift-on-Linux tests.
 
 ## Log
+- 2026-12-02: main green on every tier: T1 759/759, T2, T3 (18 instrumented + server check), T4 2000 seed 41 0 mismatches → tagged m3, m4 (pushed to both remotes). Final T5 capture running, then the release APK build and publish.
 - 2026-12-02:
   - A watchdog-revived (unattended) session couldn't merge, commit or push: approvals aren't available headless. It left an uncommitted ledger note; the interactive session then merged R1 (214d63b, one backup per resume, core-17) and A1 (signed release build, keystore at ~/.config/habits-clone, cert SHA-256 BA:74:8B:…:2E:78).
   - Lesson: the deadman revive can only report, not finish approval-gated steps.
