@@ -111,7 +111,7 @@ pub fn internal(event: Internal, model: &mut Model) -> Cmd {
             purpose,
             folder,
             result,
-        } => io_flows::on_backup_staged(purpose, folder, result, model),
+        } => io_flows::on_backup_staged(purpose, folder, result),
         Internal::BackupCopied {
             purpose,
             staged,

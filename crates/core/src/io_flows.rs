@@ -366,13 +366,7 @@ fn stage_backup(purpose: BackupPurpose, folder: String, model: &mut Model) -> Cm
     )
 }
 
-pub fn on_backup_staged(
-    purpose: BackupPurpose,
-    folder: String,
-    result: IoResult,
-    model: &mut Model,
-) -> Cmd {
-    let _ = model;
+pub fn on_backup_staged(purpose: BackupPurpose, folder: String, result: IoResult) -> Cmd {
     let IoResult::Written { path } = result else {
         // The app's own storage failed; the folder wouldn't help.
         return match purpose {
