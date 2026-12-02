@@ -17,7 +17,7 @@ val upstreamLoopDb: File = repoRoot.resolve("fixtures/upstream/loop.db")
 // storePassword, keyAlias and keyPassword: $TANDEM_RELEASE_PROPERTIES, else
 // ~/.config/habits-clone/release.properties. Without it, packaging a release
 // fails (checkReleaseSigning); it never falls back to the debug key. Debug
-// builds don't read it.
+// builds don't need it.
 val releasePropertiesFile: File =
     providers.environmentVariable("TANDEM_RELEASE_PROPERTIES").orNull?.takeIf { it.isNotBlank() }?.let(::File)
         ?: File(System.getProperty("user.home"), ".config/habits-clone/release.properties")

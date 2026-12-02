@@ -116,7 +116,9 @@ Emulator instances run `-read-only`, so several tracks can share the AVD on diff
 
 `versionName` and `versionCode` live in `app/build.gradle.kts` (currently `0.1.0` and `1`). Bump both for every release, because Android refuses an update with a lower `versionCode`. Tag the release `v<versionName>`, so Obtainium's version check matches the installed app.
 
-R8 is off (`isMinifyEnabled = false`). Turning it on needs keep rules first, for the BoltFFI JNI bindings (the native methods, and the classes the Rust side looks up by name) and for the generated types. It then needs a T3 run against the minified build.
+The APK carries only arm64-v8a and x86_64 (`ndk.abiFilters`), the ABIs `libhabits_ffi.so` is built for. Without the filter, a dependency's 32-bit `.so` would let a 32-bit device install an app that can't load the core.
+
+R8 is off (`isMinifyEnabled = false`), so v0.1.0 is about 45 MB, mostly unshrunk dex. Turning R8 on needs keep rules first, for the BoltFFI JNI bindings (the native methods, and the classes the Rust side looks up by name) and for the generated types. It then needs a T3 run against the minified build.
 
 ### The keystore
 
@@ -127,7 +129,7 @@ R8 is off (`isMinifyEnabled = false`). Turning it on needs keep rules first, for
 | Permissions | The directory is mode 700 and both files are 600. Neither is in the repo. |
 | Another location | Set `TANDEM_RELEASE_PROPERTIES` to another properties file. A relative `storeFile` is resolved against the properties file's directory. |
 
-Without the properties file or the keystore, packaging a release fails with `Release signing: …` (the `checkReleaseSigning` task). It never falls back to the debug key. Debug builds, release compiles, lint and unit tests don't read the file.
+Without the properties file or the keystore, packaging a release fails with `Release signing: …` (the `checkReleaseSigning` task). It never falls back to the debug key. Debug builds, release compiles, lint and unit tests don't need the file.
 
 > **Back up both files**, somewhere other than this machine. Android installs an update only when it's signed by the same key as the installed app. If the keystore is lost, users must uninstall to update, which loses their data unless they've exported a backup first.
 
