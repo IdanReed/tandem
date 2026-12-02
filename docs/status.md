@@ -20,7 +20,7 @@ The orchestrator keeps this file up to date. It's the resume point after compact
 | M3 C2 Android detail/charts/widgets | agent | merged | done | upstream drawing ports; 54 JVM tests + Roborazzi goldens (show/widget fixtures, dark/pure black); 4 instrumented (widget host); card heights match upstream refs; deviation android-1 |
 | M3 C1 Android infra + list/edit/settings/account | agent | merged | done | all screens/dialogs; AppAuth+Keystore; AlarmManager per DST contract; WorkManager; 14+3 instrumented incl. sign-in e2e with server check; parity ours 122 PNGs; deviations android-2..4 |
 | T5 parity review | agent | merged | done | docs/parity-review.md: data identical everywhere; 38/38 screens have chrome/styling defects (D1–D16); cards 27 exact + 33 acceptable + 22 defects. D2/D4 routed to F3; the rest → polish track P2 after F3 |
-| F4 cleartext gate (core/iOS/Android) + About links | agent | worktree | in progress | |
+| F4 cleartext gate (core/iOS/Android) + About links | agent | merged | done | https-only outside debug at core/iOS/Android; release plist without ATS exception; About = attribution + source; deviations sync-2, core-13. T2 743/743, T3 green on its branch |
 | P2 Android parity polish D1,D3,D5–D16 + harness | agent | worktree | in progress | re-capture + re-review section in docs/parity-review.md |
 | M4 review (post-m2 crates + Android/iOS security) | agent | read-only | done | 1 finding: iOS release allows cleartext sync (NSAllowsLocalNetworking + no scheme gate on Server URL). Everything else sound (server-id rotation, azp/scope, logging, DST cache, Keystore, exported components, PendingIntents, Keychain, App Group) |
 | F3 core gaps (1)–(11) + shell updates | agent | merged | done | + D2/D4; T1 739/739, T2, T3 green on main; goldens: only intended settings/about changes |
@@ -60,6 +60,7 @@ The orchestrator keeps this file up to date. It's the resume point after compact
 - iOS SDK: download Xcode_27.1.xip (free Apple ID), then `nix run .#ios-sdk-setup -- ~/Downloads/Xcode_27.1.xip`. Until then, iOS is compiled only through Swift-on-Linux tests.
 
 ## Log
+- 2026-12-01: F4 merged → M4 review finding closed. Follow-up sent to P2: Android TextInputDialog must render TextInput.error.
 - 2026-12-01 (after the limit reset): F3 merged (T1 739/739, T2, T3 green). M4 review: 1 Important finding (iOS cleartext) → F4. P2 polish started. Remaining after P2+F4: tag m3/m4, final ledger, M5 needs the user's approval.
 - 2026-12-01: C1 merged; main T1 730/730, T2 green, T3 green (17 instrumented + sign-in e2e: the server has the synced habit). parity-shots now also captures ours. T5 review and F3 started.
 - 2026-12-01: M4-T merged; T1 730/730; T4 3000 cases seed 23: 0 mismatches. C1 told about the DST alarm contract.
