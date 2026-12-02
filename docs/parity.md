@@ -221,6 +221,7 @@ Two consecutive full runs, each with a cold emulator boot, compared by `report.p
 
 - `near-identical` means no channel differs by more than 24, which is the tolerance that `compare.md` and the report also treat as invisible.
 - Every run writes this comparison against the previous run to `upstream/determinism.json`.
+- Our app (2026-12-01, P2): two consecutive full runs of the same APK, 122 of 122 pixel-identical (`ours/determinism.json`, `same_apk: true`).
 
 Earlier runs, before the fixes in gotchas 1 and 9, differed because of:
 

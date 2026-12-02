@@ -262,3 +262,66 @@ Severity order is data/behaviour, then layout, then cosmetic. File references ar
 - **There is no determinism baseline for `ours`.** `ours.prev/` holds a 2-shot partial run, so `ours/determinism.json` reports all 122 as "only in B". Run-to-run stability of our capture is untested.
 - **Different stitched heights paint everything red** after the first offset in the pair diff (detail pages, settings, about). Row-wise or card-wise comparison is needed there. Card crops of equal size remain the reliable signal.
 - **`about` (ours) is a single frame.** Our content fits the screen, so there's nothing to scroll. That is D4, not a capture fault.
+
+## Re-review (P2, 2026-12-01)
+
+Our app recaptured after the P2 fixes with `nix run .#parity-shots` (upstream's set reused). The run is valid: same dataset and device as above, `unsettled` empty on both sides. Measurements are device pixels, taken as in the first review (ink bounding boxes, uiautomator view bounds, sampled colours), plus the report's new verdicts.
+
+**The root cause of D11 and D15 was not Compose.** On the emulator, a `TextView` and a Compose `Text` at the same pixel size measure the same to the pixel ("15 km" 102 px, "Every week" 186, "7:00 AM" 137, lines 51 px). `TextView` reads `android:textSize` with `getDimensionPixelSize`, so upstream's 14 sp text is drawn at 37 px, while we drew 36.75. Text from XML or a text appearance is now drawn at whole pixels (`wholePx`, `:charts`' `ViewText`), so D15 needs no deviation.
+
+### Counts
+
+| | Before (first review) | After |
+|---|---|---|
+| Screen ids with defects | 38 of 38 | 2 of 38: `settings`, `settings.dark`, D3 only (in track R1) |
+| Pairs matching within tolerance (`report/summary.json`) | 27 of 122 | 70 of 122: 24 identical, 26 near-identical, 20 match |
+| Card crops matching | 27 of 82 | 45 of 82 |
+| Full-screen list shots matching | 0 of 16 | 16 of 16 (1 identical, 15 near-identical) |
+| Shots of a different size from upstream's | 36 of 122 | 3 (`settings`, `settings.dark`, `about`: content the deviations list) |
+
+The 52 pairs still not matching differ only in what this section calls acceptable: views-1 chart labels (score, bar and history cards and the detail pages that hold them), the subtitle row's 1–2 px (below), the spinner arrow, upstream-only and our-only settings and About rows, and the intro.s2 image's resampling.
+
+### Per defect
+
+| Defect | Outcome | Measured after (upstream = ours unless noted) |
+|---|---|---|
+| D1 numerical "?" without unit | **Fixed** | "?" and skip on numerical rows use the number layout with the unit 1.3 em below. `list.question_marks` is near-identical. |
+| D2 About row in Settings | **Fixed** (core, merged earlier) | "About" ends the Links section. |
+| D3 public backup folder | **Remaining** | Being built by track R1 (core `SettingKey`, a folder-pick effect, Android SAF), per `docs/status.md`. |
+| D4 About content | **Fixed** (core, merged) + deviation core-13 | Developers and Translators cards row-align with upstream's (22 014 rows paired, 138 with visible differences). The links differ as core-13 records. |
+| D5 intro layout | **Fixed** | Title ink top 246, description 1809, round buttons y 2209–2355 (x 45–191, 888–1034), dots 26 px at a 40 px pitch, off dot #22000000. Image ink widths 872 / 896 / 880 px (upstream 872 / 897 / 880). s1 and s3 are pixel-identical. The s2 image differs only in resampling (0.16% of pixels). |
+| D6 edit boxes 8 px short | **Fixed** | Every border, label and value row equals upstream's (Name 242–403, …, Category 1748–1909). All 7 `edit.*` shots are `match`. |
+| D7 toolbar geometry | **Fixed** | Back arrow ink x 52–94, titles at x 189–192 with upstream's width (MDC Headline6 tracks 0.0125 em: "Settings" 191–388, "Learn Spanish" 192–533). Action icons: add 755–792, filter 888–934, detail edit 877–924, overflow 1017–1027, all at upstream's y. The add icon is 32 dp in #D8D9D9. |
+| D8 Material 3 tracking | **Fixed** | No tracking. "Habits" 45–198 and all settings rows wrap as upstream's. |
+| D9 list rows 1 px tall | **Fixed** | Cards 7 px in from the edges, rows 133 px apart, Stretch where upstream has it. |
+| D10 SAVE button | **Fixed** | Outline 807–1037 × 88–183; text 873–970 × 123–150. |
+| D11 line boxes | **Fixed** (whole-pixel text) | Subtitle 218 / 269 px, notes 135, overview 265. Every detail page stitches to upstream's height (e.g. `detail.learn_spanish` 4480). The `list.hint` card's top is at 2158. |
+| D12 text colours | **Fixed** | Edit values (33,33,33), hints (102,102,102), settings summaries (102,102,102). |
+| D13 shadows | **Fixed** | The list header's shadow rows (y 334–345) are identical. The detail toolbar, subtitle card (2 dp, onto the next card), About toolbar and colour swatch cast theirs. The swatch measures 84×69 like upstream's. |
+| D14 category weight | **Fixed** | Regular weight. |
+| D15 narrower text | **Fixed**, no deviation | Cause above. Remaining: the subtitle's FontAwesome icon TextViews are 33 px wide upstream and 32 in ours, so the labels after them sit 1–2 px left. |
+| D16 Account section, version | **Deviations** | core-14 (Settings Account section, debug builds' sign-in server), android-5 (version string). |
+
+### Also fixed while re-measuring
+
+- The settings switch: 48 dp widget, a 34×14 dp track ending 11.6 dp before it, the thumb #ECECEC and track 30% black (dark: #B9B9B9). Rows: no gap between title and summary, a 16 dp widget frame.
+- The bucket spinner is as wide as its widest option, with the text at the start ("Day" and "Week" at upstream's x).
+- `about`'s language headers have About.Item's 6 dp padding.
+
+### Harness
+
+- `summary.json` gives tolerance verdicts:
+  - `near_identical`: no channel delta above 24.
+  - `match`: visible differences only in strokes at most 2 px thick, covering at most 0.5% of the image.
+  - Counts are given by shot kind.
+  - `compare.md` and `docs/parity.md` document the rules.
+- Pairs of different heights get a row-aligned diff: equal content lines up, and rows only one side has are orange (upstream) or blue (ours).
+- Partial runs (`--only`) merge into the complete set (`parity.py promote`). `ours.prev/` is therefore always a complete run, and `determinism.json` compares the recaptured shots, noting whether both sides came from the same APK.
+- **Determinism baseline for `ours`:** two consecutive full runs of the same APK (`same_apk: true`) gave 122 of 122 shots pixel-identical.
+- New gotcha 10: Safety Center's "no screen lock" notification put a shield icon into all 37 of our full-screen shots in one run. `prepare` now snoozes posted notifications.
+
+### Acceptable (unchanged list above, plus)
+
+- The subtitle icons' 1 px width difference and the 1–2 px label offsets it causes.
+- The intro.s2 image's resampling.
+- Settings rows the deviations record: core-5, core-6, core-12, core-14, sync-2. D3 is the only open item.
