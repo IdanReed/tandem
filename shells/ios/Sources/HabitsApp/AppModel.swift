@@ -23,7 +23,10 @@ final class AppModel: ObservableObject, PlatformUI {
     @Published var toast: Toast?
     @Published var share: ShareItem?
     @Published var pickingFile = false
+    @Published var pickingFolder = false
     @Published var confetti: ConfettiBurst?
+    /// The folder pick's answer, while the picker is up.
+    private var folderPickDone: ((PickedFolder?) -> Void)?
 
     private init() {
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
@@ -43,7 +46,7 @@ final class AppModel: ObservableObject, PlatformUI {
                 store: KeychainStore(), browser: WebAuthenticationSessionAuthenticator(), transport: transport,
                 config: AppModel.authConfig),
             notify: NotifyHandler(center: notifications),
-            platform: PlatformHandler(ui: platform),
+            platform: PlatformHandler(ui: platform, folders: BookmarkFolders()),
             widgets: WidgetsHandler(store: widgetStore, reloader: WidgetCenterReloader()))
         core = Core.open(environment: environment, executor: QueueExecutor.main, handlers: handlers)
         platform.target = self
@@ -127,6 +130,26 @@ final class AppModel: ObservableObject, PlatformUI {
         share = ShareItem(url: URL(fileURLWithPath: path))
     }
 
+    func pickFolder(_ done: @escaping (PickedFolder?) -> Void) {
+        folderPickDone?(nil)
+        folderPickDone = done
+        pickingFolder = true
+    }
+
+    /// The folder picker's answer: a bookmark of the folder, kept by the
+    /// core as the public backup folder.
+    func folderPicked(_ url: URL?) {
+        let done = folderPickDone
+        folderPickDone = nil
+        guard let url else { done?(nil); return }
+        do {
+            done?(try BookmarkFolders.picked(url))
+        } catch {
+            done?(nil)
+            showMessage(error.localizedDescription)
+        }
+    }
+
     func openURL(_ url: URL) {
         UIApplication.shared.open(url)
     }
@@ -166,6 +189,10 @@ private final class PlatformProxy: PlatformUI {
     func confetti(color: Int32, x: Float, y: Float) { target?.confetti(color: color, x: x, y: y) }
     func haptic() { target?.haptic() }
     func openNotificationSettings() { target?.openNotificationSettings() }
+    func pickFolder(_ done: @escaping (PickedFolder?) -> Void) {
+        guard let target else { return done(nil) }
+        target.pickFolder(done)
+    }
 }
 
 struct Toast: Identifiable, Equatable {

@@ -16,17 +16,27 @@ public protocol PlatformUI: AnyObject {
     func confetti(color: Int32, x: Float, y: Float)
     func haptic()
     func openNotificationSettings()
+    /// The folder picker for the public backup folder: call `done` once,
+    /// with the picked folder's token (one `FolderAccess` understands) and
+    /// label, or `nil` when cancelled.
+    func pickFolder(_ done: @escaping (PickedFolder?) -> Void)
 }
 
-/// `Platform`: fire-and-forget, so nothing is resolved.
+/// `Platform`. Most operations are fire-and-forget and never resolved; the
+/// public backup folder's four are requests, answered through `resolve`
+/// (once, on any thread). Folder I/O runs on `queue`, in arrival order.
 public struct PlatformHandler {
     public let ui: PlatformUI
+    public let folders: BackupFolder
+    private let queue: DispatchQueue
 
-    public init(ui: PlatformUI) {
+    public init(ui: PlatformUI, folders: FolderAccess, queue: DispatchQueue = DispatchQueue(label: "habits.folders")) {
         self.ui = ui
+        self.folders = BackupFolder(access: folders)
+        self.queue = queue
     }
 
-    public func handle(_ operation: PlatformOperation) {
+    public func handle(_ operation: PlatformOperation, resolve: @escaping (PlatformResult) -> Void) {
         switch operation {
         case .pickFile(let mimeTypes):
             ui.pickFile(mimeTypes: mimeTypes)
@@ -42,6 +52,17 @@ public struct PlatformHandler {
             ui.haptic()
         case .openNotificationSettings:
             ui.openNotificationSettings()
+        case .pickFolder:
+            ui.pickFolder { resolve(.picked(folder: $0)) }
+        case .listFolder(let folder):
+            let folders = self.folders
+            queue.async { resolve(folders.list(folder)) }
+        case .writeToFolder(let folder, let sourcePath, let name, _):
+            let folders = self.folders
+            queue.async { resolve(folders.write(folder, sourcePath: sourcePath, name: name)) }
+        case .deleteFromFolder(let folder, let names):
+            let folders = self.folders
+            queue.async { resolve(folders.delete(folder, names: names)) }
         }
     }
 }

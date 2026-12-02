@@ -73,8 +73,8 @@ public struct EffectHandlers {
 /// worker threads and hop to the executor; every request in a batch is
 /// handled in order, and handlers that persist (Auth `Store`) do so before
 /// the next request in the batch starts. Outputs are resolved on the
-/// executor. Fire-and-forget operations (Render, Notify, Platform, Widgets)
-/// are never resolved.
+/// executor. Fire-and-forget operations (Render, Notify, Widgets, and
+/// Platform's other than the public backup folder's) are never resolved.
 public final class Core {
     public private(set) var view: ViewModel {
         willSet { willChange() }
@@ -163,7 +163,7 @@ public final class Core {
             case .notify(let operation):
                 handlers.notify.handle(operation)
             case .platform(let operation):
-                handlers.platform.handle(operation)
+                handlers.platform.handle(operation) { [weak self] in self?.resolve(id, $0) }
             case .widgets(let operation):
                 handlers.widgets.handle(operation)
             }

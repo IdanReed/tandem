@@ -202,4 +202,33 @@ final class EndToEndTests: XCTestCase {
         }) else { return XCTFail("shared") }
         XCTAssertTrue(FileManager.default.fileExists(atPath: path), path)
     }
+
+    /// Settings → "Select public backup folder", then "Export full backup":
+    /// the backup lands in the picked folder and is shared (upstream
+    /// `BackupTest.shouldExportBackupToPublicFolder`).
+    func testBackupsGoToThePickedFolder() throws {
+        let picked = TempDir()
+        defer { picked.remove() }
+        let shell = launch()
+        defer { shell.close() }
+        shell.send(.intro(.done))
+        _ = createHabit(shell, name: "Walk")
+        shell.send(.list(.openSettings))
+        shell.platform.folderToPick = PickedFolder(token: picked.path, label: "Backups")
+        shell.send(.settings(.tapped(key: .publicBackupFolder)))
+        XCTAssertTrue(shell.wait { vm in
+            vm.settings?.sections.flatMap(\.items).contains { $0.key == .publicBackupFolder && $0.summary == "Backups" }
+                ?? false
+        }, "the row shows the folder")
+
+        shell.send(.settings(.tapped(key: .exportDb)))
+        XCTAssertTrue(shell.executor.wait {
+            shell.platform.calls.contains { if case .shareFile = $0 { return true } else { return false } }
+        })
+        let names = try FileManager.default.contentsOfDirectory(atPath: picked.path)
+        XCTAssertEqual(names.count, 1)
+        XCTAssertTrue(names[0].hasPrefix("Loop Habits Backup ") && names[0].hasSuffix(".db"), names[0])
+        let backup = try Data(contentsOf: picked.url.appendingPathComponent(names[0]))
+        XCTAssertEqual(Array(backup.prefix(15)), Array("SQLite format 3".utf8))
+    }
 }

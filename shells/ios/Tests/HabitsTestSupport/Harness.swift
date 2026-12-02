@@ -104,7 +104,7 @@ public final class TestShell {
             http: HttpHandler(transport: transport, allowInsecure: allowInsecureHttp),
             auth: auth,
             notify: NotifyHandler(center: notifications),
-            platform: PlatformHandler(ui: platform),
+            platform: PlatformHandler(ui: platform, folders: PathFolderAccess()),
             widgets: WidgetsHandler(store: WidgetStore(directory: widgetsDir.url), reloader: reloader))
         let executor = self.executor
         core = executor.sync { Core(executor: executor, handlers: handlers, makeBridge: makeBridge) }

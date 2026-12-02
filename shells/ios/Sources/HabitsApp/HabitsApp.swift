@@ -112,6 +112,13 @@ struct RootView: View {
             isPresented: $model.pickingFile, allowedContentTypes: [.item], allowsMultipleSelection: false,
             onCompletion: { result in model.filePicked(try? result.get().first) },
             onCancellation: { model.filePicked(nil) })
+        // The public backup folder's picker. On its own view: SwiftUI shows
+        // only one of several fileImporters attached to the same view.
+        .background(
+            Color.clear.fileImporter(
+                isPresented: $model.pickingFolder, allowedContentTypes: [.folder], allowsMultipleSelection: false,
+                onCompletion: { result in model.folderPicked(try? result.get().first) },
+                onCancellation: { model.folderPicked(nil) }))
         .overlay(alignment: .bottom) { ToastView(toast: model.toast) }
         .overlay { ConfettiView(burst: model.confetti, theme: theme).allowsHitTesting(false).ignoresSafeArea() }
         .overlay {

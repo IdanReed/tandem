@@ -196,6 +196,34 @@ final class UserNotifications: NSObject, NotificationCenterClient, UNUserNotific
     }
 }
 
+// MARK: Public backup folder
+
+/// The public backup folder's token is a bookmark of the folder the
+/// document picker returned (base64). iOS bookmarks of picker URLs carry
+/// their security scope, so the app can reach the folder again after a
+/// relaunch; access is held only while a request runs.
+struct BookmarkFolders: FolderAccess {
+    struct InvalidToken: Error {}
+
+    /// The token and label for a folder the picker returned.
+    static func picked(_ url: URL) throws -> PickedFolder {
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        let bookmark = try url.bookmarkData(options: [], includingResourceValuesForKeys: nil, relativeTo: nil)
+        return PickedFolder(token: bookmark.base64EncodedString(), label: url.lastPathComponent)
+    }
+
+    func access<T>(_ token: String, _ body: (URL) throws -> T) throws -> T {
+        guard let bookmark = Data(base64Encoded: token) else { throw InvalidToken() }
+        // A stale bookmark still resolves; the next pick replaces it.
+        var stale = false
+        let url = try URL(resolvingBookmarkData: bookmark, options: [], relativeTo: nil, bookmarkDataIsStale: &stale)
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        return try body(url)
+    }
+}
+
 // MARK: Widgets
 
 struct WidgetCenterReloader: WidgetReloader {

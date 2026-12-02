@@ -83,10 +83,14 @@ public final class RecordingPlatformUI: PlatformUI {
         case confetti(Int32)
         case haptic
         case notificationSettings
+        case pickFolder
     }
 
     private let lock = NSLock()
     private var recorded: [Call] = []
+
+    /// What the folder picker answers (`nil`: cancelled).
+    public var folderToPick: PickedFolder?
 
     public init() {}
 
@@ -109,6 +113,10 @@ public final class RecordingPlatformUI: PlatformUI {
     public func confetti(color: Int32, x: Float, y: Float) { record(.confetti(color)) }
     public func haptic() { record(.haptic) }
     public func openNotificationSettings() { record(.notificationSettings) }
+    public func pickFolder(_ done: @escaping (PickedFolder?) -> Void) {
+        record(.pickFolder)
+        done(folderToPick)
+    }
 }
 
 /// `UNUserNotificationCenter` stand-in.

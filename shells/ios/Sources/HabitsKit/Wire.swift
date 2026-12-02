@@ -56,6 +56,7 @@ extension AuthResult: WireType {}
 extension AuthSession: WireType {}
 extension NotifyOperation: WireType {}
 extension PlatformOperation: WireType {}
+extension PlatformResult: WireType {}
 extension WidgetsOperation: WireType {}
 
 // Payloads the shell stores or tests read on their own.
