@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.sp
 import com.idanreed.habits.charts.FontAwesome
 import com.idanreed.habits.shared.ColorVm
 import com.idanreed.habits.shared.ThemeVm
+import kotlin.math.roundToInt
 
 /** Upstream `res/values/material_colors.xml` (the ones the app uses). */
 object Material {
@@ -226,6 +227,16 @@ val TextUnit.wholePx: TextUnit
  * below (Compose's `CenterVertically` rounds it the other way).
  */
 val GravityCenterVertically: Alignment.Vertical = Alignment.Vertical { size, space -> (space - size) / 2 }
+
+/**
+ * A TextView's own `gravity="center"`: the line centred at a rounded offset
+ * (StaticLayout draws it at a fractional one), the block vertically with
+ * integer division.
+ */
+val TextGravityCenter: Alignment =
+    Alignment { size, space, _ ->
+        IntOffset(((space.width - size.width) / 2f).roundToInt(), (space.height - size.height) / 2)
+    }
 
 /** `Gravity.CENTER`, with the same integer division on both axes. */
 val GravityCenter: Alignment =

@@ -43,6 +43,7 @@ import com.idanreed.habits.shared.IntroEvent
 import com.idanreed.habits.shared.IntroVm
 import com.idanreed.habits.ui.common.truncated
 import com.idanreed.habits.ui.theme.GravityCenter
+import com.idanreed.habits.ui.theme.TextGravityCenter
 import com.idanreed.habits.ui.theme.wholePx
 import kotlin.math.absoluteValue
 import kotlinx.coroutines.launch
@@ -83,13 +84,13 @@ fun IntroScreen(vm: IntroVm, onEvent: (Event) -> Unit, modifier: Modifier = Modi
             Column(Modifier.fillMaxSize().padding(top = 24.dp, bottom = BottomBar)) {
                 // AppIntroDefaultHeading: 28 sp bold, 8 dp padding, centred
                 // (autosize shrinks only text that doesn't fit).
-                Box(Modifier.weight(2f).fillMaxWidth().padding(8.dp), contentAlignment = GravityCenter) {
+                Box(Modifier.weight(2f).fillMaxWidth().padding(8.dp), contentAlignment = TextGravityCenter) {
                     Text(p.title, color = Color.White, fontSize = 28.sp.wholePx, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                 }
                 // AppIntroDefaultImage: 32 dp side padding, centerInside. Upstream's
                 // images are mdpi drawables, so one pixel is one dp; ours are
                 // nodpi bitmaps sized here the same way, shrunk to fit.
-                Box(Modifier.weight(5f).fillMaxWidth().padding(horizontal = 32.dp), contentAlignment = GravityCenter) {
+                Box(Modifier.weight(5f).fillMaxWidth().padding(horizontal = 32.dp), contentAlignment = Alignment.Center) {
                     val image = painterResource(pageImages[i % pageImages.size])
                     val (w, h) = image.intrinsicSize.let { it.width to it.height }
                     Image(
