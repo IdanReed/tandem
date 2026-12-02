@@ -361,10 +361,10 @@ Prepared autonomously; **each outward step needs your approval.**
   - `dockerTools`, version-tagged.
   - Pushed to GHCR by GitHub Actions, following the `ratio-manager` precedent. The Forgejo registry is the alternative.
 - **BBS changes, on a branch:**
-  - `stacks/habits/compose.yaml`:
+  - `stacks/tandem/compose.yaml`:
     - Bound to `127.0.0.1:10310` (next free in the Tracking block; re-check `docs/services.md`).
     - `user: 1000:1000`, healthcheck subcommand.
-    - Data in `/mnt/fast/habits`.
+    - Data in `/mnt/fast/tandem`.
   - Komodo `[[stack]]` entry.
   - Caddy vhost `tandem.svc.idanreed.com`: forward-auth for the web, bearer for `/api/*`; satisfies the AS-5 lint.
   - Authentik blueprint: public PKCE client, custom-scheme redirect, group-bound.
