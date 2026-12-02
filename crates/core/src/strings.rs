@@ -264,6 +264,15 @@ pub const SYNC_SIGNED_OUT: &str = "Not signed in";
 pub const SYNC_LOADING: &str = "Loading…";
 pub const SYNC_SESSION_EXPIRED: &str = "Session expired. Sign in again to sync.";
 pub const SYNC_FAILED: &str = "Sync failed";
+/// The server URL dialog's validation text (short, like upstream's
+/// `validation_cannot_be_blank`): release builds, then debug builds.
+pub const SERVER_URL_HTTPS_ONLY: &str = "Must be an https:// URL";
+pub const SERVER_URL_HTTP_OR_HTTPS: &str = "Must be an http:// or https:// URL";
+/// After "Sync failed: ", when a release build won't send the token in the
+/// clear: a sync server URL stored before it was validated, or a session's
+/// token endpoint.
+pub const SYNC_SERVER_NOT_HTTPS: &str = "the sync server must use https://";
+pub const SIGN_IN_SERVER_NOT_HTTPS: &str = "the sign-in server must use https://";
 pub const SIGN_IN_FAILED: &str = "Sign-in failed.";
 pub const SAVE_FAILED: &str = "Failed to save changes.";
 pub const HABIT_TYPE_TITLE: &str = "Select habit type";

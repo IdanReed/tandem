@@ -237,7 +237,7 @@ pub fn update(event: DialogEvent, model: &mut Model) -> Cmd {
         (Dialog::Choice { setting }, DialogEvent::OptionPicked { index }) => {
             settings::option_picked(setting, index, model)
         }
-        (Dialog::ServerUrl, DialogEvent::TextConfirmed { text }) => {
+        (Dialog::ServerUrl { .. }, DialogEvent::TextConfirmed { text }) => {
             settings::server_url_set(&text, model)
         }
         (

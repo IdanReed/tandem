@@ -291,7 +291,11 @@ pub enum Dialog {
     Choice {
         setting: SettingKey,
     },
-    ServerUrl,
+    /// The sync server URL. `rejected` is the text Save last refused
+    /// (shown again, with the reason).
+    ServerUrl {
+        rejected: Option<String>,
+    },
     /// Debug builds: the sign-in server.
     AuthServer,
     ConfirmSignOut,

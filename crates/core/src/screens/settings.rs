@@ -77,7 +77,7 @@ pub fn update(event: SettingsEvent, model: &mut Model) -> Cmd {
             });
         }
         SettingKey::About => model.nav.push(Route::About),
-        SettingKey::ServerUrl => model.dialog = Some(Dialog::ServerUrl),
+        SettingKey::ServerUrl => model.dialog = Some(Dialog::ServerUrl { rejected: None }),
         SettingKey::AuthServer => {
             if auth_server_editable(model) {
                 model.dialog = Some(Dialog::AuthServer);
@@ -180,12 +180,39 @@ pub fn auth_server_dialog(model: &Model) -> DialogVm {
     }
 }
 
+/// `DialogEvent::TextConfirmed` for the server URL: trimmed, without a
+/// trailing slash; a blank field keeps the current URL. A release build
+/// takes only `https://` URLs, so the bearer token and the habits never go
+/// over plain HTTP; a refused URL keeps the dialog open with the reason
+/// under the field, as upstream's forms do (`EditText.error`).
 pub fn server_url_set(text: &str, model: &mut Model) -> Cmd {
     let url = habits_domain::jvm::trim(text).trim_end_matches('/');
-    if !url.is_empty() {
-        model.prefs.set_sync_server_url(url);
+    if url.is_empty() {
+        return Command::done();
     }
+    if sync::server_url_error(url, model.is_debug_build()).is_some() {
+        model.dialog = Some(Dialog::ServerUrl {
+            rejected: Some(text.to_owned()),
+        });
+        return Command::done();
+    }
+    model.prefs.set_sync_server_url(url);
     Command::done()
+}
+
+/// The server URL dialog: the stored URL, or the refused text and why.
+pub fn server_url_dialog(rejected: Option<&str>, model: &Model) -> DialogVm {
+    DialogVm::TextInput {
+        title: strings::SYNC_SERVER.to_owned(),
+        text: rejected.map_or_else(|| model.prefs.sync_server_url(), str::to_owned),
+        hint: prefs::DEFAULT_SERVER_URL.to_owned(),
+        error: rejected.and_then(|text| {
+            let url = habits_domain::jvm::trim(text).trim_end_matches('/');
+            sync::server_url_error(url, model.is_debug_build()).map(str::to_owned)
+        }),
+        confirm_label: strings::SAVE.to_owned(),
+        cancel_label: strings::CANCEL.to_owned(),
+    }
 }
 
 /// Theme choices, in dialog order.

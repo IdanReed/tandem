@@ -282,19 +282,100 @@ fn about_has_upstreams_links_and_credits() {
     );
 }
 
+/// The server URL dialog's text and validation error.
+fn server_url_dialog(shell: &Shell) -> (String, Option<String>) {
+    match shell.view().dialog {
+        Some(DialogVm::TextInput { text, error, .. }) => (text, error),
+        other => panic!("expected the server URL dialog, got {other:?}"),
+    }
+}
+
+fn confirm_text(shell: &mut Shell, text: &str) {
+    shell.send(Event::Dialog(DialogEvent::TextConfirmed {
+        text: text.to_owned(),
+    }));
+}
+
+/// Release builds take only https: plain HTTP would carry the bearer token
+/// and every habit in the clear. A refused URL keeps the dialog open, with
+/// the text as typed and the reason under it (upstream's `EditText.error`).
 #[test]
-fn server_url() {
+fn server_url_must_be_https_in_a_release_build() {
     let mut shell = settings_shell();
     tap(&mut shell, SettingKey::ServerUrl);
-    match shell.view().dialog {
-        Some(DialogVm::TextInput { text, .. }) => {
-            assert_eq!(text, "https://habits.svc.idanreed.com");
-        }
-        other => panic!("expected text input, got {other:?}"),
+    assert_eq!(
+        server_url_dialog(&shell),
+        ("https://habits.svc.idanreed.com".to_owned(), None)
+    );
+    for refused in [
+        " http://localhost:8080/ ",
+        "http://habits.svc.idanreed.com",
+        "habits.svc.idanreed.com",
+        "ftp://habits.example",
+        "https://",
+    ] {
+        confirm_text(&mut shell, refused);
+        assert_eq!(
+            server_url_dialog(&shell),
+            (
+                refused.to_owned(),
+                Some("Must be an https:// URL".to_owned())
+            ),
+            "{refused}"
+        );
+        assert_eq!(shell.store.prefs.get(keys::SYNC_SERVER_URL), None);
     }
-    shell.send(Event::Dialog(DialogEvent::TextConfirmed {
-        text: " http://localhost:8080/ ".to_owned(),
-    }));
+    // Cancel keeps the stored URL.
+    shell.send(Event::Dialog(DialogEvent::Dismissed { notes: None }));
+    assert!(shell.view().dialog.is_none());
+    assert_eq!(shell.store.prefs.get(keys::SYNC_SERVER_URL), None);
+
+    tap(&mut shell, SettingKey::ServerUrl);
+    assert_eq!(server_url_dialog(&shell).1, None, "a fresh dialog");
+    confirm_text(&mut shell, " https://habits.example:8443/ ");
+    assert!(shell.view().dialog.is_none());
+    assert_eq!(
+        shell.store.prefs.get(keys::SYNC_SERVER_URL).unwrap(),
+        "https://habits.example:8443"
+    );
+    // A blank field changes nothing.
+    tap(&mut shell, SettingKey::ServerUrl);
+    confirm_text(&mut shell, "  ");
+    assert!(shell.view().dialog.is_none());
+    assert_eq!(
+        shell.store.prefs.get(keys::SYNC_SERVER_URL).unwrap(),
+        "https://habits.example:8443"
+    );
+}
+
+/// Debug builds also take http, for habits-server on the development
+/// machine (docs/dev-oidc.md).
+#[test]
+fn a_debug_build_also_takes_an_http_server_url() {
+    let mut shell = Shell::new().not_first_run();
+    shell.platform.debug_build = true;
+    let mut shell = shell.start();
+    shell.send(Event::List(ListEvent::OpenSettings));
+    tap(&mut shell, SettingKey::ServerUrl);
+    confirm_text(&mut shell, " http://localhost:8080/ ");
+    assert!(shell.view().dialog.is_none());
+    assert_eq!(
+        shell.store.prefs.get(keys::SYNC_SERVER_URL).unwrap(),
+        "http://localhost:8080"
+    );
+    tap(&mut shell, SettingKey::ServerUrl);
+    assert_eq!(
+        server_url_dialog(&shell),
+        ("http://localhost:8080".to_owned(), None)
+    );
+    confirm_text(&mut shell, "ftp://habits.example");
+    assert_eq!(
+        server_url_dialog(&shell),
+        (
+            "ftp://habits.example".to_owned(),
+            Some("Must be an http:// or https:// URL".to_owned())
+        )
+    );
     assert_eq!(
         shell.store.prefs.get(keys::SYNC_SERVER_URL).unwrap(),
         "http://localhost:8080"

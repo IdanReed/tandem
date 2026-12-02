@@ -1,5 +1,6 @@
 ---
 source: crates/core/src/tests/fixtures_test.rs
+assertion_line: 321
 expression: json
 ---
 {
@@ -7,6 +8,7 @@ expression: json
     "title": "Categorize",
     "text": "Health",
     "hint": "Category",
+    "error": null,
     "confirm_label": "Save",
     "cancel_label": "Cancel"
   }

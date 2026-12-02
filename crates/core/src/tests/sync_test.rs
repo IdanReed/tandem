@@ -614,6 +614,101 @@ fn sign_in_failure_shows_a_message() {
     assert!(!shell.model.account.signing_in);
 }
 
+// ── plain HTTP (release builds: never) ──
+
+const PLAIN_SERVER: &str = "http://127.0.0.1:10310";
+
+/// A device whose stored server URL is `url` (one stored before the dialog
+/// validated it), signed in with a token valid for an hour.
+fn signed_in_with_server(url: &str, debug_build: bool) -> Shell {
+    let mut shell = Shell::new()
+        .not_first_run()
+        .with_pref(crate::prefs::keys::SYNC_SERVER_URL, url);
+    shell.platform.debug_build = debug_build;
+    shell.stored_session = Some(session(shell.now_ms + 3_600_000));
+    shell.start()
+}
+
+#[test]
+fn a_release_build_never_syncs_over_plain_http() {
+    let mut shell = signed_in_with_server(PLAIN_SERVER, false);
+    assert!(shell.http.is_empty(), "no request, no token in the clear");
+    let sync = shell.view().sync;
+    assert_eq!(sync.state, SyncStateVm::Error);
+    assert_eq!(
+        sync.error.as_deref(),
+        Some("Sync failed: the sync server must use https://")
+    );
+    assert!(
+        !shell.timers.iter().any(|(m, _)| *m == BACKOFF_MS),
+        "retrying can't help"
+    );
+    // Every trigger is refused the same way.
+    create(&mut shell, "Read");
+    shell.fire_timers_of(DEBOUNCE_MS);
+    shell.send(Event::App(AppEvent::SyncRequested));
+    assert!(shell.http.is_empty());
+    assert_eq!(shell.view().sync.state, SyncStateVm::Error);
+
+    // Once the URL is https, the next sync goes through.
+    shell.send(Event::List(ListEvent::OpenSettings));
+    shell.send(Event::Settings(SettingsEvent::Tapped {
+        key: SettingKey::ServerUrl,
+    }));
+    shell.send(Event::Dialog(DialogEvent::TextConfirmed {
+        text: SERVER.to_owned(),
+    }));
+    shell.send(Event::App(AppEvent::SyncRequested));
+    let mut server = FakeServer::new(shell.now_ms);
+    serve(&mut shell, &mut server);
+    assert_eq!(server.requests, 1);
+    assert_eq!(shell.view().sync.state, SyncStateVm::Idle);
+    assert_eq!(server.state.habits().len(), 1);
+}
+
+#[test]
+fn a_debug_build_syncs_with_a_plain_http_server() {
+    let shell = signed_in_with_server(PLAIN_SERVER, true);
+    assert_eq!(shell.http.len(), 1);
+    assert_eq!(
+        shell.http[0].operation.url,
+        format!("{PLAIN_SERVER}/api/v1/sync")
+    );
+    assert_eq!(shell.view().sync.state, SyncStateVm::Syncing);
+}
+
+#[test]
+fn a_release_build_never_refreshes_over_plain_http() {
+    const PLAIN_TOKEN_ENDPOINT: &str = "http://127.0.0.1:10311/application/o/token/";
+    let expired = |shell: &Shell| AuthSession {
+        token_endpoint: PLAIN_TOKEN_ENDPOINT.to_owned(),
+        ..session(shell.now_ms)
+    };
+    let mut shell = Shell::new().not_first_run();
+    shell.stored_session = Some(expired(&shell));
+    let shell = shell.start();
+    assert!(shell.http.is_empty(), "no refresh token in the clear");
+    let sync = shell.view().sync;
+    assert_eq!(sync.state, SyncStateVm::Error);
+    assert_eq!(
+        sync.error.as_deref(),
+        Some("Sync failed: the sign-in server must use https://")
+    );
+    assert!(
+        sync.signed_in,
+        "the session stays; signing in again fixes it"
+    );
+    assert!(!shell.timers.iter().any(|(m, _)| *m == BACKOFF_MS));
+
+    // A debug build refreshes with dev-oidc over plain HTTP.
+    let mut shell = Shell::new().not_first_run();
+    shell.platform.debug_build = true;
+    shell.stored_session = Some(expired(&shell));
+    let shell = shell.start();
+    assert_eq!(shell.http.len(), 1);
+    assert_eq!(shell.http[0].operation.url, PLAIN_TOKEN_ENDPOINT);
+}
+
 #[test]
 fn last_synced_label_on_another_day() {
     let mut shell = signed_in(1);

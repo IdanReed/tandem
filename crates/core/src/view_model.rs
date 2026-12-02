@@ -421,11 +421,14 @@ pub enum DialogVm {
         selected: i32,
         count: i32,
     },
-    /// `CategoryDialog`.
+    /// `CategoryDialog`, and the sync server URL.
     TextInput {
         title: String,
         text: String,
         hint: String,
+        /// Validation text under the field (upstream's `EditText.error`):
+        /// the server URL dialog stays open with it when Save is refused.
+        error: Option<String>,
         confirm_label: String,
         cancel_label: String,
     },

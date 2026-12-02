@@ -105,6 +105,35 @@ fn now_ms(model: &Model) -> i64 {
     model.now.map_or(0, |n| n.epoch_ms)
 }
 
+// ── plain HTTP ──
+
+/// Whether the core may send the session's tokens or the habits to `url`.
+/// Release builds: https only. Debug builds also allow http, for dev-oidc
+/// and a local server (docs/dev-oidc.md). The shells refuse the same URLs
+/// (iOS `HttpHandler`, Android `HttpEffects` and its network security
+/// config), and iOS release builds carry no App Transport Security
+/// exception.
+fn scheme_allowed(url: &crux_http::Url, debug_build: bool) -> bool {
+    match url.scheme() {
+        "https" => true,
+        "http" => debug_build,
+        _ => false,
+    }
+}
+
+/// Why `url` can't be the sync server, if it can't: the server URL
+/// dialog's validation text.
+pub fn server_url_error(url: &str, debug_build: bool) -> Option<&'static str> {
+    let valid = crux_http::Url::parse(url).is_ok_and(|u| {
+        scheme_allowed(&u, debug_build) && u.host_str().is_some_and(|h| !h.is_empty())
+    });
+    match (valid, debug_build) {
+        (true, _) => None,
+        (false, false) => Some(strings::SERVER_URL_HTTPS_ONLY),
+        (false, true) => Some(strings::SERVER_URL_HTTP_OR_HTTPS),
+    }
+}
+
 // ── account ──
 
 pub fn sign_in(model: &mut Model) -> Cmd {
@@ -296,9 +325,20 @@ fn post(model: &mut Model) -> Cmd {
         model.prefs.sync_server_url().trim_end_matches('/')
     );
     let bearer = format!("Bearer {}", session.access_token);
-    if crux_http::Url::parse(&url).is_err()
-        || crux_http::http::HeaderValue::from_str(&bearer).is_err()
+    let parsed = crux_http::Url::parse(&url);
+    if let Ok(parsed) = &parsed
+        && !scheme_allowed(parsed, model.is_debug_build())
     {
+        // Never the token and the habits in the clear: a URL stored before
+        // the dialog validated it. Retrying can't help; the next trigger
+        // (after the URL is fixed) tries again.
+        record_failure(
+            SyncProblem::Failed(strings::SYNC_SERVER_NOT_HTTPS.to_owned()),
+            model,
+        );
+        return Command::done();
+    }
+    if parsed.is_err() || crux_http::http::HeaderValue::from_str(&bearer).is_err() {
         return fail(
             SyncProblem::Failed(format!("invalid server URL {url}")),
             model,
@@ -511,8 +551,19 @@ fn refresh(model: &mut Model) -> Cmd {
     let (Some(session), Some(tag)) = (&model.account.session, running(model)) else {
         return Command::done();
     };
-    if crux_http::Url::parse(&session.token_endpoint).is_err() {
-        return expire_session(model);
+    match crux_http::Url::parse(&session.token_endpoint) {
+        Err(_) => return expire_session(model),
+        // The refresh token never goes in the clear either. A release
+        // shell refuses a plain-HTTP issuer at sign-in, so only a session
+        // from elsewhere gets here; it stays, and signing in again fixes it.
+        Ok(endpoint) if !scheme_allowed(&endpoint, model.is_debug_build()) => {
+            record_failure(
+                SyncProblem::Failed(strings::SIGN_IN_SERVER_NOT_HTTPS.to_owned()),
+                model,
+            );
+            return Command::done();
+        }
+        Ok(_) => {}
     }
     let form = RefreshForm {
         grant_type: "refresh_token",
