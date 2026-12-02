@@ -11,6 +11,7 @@ shells/android/.kotlin/
 shells/android/**/build/
 shells/android/local.properties
 shells/android/app/src/main/jniLibs/
+shells/android/out/
 
 # ios
 shells/ios/.build/
