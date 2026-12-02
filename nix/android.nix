@@ -175,54 +175,63 @@ let
   # key from ~/.config/habits-clone/release.properties or
   # $TANDEM_RELEASE_PROPERTIES; app/build.gradle.kts), copied to
   # shells/android/out/tandem-<versionName>.apk with a .sha256 beside it.
-  androidRelease = mkScript "android-release" (buildInputs ++ [ pkgs.gnused pkgs.gnugrep ]) ''
-    props="''${TANDEM_RELEASE_PROPERTIES:-$HOME/.config/habits-clone/release.properties}"
-    if [ ! -f "$props" ]; then
-      echo "android-release: no release signing properties at $props" >&2
-      echo "  (set TANDEM_RELEASE_PROPERTIES, or see docs/android.md \"Releases\")" >&2
-      exit 1
-    fi
+  androidRelease =
+    mkScript "android-release"
+      (
+        buildInputs
+        ++ [
+          pkgs.gnused
+          pkgs.gnugrep
+        ]
+      )
+      ''
+        props="''${TANDEM_RELEASE_PROPERTIES:-$HOME/.config/habits-clone/release.properties}"
+        if [ ! -f "$props" ]; then
+          echo "android-release: no release signing properties at $props" >&2
+          echo "  (set TANDEM_RELEASE_PROPERTIES, or see docs/android.md \"Releases\")" >&2
+          exit 1
+        fi
 
-    ${generateWith "--release"}
-    ${gradleRun}
-    echo "::: gradle assembleRelease"
-    gradle_run assembleRelease "$@"
+        ${generateWith "--release"}
+        ${gradleRun}
+        echo "::: gradle assembleRelease"
+        gradle_run assembleRelease "$@"
 
-    apk="$repo/shells/android/app/build/outputs/apk/release/app-release.apk"
-    if [ ! -f "$apk" ]; then
-      echo "android-release: no signed APK at $apk" >&2
-      exit 1
-    fi
-    badging="$(${buildToolsDir}/aapt2 dump badging "$apk")"
-    version="$(printf '%s\n' "$badging" | sed -n "s/^package: .* versionName='\([^']*\)'.*/\1/p")"
-    if [ -z "$version" ]; then
-      echo "android-release: no versionName in $apk" >&2
-      exit 1
-    fi
-    if printf '%s\n' "$badging" | grep -q '^application-debuggable'; then
-      echo "android-release: $apk is debuggable" >&2
-      exit 1
-    fi
+        apk="$repo/shells/android/app/build/outputs/apk/release/app-release.apk"
+        if [ ! -f "$apk" ]; then
+          echo "android-release: no signed APK at $apk" >&2
+          exit 1
+        fi
+        badging="$(${buildToolsDir}/aapt2 dump badging "$apk")"
+        version="$(printf '%s\n' "$badging" | sed -n "s/^package: .* versionName='\([^']*\)'.*/\1/p")"
+        if [ -z "$version" ]; then
+          echo "android-release: no versionName in $apk" >&2
+          exit 1
+        fi
+        if printf '%s\n' "$badging" | grep -q '^application-debuggable'; then
+          echo "android-release: $apk is debuggable" >&2
+          exit 1
+        fi
 
-    out="$repo/shells/android/out"
-    mkdir -p "$out"
-    dest="$out/tandem-$version.apk"
-    cp "$apk" "$dest"
+        out="$repo/shells/android/out"
+        mkdir -p "$out"
+        dest="$out/tandem-$version.apk"
+        cp "$apk" "$dest"
 
-    echo "::: apksigner verify --print-certs"
-    certs="$(${buildToolsDir}/apksigner verify --verbose --print-certs "$dest")"
-    printf '%s\n' "$certs"
-    # Every signer line (v1 "Signer #1", v2 "V2 Signer", …) names one cert.
-    signers="$(printf '%s\n' "$certs" | sed -n 's/.*[Ss]igner.*certificate SHA-256 digest: //p' | sort -u)"
-    if [ "$signers" != "${releaseCertSha256}" ]; then
-      echo "android-release: $dest is not signed by the release key (${releaseCertSha256}) alone" >&2
-      exit 1
-    fi
+        echo "::: apksigner verify --print-certs"
+        certs="$(${buildToolsDir}/apksigner verify --verbose --print-certs "$dest")"
+        printf '%s\n' "$certs"
+        # Every signer line (v1 "Signer #1", v2 "V2 Signer", …) names one cert.
+        signers="$(printf '%s\n' "$certs" | sed -n 's/.*[Ss]igner.*certificate SHA-256 digest: //p' | sort -u)"
+        if [ "$signers" != "${releaseCertSha256}" ]; then
+          echo "android-release: $dest is not signed by the release key (${releaseCertSha256}) alone" >&2
+          exit 1
+        fi
 
-    (cd "$out" && sha256sum "tandem-$version.apk" >"tandem-$version.sha256")
-    echo "::: $dest ($(stat -c %s "$dest") bytes)"
-    echo "::: sha256 $(cut -d' ' -f1 "$out/tandem-$version.sha256")"
-  '';
+        (cd "$out" && sha256sum "tandem-$version.apk" >"tandem-$version.sha256")
+        echo "::: $dest ($(stat -c %s "$dest") bytes)"
+        echo "::: sha256 $(cut -d' ' -f1 "$out/tandem-$version.sha256")"
+      '';
 
   androidEmulator = mkScript "android-emulator" [ sdk pkgs.procps ] ''
     ${emulatorPrelude}
