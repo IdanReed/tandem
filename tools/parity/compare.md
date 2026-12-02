@@ -10,9 +10,9 @@ All paths are under `~/.cache/habits-clone/parity/`:
 
 | Path | What it is |
 |---|---|
-| `report/pairs/<id>.png` | One image per pair: upstream, ours, and (if the sizes match) a diff in which visibly different pixels are red. **Read these.** |
-| `report/index.html` | The same pairs in screens.json order, for humans. |
-| `report/summary.json` | Pair counts: identical, different, one side only. |
+| `report/pairs/<id>.png` | One image per pair: upstream, ours, and a diff in which visibly different pixels are red. Pairs of different heights are row-aligned first: equal content lines up, and rows only upstream has are orange in the diff, rows only ours has blue. **Read these.** |
+| `report/index.html` | The same pairs in screens.json order, with each verdict, for humans. |
+| `report/summary.json` | Verdict counts (below), overall and by shot kind, and per-pair details: visible pixels and their bounding box, or the row-alignment counts. |
 | `upstream/manifest.json`, `ours/manifest.json` | Per shot: `id`, `file`, `screen`, `kind`, `size`, `describe`, `state`, `note`, `absent`. Also the dataset clock and the observed device settings. |
 | `upstream/*.png`, `ours/*.png` | The raw shots. |
 | `fixtures/parity/dataset.json` (repo) | The habits, their ids, which are completed today, and score today. Use it to check the numbers on screen. |
@@ -30,8 +30,10 @@ Shot ids:
    - Both manifests must have the same `dataset.today`, `time` and `timezone`, and the same `device.wm_size`, `wm_density`, `font_scale` and `locale`.
    - The `unsettled` list should be empty. An unsettled shot was still animating, so treat any difference in it as suspect.
    - If either check fails, stop and report the run as invalid.
-2. **Skim `report/summary.json`.**
-   - Pixel-identical pairs need no review.
+2. **Skim `report/summary.json`.** Its verdicts use the tolerances this guide calls acceptable:
+   - `identical`: every pixel equal. `near_identical`: no channel differs by more than 24.
+   - `match`: the visibly differing pixels (a channel off by more than 24) are only strokes at most 2 px thick and cover at most 0.5% of the image: anti-aliasing, hairlines and offsets under 3 px. Still read the text in both: a 1-character change can pass.
+   - `different` and `size_differs`: everything else. Review these.
    - Ids captured or shown on only one side are findings in themselves. For example, a card that upstream shows but we mark `absent`.
 3. **Review every differing pair** in screens.json order. Go list, then detail, then edit, then settings, about and intro. For each pair:
    1. Read `report/pairs/<id>.png`.

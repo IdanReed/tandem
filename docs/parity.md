@@ -51,9 +51,9 @@ State lives under `~/.cache/habits-clone/parity/`:
 | `upstream-debug.apk`, `.apk.source` | The APK, and the store path it was built from. A changed pin triggers a rebuild. |
 | `avd/` | The AVD. |
 | `emulator-5590.log` | The emulator log. |
-| `upstream/` | `*.png`, `manifest.json` and `determinism.json` from the latest run. |
-| `upstream.prev/` | The previous run. |
-| `ours/` | Our app's shots (M3). |
+| `upstream/` | `*.png`, `manifest.json` and `determinism.json`: the latest complete set (partial runs merged in). |
+| `upstream.prev/` | The set before the latest run. |
+| `ours/`, `ours.prev/` | The same for our app. |
 | `report/` | The report output. |
 
 ## How it works
@@ -162,14 +162,31 @@ Each run writes `upstream/<id>.png` plus `manifest.json`:
 - The observed device settings: date, locale, `wm size`/`density`, font scale, SDK and fingerprint.
 - Per shot: `id`, `file`, `screen`, `kind` (`screen`/`full`/`card`/`slide`), `size`, `sha256` of the pixels, `settled`, `describe`, `state`, and an optional `note` or `absent`.
 
-The previous run moves to `upstream.prev/`. `report.py diff` then writes `upstream/determinism.json` and prints the result, so **every run doubles as a determinism check**.
+Each shot also records the `apk_sha256` it was taken with, and the manifest the `only` regex of a partial run.
+
+A run is captured into `<set>.new/` and promoted only on success (`parity.py promote`):
+
+- **A complete run** replaces the set; the previous one moves to `<set>.prev/`.
+- **A partial run** (`--only`) is merged into a copy of the current set: its screens' shots replace theirs, every other shot is kept, and the manifest lists the merge under `merged`. So `upstream/` and `ours/` always hold a complete set, and `<set>.prev/` the one before it.
+
+`promote` then compares the run's shots with the same ids in `<set>.prev/` and writes `<set>/determinism.json`, with the verdicts below and `same_apk`. With the same APK on both sides it is a determinism check, so **every run doubles as one**; after a code change it is a change diff.
 
 `parity-report` writes:
 
-- `report/index.html`: side by side, in screens.json order, with a "hide identical" toggle.
-- `report/pairs/<id>.png`: upstream | ours | red diff, for every pair. This is what the reviewer reads.
+- `report/index.html`: side by side, in screens.json order, with each pair's verdict and a "hide matching" toggle.
+- `report/pairs/<id>.png`: upstream | ours | diff, for every pair. This is what the reviewer reads. Pairs of different sizes (stitched pages whose content heights differ) are **row-aligned**: both sides are re-spaced so equal content lines up (rows are matched on coarse signatures, anchored on non-blank rows), the paired rows are diffed, and rows only one side has are orange (upstream) or blue (ours) in the diff.
 - `report/diff/<id>.png`
-- `report/summary.json`
+- `report/summary.json`: counts per verdict, overall and by shot kind (`screen`, `full`, `card`, `slide`), the tolerances, and per-pair details (visible pixels and their bounding box, or the row-alignment counts).
+
+Verdicts (`report.py`, shared by the report and `determinism.json`):
+
+| Verdict | Meaning |
+|---|---|
+| `identical` | Every pixel equal. |
+| `near_identical` | No channel differs by more than 24. |
+| `match` | The visibly differing pixels (a channel off by more than 24) form only strokes at most 2 px thick (a 3×3 erosion of the mask is empty) and cover at most 0.5% of the image: anti-aliasing, hairlines and offsets under 3 px. |
+| `different` | Anything else of the same size. |
+| `size_differs` | Different sizes. |
 
 ## Screens (38 screen ids; 122 PNGs per run, plus 17 cards recorded as absent)
 
@@ -251,7 +268,7 @@ Same device and settings, same dataset, same ids. Then run `nix run .#parity-rep
 | Symptom | Cause | Handling |
 |---|---|---|
 | `adb root` fails right after boot with "unable to connect for root: closed" | adbd restart race (seen once in 5 boots) | `Device.root()` retries up to 10 times and checks `id -u`. |
-| A run fails partway | Any adb error, or an emulator crash | Shots go to `upstream.new/`, and the sets rotate only on success, so `upstream/` always holds the last complete set. |
+| A run fails partway | Any adb error, or an emulator crash | Shots go to `<set>.new/`, and are promoted only on success, so `upstream/` and `ours/` always hold a complete set. |
 | Settings text differs by ±1–4 channel levels | swiftshader text anti-aliasing in the PreferenceFragment | Counted as near-identical. Below the review tolerance. |
 | Extra status-bar icons | Late connectivity state | Airplane mode + demo mode + `icon_blacklist` (gotcha 9). If an icon ever reappears, the determinism diff shows it as a bbox around y 15–47. |
 | An `unsettled` shot | A screen still changing after 12 s | Listed in the manifest and the report. None so far. |
