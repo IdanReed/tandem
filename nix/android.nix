@@ -212,8 +212,10 @@ let
     echo "::: apksigner verify --print-certs"
     certs="$(${buildToolsDir}/apksigner verify --verbose --print-certs "$dest")"
     printf '%s\n' "$certs"
-    if ! printf '%s\n' "$certs" | grep -qx "Signer #1 certificate SHA-256 digest: ${releaseCertSha256}"; then
-      echo "android-release: $dest is not signed by the release key (${releaseCertSha256})" >&2
+    # Every signer line (v1 "Signer #1", v2 "V2 Signer", …) names one cert.
+    signers="$(printf '%s\n' "$certs" | sed -n 's/.*[Ss]igner.*certificate SHA-256 digest: //p' | sort -u)"
+    if [ "$signers" != "${releaseCertSha256}" ]; then
+      echo "android-release: $dest is not signed by the release key (${releaseCertSha256}) alone" >&2
       exit 1
     fi
 
