@@ -102,7 +102,11 @@ pub fn internal(event: Internal, model: &mut Model) -> Cmd {
         Internal::ImportFileDeleted(_) => Command::done(),
         Internal::Exported(r) => io_flows::on_exported(r, model),
         Internal::BackupsListed(r) => io_flows::on_backups_listed(r, model),
-        Internal::BackupWritten(_) | Internal::BackupFolderPruned(_) => Command::done(),
+        Internal::BackupPruned { write } => io_flows::on_backup_pruned(write, model),
+        Internal::BackupWritten(_) => io_flows::finish_auto_backup(model),
+        Internal::BackupFolderPruned { folder, write } => {
+            io_flows::on_backup_folder_pruned(folder, write, model)
+        }
         Internal::BackupFolderPicked(r) => io_flows::on_backup_folder_picked(r, model),
         Internal::BackupFolderListed { folder, result } => {
             io_flows::on_backup_folder_listed(folder, result, model)
@@ -111,12 +115,15 @@ pub fn internal(event: Internal, model: &mut Model) -> Cmd {
             purpose,
             folder,
             result,
-        } => io_flows::on_backup_staged(purpose, folder, result),
+        } => io_flows::on_backup_staged(purpose, folder, result, model),
         Internal::BackupCopied {
             purpose,
             staged,
             result,
-        } => io_flows::on_backup_copied(purpose, staged, result, model),
+        } => io_flows::on_backup_copied(purpose, staged, result),
+        Internal::StagedBackupDeleted { purpose, copied } => {
+            io_flows::on_staged_backup_deleted(purpose, copied, model)
+        }
     }
 }
 
@@ -229,7 +236,7 @@ fn on_now(time: TimeResult, pending: Pending, model: &mut Model) -> Cmd {
         );
     let command = match pending {
         Pending::Startup => ready(model),
-        Pending::Refresh => resumed(model),
+        Pending::Refresh => foreground(model),
         Pending::Midnight => new_day(model),
         Pending::Edit(edit) => edits::apply(*edit, model),
         Pending::ExportDb => io_flows::export_db(model),
@@ -278,12 +285,15 @@ fn ready(model: &mut Model) -> Cmd {
     // HintView attaches with the list screen: HintPresenter.initial().
     model.list.hint = hints::initial(&mut model.prefs, model.today);
 
+    // No automatic backup: upstream's runs on resume (`onResume`), and the
+    // shell sends `Foreground` for that, also on a cold start (queued while
+    // loading). A start without one (a widget tap, a background sync) makes
+    // none, as upstream.
     let mut commands = vec![
         cmd::auth(AuthOperation::Load, Internal::AuthLoaded),
         midnight_timer(model),
         reminders::schedule_all(model),
         widgets::push(model),
-        io_flows::auto_backup(model),
     ];
     for event in std::mem::take(&mut model.queued) {
         commands.push(Command::event(event));
@@ -291,15 +301,21 @@ fn ready(model: &mut Model) -> Cmd {
     Command::all(commands)
 }
 
-/// Upstream `ListHabitsActivity.onResume`: refresh, reminders, auto backup,
-/// widgets; plus a sync.
+/// Upstream `ListHabitsActivity.onResume` (`AppEvent::Foreground`):
+/// [`resumed`] and the automatic backup.
+fn foreground(model: &mut Model) -> Cmd {
+    let refresh = resumed(model);
+    refresh.and(io_flows::auto_backup(model))
+}
+
+/// Refresh, reminders, widgets; plus a sync. Also after sign-out's reload,
+/// which is not a resume (no backup).
 fn resumed(model: &mut Model) -> Cmd {
     reminders::prune_snoozes(model);
     Command::all([
         midnight_timer(model),
         reminders::schedule_all(model),
         widgets::push(model),
-        io_flows::auto_backup(model),
         sync::trigger(model),
     ])
 }

@@ -170,7 +170,7 @@ fn without_a_label_the_summary_is_the_token() {
 /// app's directory.
 #[test]
 fn auto_backup_goes_to_the_folder() {
-    let shell = shell(Some((TREE, PATH))).start();
+    let shell = shell(Some((TREE, PATH))).launch();
     assert!(shell.platform_log.contains(&PlatformOperation::ListFolder {
         folder: TREE.to_owned()
     }));
@@ -214,7 +214,7 @@ fn the_folder_keeps_five_backups() {
         }
         other => default_folder(other),
     });
-    let shell = shell.start();
+    let shell = shell.launch();
     assert!(
         shell
             .platform_log
@@ -241,7 +241,7 @@ fn an_unreadable_folder_falls_back_to_the_app_directory() {
         }),
         other => default_folder(other),
     });
-    let shell = shell.start();
+    let shell = shell.launch();
     assert!(shell.io_log.contains(&IoOperation::ListBackups {
         dir: "/data/files/Backups".to_owned()
     }));
@@ -257,7 +257,7 @@ fn a_failed_copy_falls_back_to_the_app_directory() {
         }),
         other => default_folder(other),
     });
-    let shell = shell.start();
+    let shell = shell.launch();
     assert_eq!(exports(&shell), [STAGED, PRIVATE]);
     assert!(shell.io_log.contains(&IoOperation::Delete {
         paths: vec![STAGED.to_owned()]
@@ -269,11 +269,14 @@ fn a_failed_copy_falls_back_to_the_app_directory() {
 fn auto_backup_waits_for_the_folder() {
     let mut shell = shell(Some((TREE, PATH)));
     shell.folder_handler = Box::new(|_| None);
-    let mut shell = shell.start();
+    let mut shell = shell.launch();
     assert!(exports(&shell).is_empty());
     shell.resolve_platform(|_| PlatformResult::Files { files: Vec::new() });
     assert_eq!(exports(&shell), [STAGED]);
     assert_eq!(shell.parked_platform.len(), 1, "the copy is parked");
+    // A resume while the run is still copying starts no second run.
+    shell.send(Event::App(AppEvent::Foreground));
+    assert_eq!(shell.parked_platform.len(), 1, "no second listing");
     shell.resolve_platform(|op| {
         assert_eq!(op, &copy_to_folder(STAGED));
         PlatformResult::Done
@@ -281,6 +284,13 @@ fn auto_backup_waits_for_the_folder() {
     assert!(shell.io_log.contains(&IoOperation::Delete {
         paths: vec![STAGED.to_owned()]
     }));
+    // The run is over once the staged copy is gone: the next resume lists
+    // the folder again.
+    shell.send(Event::App(AppEvent::Foreground));
+    assert!(matches!(
+        shell.parked_platform.as_slice(),
+        [r] if matches!(r.operation, PlatformOperation::ListFolder { .. })
+    ));
 }
 
 /// Upstream `BackupTest.shouldExportBackupToPublicFolder`: with a folder
@@ -345,10 +355,11 @@ fn export_fails_when_the_app_cannot_write() {
     );
 }
 
-/// Resuming runs the folder's backup again (upstream `onResume`).
+/// Resuming runs the folder's backup again (upstream `onResume`): the
+/// launch's run is over, so the next resume starts another.
 #[test]
 fn resume_backs_up_to_the_folder() {
-    let mut shell = shell(Some((TREE, PATH))).start();
+    let mut shell = shell(Some((TREE, PATH))).launch();
     shell.platform_log.clear();
     shell.send(Event::App(AppEvent::Foreground));
     assert!(shell.platform_log.contains(&PlatformOperation::ListFolder {

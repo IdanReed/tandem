@@ -478,7 +478,13 @@ pub enum Internal {
     Imported(IoResult),
     ImportFileDeleted(IoResult),
     Exported(IoResult),
+    // Automatic backups (one run at a time, `Model::auto_backup_running`).
     BackupsListed(IoResult),
+    /// The oldest backups are deleted; `write`: a new one is due.
+    BackupPruned {
+        write: bool,
+    },
+    /// The run's backup in the app's directory is written (or failed).
     BackupWritten(IoResult),
     // The public backup folder.
     BackupFolderPicked(PlatformResult),
@@ -486,7 +492,10 @@ pub enum Internal {
         folder: String,
         result: PlatformResult,
     },
-    BackupFolderPruned(PlatformResult),
+    BackupFolderPruned {
+        folder: String,
+        write: bool,
+    },
     /// A backup written to the cache, to be copied into `folder`.
     BackupStaged {
         purpose: BackupPurpose,
@@ -498,5 +507,10 @@ pub enum Internal {
         purpose: BackupPurpose,
         staged: String,
         result: PlatformResult,
+    },
+    /// The staged copy is deleted; `copied`: it reached the folder.
+    StagedBackupDeleted {
+        purpose: BackupPurpose,
+        copied: bool,
     },
 }

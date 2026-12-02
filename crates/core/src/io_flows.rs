@@ -204,12 +204,23 @@ pub fn on_exported(result: IoResult, model: &mut Model) -> Cmd {
 
 // ── automatic backups ──
 
-/// Upstream `AutoBackup.run` (on every resume): list the backups, then
-/// [`backup_plan`]. In the public backup folder when one is picked
-/// (`runInPublicDir`), else in the app's `Backups` directory
-/// (`runInPrivateDir`), which is also where a backup goes when the folder
-/// can't be used.
+/// Upstream `AutoBackup.run`, which `ListHabitsActivity.onResume` starts:
+/// list the backups, remove the oldest beyond `keep`, then write a new one if
+/// the newest is over a day old ([`backup_plan`]), in that order. In the
+/// public backup folder when one is picked (`runInPublicDir`), else in the
+/// app's `Backups` directory (`runInPrivateDir`), which is also where it goes
+/// when the folder can't be used.
+///
+/// Upstream runs it once per resume. Here it runs on `AppEvent::Foreground`
+/// (not on a start without one, such as a widget tap or a background sync),
+/// and one run at a time: a trigger while a run is in progress is skipped
+/// (`Model::auto_backup_running`, cleared by [`finish_auto_backup`] when the
+/// run's last step answers).
 pub fn auto_backup(model: &mut Model) -> Cmd {
+    if model.auto_backup_running {
+        return Command::done();
+    }
+    model.auto_backup_running = true;
     match model.prefs.public_backup_folder() {
         Some(folder) => cmd::platform_request(
             PlatformOperation::ListFolder {
@@ -221,10 +232,16 @@ pub fn auto_backup(model: &mut Model) -> Cmd {
     }
 }
 
+/// The run is over; the next resume may start another.
+pub fn finish_auto_backup(model: &mut Model) -> Cmd {
+    model.auto_backup_running = false;
+    Command::done()
+}
+
 fn auto_backup_private(model: &mut Model) -> Cmd {
     match backups_dir(model) {
         Some(dir) => cmd::io(IoOperation::ListBackups { dir }, Internal::BackupsListed),
-        None => Command::done(),
+        None => finish_auto_backup(model),
     }
 }
 
@@ -251,31 +268,39 @@ pub fn backup_plan(files: &[BackupFile], now_ms: i64, keep: usize) -> BackupPlan
     }
 }
 
+/// `runInPrivateDir`: `removeOldestPrivate`, then the copy if it is due.
 pub fn on_backups_listed(result: IoResult, model: &mut Model) -> Cmd {
-    let IoResult::Backups(files) = result else {
-        return Command::done();
-    };
-    let (Some(now), Some(dir)) = (model.now, backups_dir(model)) else {
-        return Command::done();
+    let (IoResult::Backups(files), Some(now)) = (result, model.now) else {
+        return finish_auto_backup(model);
     };
     let plan = backup_plan(&files, now.epoch_ms, BACKUPS_KEPT);
-    let mut commands = Vec::new();
-    if !plan.delete.is_empty() {
-        commands.push(cmd::io(
-            IoOperation::Delete { paths: plan.delete },
-            Internal::BackupWritten,
-        ));
+    if plan.delete.is_empty() {
+        return write_private(plan.write, model);
     }
-    if plan.write {
-        commands.push(cmd::io(
-            IoOperation::ExportLoopDb {
-                path: format!("{dir}/{}", backup_name(now)),
-                habits: backup_habits(model),
-            },
-            Internal::BackupWritten,
-        ));
-    }
-    Command::all(commands)
+    let write = plan.write;
+    cmd::io(IoOperation::Delete { paths: plan.delete }, move |_| {
+        Internal::BackupPruned { write }
+    })
+}
+
+/// The oldest are gone (or failed to go, which upstream ignores too).
+pub fn on_backup_pruned(write: bool, model: &mut Model) -> Cmd {
+    write_private(write, model)
+}
+
+/// `DatabaseUtils.saveDatabaseCopy` into the app's directory, if due; its
+/// answer (`Internal::BackupWritten`) ends the run.
+fn write_private(write: bool, model: &mut Model) -> Cmd {
+    let (true, Some(dir), Some(now)) = (write, backups_dir(model), model.now) else {
+        return finish_auto_backup(model);
+    };
+    cmd::io(
+        IoOperation::ExportLoopDb {
+            path: format!("{dir}/{}", backup_name(now)),
+            habits: backup_habits(model),
+        },
+        Internal::BackupWritten,
+    )
 }
 
 // ── the public backup folder ──
@@ -311,14 +336,14 @@ fn staging_dir(model: &Model) -> Option<String> {
 }
 
 /// `runInPublicDir`: the folder's `Loop Habits Backup *.db` files, planned
-/// as the app's directory is. A folder that can't be listed falls back to
-/// the app's directory.
+/// as the app's directory is: `removeOldestPublic`, then the copy if it is
+/// due. A folder that can't be listed falls back to the app's directory.
 pub fn on_backup_folder_listed(folder: String, result: PlatformResult, model: &mut Model) -> Cmd {
     let PlatformResult::Files { files } = result else {
         return auto_backup_private(model);
     };
     let Some(now) = model.now else {
-        return Command::done();
+        return finish_auto_backup(model);
     };
     let backups: Vec<BackupFile> = files
         .into_iter()
@@ -329,20 +354,30 @@ pub fn on_backup_folder_listed(folder: String, result: PlatformResult, model: &m
         })
         .collect();
     let plan = backup_plan(&backups, now.epoch_ms, BACKUPS_KEPT);
-    let mut commands = Vec::new();
-    if !plan.delete.is_empty() {
-        commands.push(cmd::platform_request(
-            PlatformOperation::DeleteFromFolder {
-                folder: folder.clone(),
-                names: plan.delete,
-            },
-            Internal::BackupFolderPruned,
-        ));
+    if plan.delete.is_empty() {
+        return write_to_folder(plan.write, folder, model);
     }
-    if plan.write {
-        commands.push(stage_backup(BackupPurpose::Auto, folder, model));
+    let write = plan.write;
+    cmd::platform_request(
+        PlatformOperation::DeleteFromFolder {
+            folder: folder.clone(),
+            names: plan.delete,
+        },
+        move |_| Internal::BackupFolderPruned { folder, write },
+    )
+}
+
+/// The folder's oldest are gone (or failed to go, which upstream ignores).
+pub fn on_backup_folder_pruned(folder: String, write: bool, model: &mut Model) -> Cmd {
+    write_to_folder(write, folder, model)
+}
+
+fn write_to_folder(write: bool, folder: String, model: &mut Model) -> Cmd {
+    if write {
+        stage_backup(BackupPurpose::Auto, folder, model)
+    } else {
+        finish_auto_backup(model)
     }
-    Command::all(commands)
 }
 
 /// Writes the backup to the staging directory, for the shell to copy.
@@ -366,11 +401,16 @@ fn stage_backup(purpose: BackupPurpose, folder: String, model: &mut Model) -> Cm
     )
 }
 
-pub fn on_backup_staged(purpose: BackupPurpose, folder: String, result: IoResult) -> Cmd {
+pub fn on_backup_staged(
+    purpose: BackupPurpose,
+    folder: String,
+    result: IoResult,
+    model: &mut Model,
+) -> Cmd {
     let IoResult::Written { path } = result else {
         // The app's own storage failed; the folder wouldn't help.
         return match purpose {
-            BackupPurpose::Auto => Command::done(),
+            BackupPurpose::Auto => finish_auto_backup(model),
             BackupPurpose::Export => cmd::message(strings::COULD_NOT_EXPORT),
         };
     };
@@ -390,15 +430,11 @@ pub fn on_backup_staged(purpose: BackupPurpose, folder: String, result: IoResult
     )
 }
 
-/// The copy is in the folder: an automatic backup's staged file goes; an
-/// export shares it (upstream shares the folder's copy). A copy that
-/// failed is written to the app's directory instead, as without a folder.
-pub fn on_backup_copied(
-    purpose: BackupPurpose,
-    staged: String,
-    result: PlatformResult,
-    model: &mut Model,
-) -> Cmd {
+/// The copy is in the folder: an export shares the staged file (upstream
+/// shares the folder's copy); an automatic backup's staged file is deleted.
+/// A copy that failed is deleted too and the backup written to the app's
+/// directory instead, as without a folder.
+pub fn on_backup_copied(purpose: BackupPurpose, staged: String, result: PlatformResult) -> Cmd {
     let copied = result == PlatformResult::Done;
     if copied && purpose == BackupPurpose::Export {
         return cmd::platform(PlatformOperation::ShareFile {
@@ -406,17 +442,18 @@ pub fn on_backup_copied(
             mime_type: DB_MIME.to_owned(),
         });
     }
-    let delete = cmd::io(
+    cmd::io(
         IoOperation::Delete {
             paths: vec![staged],
         },
-        Internal::BackupWritten,
-    );
-    if copied {
-        return delete;
+        move |_| Internal::StagedBackupDeleted { purpose, copied },
+    )
+}
+
+pub fn on_staged_backup_deleted(purpose: BackupPurpose, copied: bool, model: &mut Model) -> Cmd {
+    match (purpose, copied) {
+        (BackupPurpose::Auto, true) => finish_auto_backup(model),
+        (BackupPurpose::Auto, false) => auto_backup_private(model),
+        (BackupPurpose::Export, _) => export_db_private(model),
     }
-    delete.and(match purpose {
-        BackupPurpose::Auto => auto_backup_private(model),
-        BackupPurpose::Export => export_db_private(model),
-    })
 }

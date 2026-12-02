@@ -552,6 +552,9 @@ pub struct Model {
     pub widget_config: Option<WidgetConfiguring>,
     /// The temporary copy of a file being imported.
     pub import_path: Option<String>,
+    /// An automatic backup is running (`io_flows::auto_backup`): another
+    /// trigger is skipped until its last step answers.
+    pub auto_backup_running: bool,
     pub account: AccountState,
     pub sync: SyncState,
     /// Sync rounds started so far. Never reset (sign-out resets `sync`), so a
@@ -580,6 +583,7 @@ impl Default for Model {
             history_editor: false,
             widget_config: None,
             import_path: None,
+            auto_backup_running: false,
             account: AccountState::default(),
             sync: SyncState::default(),
             sync_rounds: 0,

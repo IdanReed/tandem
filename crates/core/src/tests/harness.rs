@@ -342,6 +342,28 @@ impl Shell {
         self.settle();
     }
 
+    /// Sends every event before running any command: they all arrive
+    /// before the first effect is answered (e.g. `Foreground` while the
+    /// store is still loading).
+    pub fn send_together(&mut self, events: Vec<Event>) {
+        for event in events {
+            let command = self.app.update(event, &mut self.model);
+            self.commands.push(command);
+        }
+        self.settle();
+    }
+
+    /// A launch with UI: `Start`, then the `Foreground` both shells send
+    /// when the app comes to the screen.
+    pub fn launch(mut self) -> Self {
+        let platform = self.platform.clone();
+        self.send_together(vec![
+            Event::App(AppEvent::Start { platform }),
+            Event::App(AppEvent::Foreground),
+        ]);
+        self
+    }
+
     pub fn view(&self) -> ViewModel {
         self.app.view(&self.model)
     }

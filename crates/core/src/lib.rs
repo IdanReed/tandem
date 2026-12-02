@@ -78,6 +78,17 @@ fn dispatch(event: Event, model: &mut Model) -> Command<Effect, Event> {
                 model.system_dark = dark;
                 return Command::done();
             }
+            // The cold start's resume: one is enough (one backup per resume).
+            e @ Event::App(AppEvent::Foreground) => {
+                if !model
+                    .queued
+                    .iter()
+                    .any(|q| matches!(q, Event::App(AppEvent::Foreground)))
+                {
+                    model.queued.push(e);
+                }
+                return Command::done();
+            }
             // Actions that can arrive on a cold start (a widget tap, a
             // notification button, a picked file, a background sync) wait
             // for the load.

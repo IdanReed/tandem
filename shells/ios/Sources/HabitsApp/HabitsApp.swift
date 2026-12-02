@@ -22,7 +22,10 @@ struct HabitsApp: App {
                     model.foreground()
                 }
         }
-        .onChange(of: phase) { _, phase in
+        // `initial`: a launch straight into the active phase is a resume too
+        // (the core runs upstream's onResume work, the automatic backup
+        // included, on Foreground).
+        .onChange(of: phase, initial: true) { _, phase in
             switch phase {
             case .active: model.foreground()
             case .background: BackgroundRefresh.schedule()

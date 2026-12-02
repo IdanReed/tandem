@@ -293,7 +293,6 @@ fn export_then_import_through_the_io_worker() {
         })
         .expect("the export is shared");
     assert!(path.contains("/a/Backups/Loop Habits Backup 2015-01-25 120000.db"));
-    // The startup auto-backup wrote one too (same second: same file).
     assert!(Path::new(&path).exists());
 
     // Another install imports it (the picked file is a temporary copy).

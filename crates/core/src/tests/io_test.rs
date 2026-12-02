@@ -7,7 +7,7 @@ use habits_domain::{Entry, Habit, PaletteColor};
 
 use super::harness::{DAY_MS, Shell, default_io};
 use crate::effects::{BackupFile, ImportStep, IoOperation, IoResult, PlatformOperation};
-use crate::event::{Event, ImportEvent, SettingKey, SettingsEvent};
+use crate::event::{AppEvent, Event, ImportEvent, SettingKey, SettingsEvent};
 use crate::io_flows::{BACKUPS_KEPT, backup_plan};
 use crate::strings;
 
@@ -246,20 +246,36 @@ fn backup_plan_keeps_five_and_writes_daily() {
     assert!(plan.write);
 }
 
-#[test]
-fn auto_backup_runs_on_start_and_resume() {
-    let (shell, _) = shell_with_short_habit();
-    let lists = shell
+fn lists(shell: &Shell) -> usize {
+    shell
         .io_log
         .iter()
         .filter(|op| matches!(op, IoOperation::ListBackups { dir } if dir == "/data/files/Backups"))
-        .count();
-    assert_eq!(lists, 1);
+        .count()
+}
+
+fn backups_written(shell: &Shell) -> usize {
+    shell
+        .io_log
+        .iter()
+        .filter(|op| matches!(
+            op,
+            IoOperation::ExportLoopDb { path, .. } if path.starts_with("/data/files/Backups/Loop Habits Backup ")
+        ))
+        .count()
+}
+
+/// Upstream runs `AutoBackup` from `ListHabitsActivity.onResume` only: a
+/// start without the app on screen (a widget tap, a notification, a
+/// background sync) makes no backup; a resume does.
+#[test]
+fn auto_backup_runs_on_resume() {
+    let (mut shell, _) = shell_with_short_habit();
+    assert_eq!(lists(&shell), 0, "a start alone is not a resume");
+    shell.send(Event::App(AppEvent::Foreground));
+    assert_eq!(lists(&shell), 1);
     // No backups listed (default handler): one is written.
-    assert!(shell.io_log.iter().any(|op| matches!(
-        op,
-        IoOperation::ExportLoopDb { path, .. } if path.starts_with("/data/files/Backups/Loop Habits Backup ")
-    )));
+    assert_eq!(backups_written(&shell), 1);
 
     // With a fresh one present and seven old ones, the old ones are pruned.
     let (mut shell, _) = shell_with_short_habit();
@@ -273,14 +289,69 @@ fn auto_backup_runs_on_start_and_resume() {
         other => default_io(other),
     });
     shell.io_log.clear();
-    shell.send(Event::App(crate::event::AppEvent::Foreground));
+    shell.send(Event::App(AppEvent::Foreground));
     assert!(shell.io_log.contains(&IoOperation::Delete {
         paths: vec!["/b/d6.db".to_owned(), "/b/d5.db".to_owned()]
     }));
-    assert!(
-        !shell
-            .io_log
-            .iter()
-            .any(|op| matches!(op, IoOperation::ExportLoopDb { .. }))
-    );
+    assert_eq!(backups_written(&shell), 0);
+}
+
+/// A cold start with the app on screen is one resume: the shell's
+/// `Foreground` comes with `Start` (before or after the store has loaded),
+/// and exactly one backup runs, as upstream's single `onResume`.
+#[test]
+fn a_cold_start_makes_one_backup() {
+    let mut fixtures = HabitFixtures::default();
+    let habit = fixtures.create_short_habit();
+
+    // `Foreground` while the store is loading: queued, run once loaded.
+    let shell = Shell::new()
+        .with_fixtures(&[&habit])
+        .not_first_run()
+        .launch();
+    assert_eq!((lists(&shell), backups_written(&shell)), (1, 1));
+
+    // `Foreground` after the load.
+    let mut shell = Shell::new()
+        .with_fixtures(&[&habit])
+        .not_first_run()
+        .start();
+    shell.send(Event::App(AppEvent::Foreground));
+    assert_eq!((lists(&shell), backups_written(&shell)), (1, 1));
+
+    // Several while loading still make one resume.
+    let mut shell = Shell::new().with_fixtures(&[&habit]).not_first_run();
+    let platform = shell.platform.clone();
+    shell.send_together(vec![
+        Event::App(AppEvent::Start { platform }),
+        Event::App(AppEvent::Foreground),
+        Event::App(AppEvent::Foreground),
+    ]);
+    assert_eq!((lists(&shell), backups_written(&shell)), (1, 1));
+}
+
+/// One automatic backup at a time: a resume while one runs is skipped, and
+/// the next resume after it ends runs again.
+#[test]
+fn a_resume_during_a_backup_starts_no_second_one() {
+    let (mut shell, _) = shell_with_short_habit();
+    shell.io_handler = Box::new(|op| match op {
+        IoOperation::ListBackups { .. } => None,
+        other => default_io(other),
+    });
+    shell.send(Event::App(AppEvent::Foreground));
+    shell.send(Event::App(AppEvent::Foreground));
+    assert_eq!(lists(&shell), 1, "the second resume is skipped");
+    assert_eq!(shell.io.len(), 1);
+
+    // The listing answers: the backup is written and the run ends.
+    shell.resolve_io(|_| IoResult::Backups(Vec::new()));
+    assert_eq!(backups_written(&shell), 1);
+    shell.send(Event::App(AppEvent::Foreground));
+    assert_eq!(lists(&shell), 2);
+
+    // A run that fails also ends.
+    shell.resolve_io(|_| IoResult::Failed("unreadable".to_owned()));
+    shell.send(Event::App(AppEvent::Foreground));
+    assert_eq!(lists(&shell), 3);
 }
