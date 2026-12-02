@@ -113,8 +113,13 @@ def align_rows(a: Image.Image, b: Image.Image) -> list[tuple[int | None, int | N
     replaced runs pair top-aligned; a longer replaced run's extra rows, and
     inserted or deleted runs, pair with None."""
     sa, sb = _row_signatures(a), _row_signatures(b)
+    # Blank rows (one grey level across) can't anchor a match, only extend
+    # one, so equal content lines up rather than equal gaps.
+    def blank(sig: bytes) -> bool:
+        return sig.count(sig[:1]) == len(sig)
+
     out: list[tuple[int | None, int | None]] = []
-    for op, i1, i2, j1, j2 in difflib.SequenceMatcher(None, sa, sb, autojunk=False).get_opcodes():
+    for op, i1, i2, j1, j2 in difflib.SequenceMatcher(blank, sa, sb, autojunk=False).get_opcodes():
         n = max(i2 - i1, j2 - j1)
         for k in range(n):
             ia = i1 + k if i1 + k < i2 else None

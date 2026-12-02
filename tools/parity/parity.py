@@ -32,6 +32,8 @@ from pathlib import Path
 
 from PIL import Image, ImageChops
 
+import report  # the sibling script: verdicts and tolerances
+
 
 def log(msg: str) -> None:
     print(msg, flush=True)
@@ -743,11 +745,14 @@ def capture(args: argparse.Namespace) -> None:
     cap.run(screens)
 
     apk_sha = hashlib.sha256(Path(args.apk).read_bytes()).hexdigest() if args.apk else None
+    for shot in cap.shots:
+        shot["apk_sha256"] = apk_sha
     manifest = {
         "app": app.name,
         "apk": args.apk,
         "apk_sha256": apk_sha,
         "source": args.source,
+        "only": args.only,
         "dataset": {k: v for k, v in dataset.items() if k != "habits"},
         "device": {"serial": args.serial, **observed},
         "screens_version": spec["version"],
@@ -760,6 +765,85 @@ def capture(args: argparse.Namespace) -> None:
     log(f"::: {n} PNGs in {out} ({manifest['seconds']}s)")
     if cap.unsettled:
         log(f"::: WARNING: {len(cap.unsettled)} shots never settled: {', '.join(cap.unsettled)}")
+
+
+def promote(args: argparse.Namespace) -> None:
+    """Makes a successful run (STAGED, from `capture --out`) the current set
+    DIR, keeping the one before as DIR.prev, then diffs the two into
+    DIR/determinism.json.
+
+    A complete run replaces DIR. A partial run (`--only`) is merged into a
+    copy of DIR instead: its screens' shots replace theirs and every other
+    shot is kept, so DIR always holds a complete set and only the recaptured
+    shots are compared, each against the previous complete capture of the
+    same screen. Each shot records the APK it was taken with; the diff says
+    whether both sides came from the same one (a determinism check) or not
+    (a change diff).
+    """
+    staged, cur = Path(args.staged), Path(args.dir)
+    prev = cur.with_name(cur.name + ".prev")
+    new = json.loads((staged / "manifest.json").read_text())
+    have_cur = (cur / "manifest.json").exists()
+    if new.get("only") and have_cur:
+        spec = json.loads(Path(args.screens).read_text())
+        order = {s["id"]: i for i, s in enumerate(spec["screens"])}
+        merged = cur.with_name(cur.name + ".merged")
+        if merged.exists():
+            shutil.rmtree(merged)
+        shutil.copytree(cur, merged)
+        base = json.loads((merged / "manifest.json").read_text())
+        redone = {s["screen"] for s in new["shots"]}
+        for shot in base["shots"]:
+            if shot["screen"] in redone and shot.get("file"):
+                (merged / shot["file"]).unlink(missing_ok=True)
+        for shot in new["shots"]:
+            if shot.get("file"):
+                shutil.copy2(staged / shot["file"], merged / shot["file"])
+        kept = [s for s in base["shots"] if s["screen"] not in redone]
+        base["shots"] = sorted(kept + new["shots"], key=lambda s: order.get(s["screen"], 1e9))
+        base["unsettled"] = [i for i in base.get("unsettled", [])
+                             if not any(s["id"] == i for s in new["shots"])] + new["unsettled"]
+        base.setdefault("merged", []).append({k: new.get(k) for k in (
+            "apk", "apk_sha256", "source", "only", "device", "seconds")} | {"screens": sorted(redone)})
+        (merged / "manifest.json").write_text(json.dumps(base, indent=2) + "\n")
+        shutil.rmtree(staged)
+        staged = merged
+        compared = [s for s in new["shots"] if s.get("file")]
+    else:
+        compared = [s for s in new["shots"] if s.get("file")]
+    if have_cur:
+        if prev.exists():
+            shutil.rmtree(prev)
+        cur.rename(prev)
+    staged.rename(cur)
+    log(f"::: {cur}: {'merged ' + str(len(compared)) + ' shots' if new.get('only') and have_cur else 'replaced'}")
+    if not have_cur:
+        return
+    old = {s["id"]: s for s in json.loads((prev / "manifest.json").read_text())["shots"]}
+    rows, counts, apks = [], {"identical": 0, "near_identical": 0, "match": 0, "different": 0}, set()
+    for shot in compared:
+        before = old.get(shot["id"])
+        if not before or not before.get("file"):
+            rows.append({"file": shot["file"], "status": "new"})
+            counts["different"] += 1
+            continue
+        apks.add(before.get("apk_sha256") == shot.get("apk_sha256"))
+        c = report.compare(Image.open(prev / before["file"]), Image.open(cur / shot["file"]))
+        v = c["verdict"] if c["verdict"] != "size_differs" else "different"
+        counts[v] += 1
+        if v != "identical":
+            rows.append({"file": shot["file"], "status": v, **c})
+    same_apk = apks == {True} if apks else None
+    kind = "determinism" if same_apk else "change diff (other APK)" if same_apk is False else "mixed APKs"
+    summary = {"a": str(prev), "b": str(cur), "compared": len(compared), "same_apk": same_apk,
+               **counts, "details": rows}
+    (cur / "determinism.json").write_text(json.dumps(summary, indent=2) + "\n")
+    log(f"::: {kind}: {len(compared)} shots vs the previous set: {counts['identical']} identical, "
+        f"{counts['near_identical']} near-identical, {counts['match']} match, "
+        f"{counts['different']} different")
+    for r in rows:
+        log(f"    {r['file']}: {r['status']}"
+            + (f" {r['visibly_differing']} visible px, bbox {r['visible_bbox']}" if r.get("same_size") else ""))
 
 
 CAPTURES = {"screen", "scroll", "cards", "slides"}
@@ -820,11 +904,17 @@ def main() -> None:
     c.add_argument("--fixtures", required=True, help="dir with dataset.json and the .db")
     c.add_argument("--out", required=True)
     c.add_argument("--only", help="regex over screen ids")
+    p = sub.add_parser("promote", help="make a staged run the current set; diff it against the last")
+    p.add_argument("--staged", required=True, help="the run's --out")
+    p.add_argument("--dir", required=True, help="the current set (upstream/ or ours/)")
+    p.add_argument("--screens", required=True)
     args = ap.parse_args()
     if args.cmd == "capture":
         capture(args)
     elif args.cmd == "validate":
         validate(args)
+    elif args.cmd == "promote":
+        promote(args)
 
 
 if __name__ == "__main__":

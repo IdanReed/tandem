@@ -416,21 +416,15 @@ let
         }
         trap stop_emulator EXIT
 
-        # Staged, then rotated only on success (as parity-shots-upstream).
+        # Staged, then promoted only on success (as parity-shots-upstream):
+        # a partial run (--only) merges into the complete set.
         out="$parity/ours"
         python3 "$repo/tools/parity/parity.py" capture --app ours --apk "$apk" \
           --source "$(git -C "$repo" rev-parse HEAD)" \
           --serial "$serial" --screens "$repo/tools/parity/screens.json" \
           --fixtures "$repo/fixtures/parity" --out "$out.new" "$@"
-        if [ -f "$out/manifest.json" ]; then
-          rm -rf "$out.prev"
-          mv "$out" "$out.prev"
-        fi
-        rm -rf "$out"
-        mv "$out.new" "$out"
-        if [ -f "$out.prev/manifest.json" ]; then
-          python3 "$repo/tools/parity/report.py" diff "$out.prev" "$out" --json "$out/determinism.json" || true
-        fi
+        python3 "$repo/tools/parity/parity.py" promote --staged "$out.new" --dir "$out" \
+          --screens "$repo/tools/parity/screens.json"
       '';
 
   app = drv: {

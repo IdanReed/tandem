@@ -123,7 +123,7 @@ let
     ${builtins.readFile (tools + "/emulator.sh")}
   '';
 
-  # Every run moves the previous set to <dir>.prev and diffs against it, so
+  # Every run keeps the previous set as <dir>.prev and diffs against it, so
   # each run doubles as a determinism check (DIR/determinism.json).
   shotsUpstream = mkScript "parity-shots-upstream" (runtimeInputs ++ [ python ]) ''
     ${runtimeEnv}
@@ -153,15 +153,10 @@ let
     python3 ${tools}/parity.py capture --app upstream --apk "$apk" --source ${upstream} \
       --serial "$serial" --screens ${tools}/screens.json --fixtures ${fixtures} \
       --out "$out.new" "$@"
-    if [ -f "$out/manifest.json" ]; then
-      rm -rf "$out.prev"
-      mv "$out" "$out.prev"
-    fi
-    rm -rf "$out"
-    mv "$out.new" "$out"
-    if [ -f "$out.prev/manifest.json" ]; then
-      python3 ${tools}/report.py diff "$out.prev" "$out" --json "$out/determinism.json"
-    fi
+    # A partial run (--only) is merged into the current set, so it stays
+    # complete; either way the previous set becomes $out.prev and the
+    # recaptured shots are diffed against it ($out/determinism.json).
+    python3 ${tools}/parity.py promote --staged "$out.new" --dir "$out" --screens ${tools}/screens.json
   '';
 
   report = mkScript "parity-report" [ python ] ''
