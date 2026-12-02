@@ -65,6 +65,10 @@ The orchestrator keeps this file up to date. It's the resume point after compact
 - iOS SDK: download Xcode_27.1.xip (free Apple ID), then `nix run .#ios-sdk-setup -- ~/Downloads/Xcode_27.1.xip`. Until then, iOS is compiled only through Swift-on-Linux tests.
 
 ## Log
+- 2026-12-01: M5 progress:
+  - GitHub repo IdanReed/tandem created (public), main + tags pushed. Forgejo idan/tandem in sync.
+  - Tag v0.1.0 pushed. The tag push didn't trigger Actions, so the workflow was dispatched by hand on v0.1.0 (run 46816581936).
+  - BBS step 15 runs in a separate worktree `~/local/projects/server/bbs-tandem` (branch `tandem` from forgejo/main), because the user's BBS checkout has 8 unpushed commits + a dirty file. Before any nrs-vm/nrs-vps, check that the user's unpushed commits wouldn't be rolled back or deployed.
 - 2026-12-01: R1 merged; main T1 757/757, T2 green (iOS SyncTests pass with per-checkout cache), T4 2000 seed 31: 0 mismatches; T3: BackupFolderTest flaky (timing of the post-picker backup) → R1 fixing. Proceeding with M5 server-side steps in parallel.
 - 2026-12-01: P2 merged. T2's iOS SyncTests failure on main was cross-worktree contamination: nix/ios.nix keeps $cache/target and $cache/swiftpm-linux under ~/.cache/habits-clone/ios, shared by all worktrees, and R1's Tandem build leaked into main's run (dev-oidc came up as `tandem`). Fix assigned to R1 Phase B (per-worktree cache dirs).
 - 2026-12-01: pushed main + tags to Forgejo `idan/tandem` (push-to-create; approved item 13). Gitleaks: no leaks in 183 commits. The GitHub push happens after the rename. Forgejo→GitHub push mirror needs a Forgejo UI token setup (optional, user); meanwhile both remotes are pushed directly.
