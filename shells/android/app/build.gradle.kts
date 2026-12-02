@@ -62,6 +62,12 @@ android {
         targetSdk = 37
         versionCode = 1
         versionName = "0.1.0"
+        // The ABIs libhabits_ffi.so is built for (crates/ffi/boltffi.toml).
+        // Without this a dependency's 32-bit .so's (androidx graphics-path)
+        // would let a 32-bit device install an app that can't load the core.
+        ndk {
+            abiFilters += listOf("arm64-v8a", "x86_64")
+        }
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // AppAuth's redirect receiver (PLAN §1: custom-scheme redirect).
