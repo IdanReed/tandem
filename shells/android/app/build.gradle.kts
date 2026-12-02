@@ -12,6 +12,8 @@ val viewModelFixtures: File = repoRoot.resolve("fixtures/viewmodels")
 val upstreamLoopDb: File = repoRoot.resolve("fixtures/upstream/loop.db")
 
 android {
+    // The Kotlin package (and R class) keep the working name; the installed
+    // app is applicationId's (PLAN §1: Tandem).
     namespace = "com.idanreed.habits"
     // Compose 1.13 requires 37.1+; the Nix SDK carries platform android-37.2.
     compileSdk {
@@ -23,7 +25,7 @@ android {
     ndkVersion = "28.2.13676358"
 
     defaultConfig {
-        applicationId = "com.idanreed.habits"
+        applicationId = "com.idanreed.tandem"
         minSdk = 28
         targetSdk = 37
         versionCode = 1
@@ -31,7 +33,7 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // AppAuth's redirect receiver (PLAN §1: custom-scheme redirect).
-        manifestPlaceholders["appAuthRedirectScheme"] = "com.idanreed.habits"
+        manifestPlaceholders["appAuthRedirectScheme"] = "com.idanreed.tandem"
     }
 
     buildTypes {

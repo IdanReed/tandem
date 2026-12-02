@@ -7,7 +7,7 @@
   screens comes from the core's ViewModel (docs/android.md).
 -->
 <resources>
-    <string name="app_name">Habits</string>
+    <string name="app_name">Tandem</string>
     <string name="reminder">Reminder</string>
     <string name="cancel">Cancel</string>
     <string name="more_options">More options</string>

@@ -429,11 +429,12 @@ class Upstream:
 
 
 class Ours:
-    """com.idanreed.habits debug build (shells/android, docs/android.md).
+    """com.idanreed.tandem debug build (shells/android, docs/android.md).
 
     The app keeps its data and preferences in the Rust core's store, so
     everything goes through a debug-only hook, `.debug.ParityReceiver`
-    (not exported; adbd is root):
+    (not exported; adbd is root). The app id is Tandem's, its classes keep the
+    `com.idanreed.habits` package, so components are named in full:
 
     - load_dataset: the .db is copied into the app with run-as, then
       imported through the app's own Loop .db import (`ImportEvent::FilePicked`,
@@ -452,8 +453,8 @@ class Ours:
     """
 
     name = "ours"
-    package = "com.idanreed.habits"
-    receiver = "com.idanreed.habits/.debug.ParityReceiver"
+    package = "com.idanreed.tandem"
+    receiver = "com.idanreed.tandem/com.idanreed.habits.debug.ParityReceiver"
     THEMES = Upstream.THEMES
 
     def __init__(self, dev: Device, dataset: dict, spec: dict):
@@ -540,7 +541,7 @@ class Ours:
             elif kind == "edit_new":
                 extras += f" --ez numerical {str(screen['habit_type'] == 'numerical').lower()}"
             self._hook("OPEN", extras)
-        out = self.dev.sh(f"am start -W -n {self.package}/.MainActivity")
+        out = self.dev.sh(f"am start -W -n {self.package}/com.idanreed.habits.MainActivity")
         if "Status: ok" not in out:
             raise AdbError(f"am start MainActivity failed: {out}")
 

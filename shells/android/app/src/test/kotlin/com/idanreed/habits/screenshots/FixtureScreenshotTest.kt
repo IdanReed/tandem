@@ -129,7 +129,7 @@ internal val handBuiltDialogs: Map<String, DialogVm> =
             DialogVm.TextInput(
                 title = "Sync server",
                 text = "http://habits.example.com",
-                hint = "https://habits.svc.idanreed.com",
+                hint = "https://tandem.svc.idanreed.com",
                 error = "Must be an https:// URL",
                 confirmLabel = "Save",
                 cancelLabel = "Cancel",

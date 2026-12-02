@@ -11,7 +11,7 @@ import java.net.URL;
 /**
  * A minimal browser for the sign-in e2e (docs/dev-oidc.md, "The browser
  * leg"): it loads the authorize URL without following redirects and hands
- * the {@code Location} ({@code com.idanreed.habits:/oauth2redirect?code=…})
+ * the {@code Location} ({@code com.idanreed.tandem:/oauth2redirect?code=…})
  * to whoever handles it, which is AppAuth's redirect receiver in the app.
  * dev-oidc answers a {@code login_hint} request with that redirect at once,
  * so no page is shown.
