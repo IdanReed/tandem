@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -56,11 +55,11 @@ import com.idanreed.habits.shared.EditVm
 import com.idanreed.habits.shared.Event
 import com.idanreed.habits.shared.PickerVm
 import com.idanreed.habits.shared.TextFieldVm
+import com.idanreed.habits.ui.common.FieldError
 import com.idanreed.habits.ui.common.Toolbar
 import com.idanreed.habits.ui.common.truncated
 import com.idanreed.habits.ui.theme.HabitsColors
 import com.idanreed.habits.ui.theme.LocalHabitsColors
-import com.idanreed.habits.ui.theme.Material
 import com.idanreed.habits.ui.theme.wholePx
 
 /**
@@ -274,12 +273,7 @@ private fun FormInput(
                 modifier = Modifier.fillMaxWidth().testTag(tag),
             )
         }
-        vm.error?.let { error ->
-            Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(painterResource(R.drawable.ic_error), null, tint = Material.errorRed, modifier = Modifier.size(16.dp))
-                Text(error, color = Material.errorRed, fontSize = 12.sp.wholePx, modifier = Modifier.padding(start = 4.dp).testTag("$tag-error"))
-            }
-        }
+        vm.error?.let { FieldError(it, "$tag-error") }
     }
 }
 

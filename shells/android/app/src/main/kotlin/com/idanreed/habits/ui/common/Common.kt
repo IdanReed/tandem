@@ -167,6 +167,19 @@ fun ToolbarOverflow(description: String, tag: String, onClick: () -> Unit) {
 }
 
 /**
+ * A validation error under a text field, as the edit form and the text
+ * dialogs show upstream's `EditText.setError` messages: the error icon and
+ * the message in red at 12 sp, 4 dp below the field.
+ */
+@Composable
+fun FieldError(error: String, tag: String, modifier: Modifier = Modifier) {
+    Row(modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Icon(painterResource(R.drawable.ic_error), null, tint = Material.errorRed, modifier = Modifier.size(16.dp))
+        Text(error, color = Material.errorRed, fontSize = 12.sp.wholePx, modifier = Modifier.padding(start = 4.dp).testTag(tag))
+    }
+}
+
+/**
  * Upstream `RingView`: a pie of [fraction] (rounded to [precision]) over a
  * 15%-alpha contrast100 track, with the centre punched out in [hole].
  */

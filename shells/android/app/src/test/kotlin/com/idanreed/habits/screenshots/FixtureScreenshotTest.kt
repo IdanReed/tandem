@@ -80,7 +80,7 @@ class FixtureScreenshotTest(private val case: String) {
                     "dialog__checkmark@dark",
                     "dialog__number@pureblack",
                 )
-            return (fixtures + themed).map { arrayOf(it) }
+            return (fixtures + themed + handBuiltDialogs.keys).map { arrayOf(it) }
         }
     }
 }
@@ -108,7 +108,7 @@ internal fun RenderFixture(name: String, theme: ThemeVm) {
                 "dialog" -> {
                     // Dialogs over the list they open from.
                     ListScreen(FixtureJson.load<ListVm>("list__habits"), none)
-                    DialogHost(FixtureJson.load<DialogVm>(name), none)
+                    DialogHost(handBuiltDialogs[name] ?: FixtureJson.load<DialogVm>(name), none)
                 }
                 "intro" -> IntroScreen(FixtureJson.load<IntroVm>(name), none)
                 "about" -> AboutScreen(FixtureJson.load<AboutVm>(name), none, openUrl = {})
@@ -117,6 +117,24 @@ internal fun RenderFixture(name: String, theme: ThemeVm) {
         }
     }
 }
+
+/**
+ * Dialog states no core fixture covers, built from the core's strings: the
+ * server URL dialog after a release build refused a plain-HTTP URL
+ * (`settings.rs` server URL dialog, `strings::SERVER_URL_HTTPS_ONLY`).
+ */
+internal val handBuiltDialogs: Map<String, DialogVm> =
+    mapOf(
+        "dialog__server_url_error" to
+            DialogVm.TextInput(
+                title = "Sync server",
+                text = "http://habits.example.com",
+                hint = "https://habits.svc.idanreed.com",
+                error = "Must be an https:// URL",
+                confirmLabel = "Save",
+                cancelLabel = "Cancel",
+            ),
+    )
 
 private fun syncFor(settings: String): SyncVm =
     FixtureJson.load(if (settings == "settings__signed_in") "sync__idle" else "sync__signed_out")

@@ -67,10 +67,12 @@ import com.idanreed.habits.shared.FrequencyPickerVm
 import com.idanreed.habits.shared.SnoozePickerViewModel
 import com.idanreed.habits.ui.common.AlertFrame
 import com.idanreed.habits.ui.common.DialogButton
+import com.idanreed.habits.ui.common.FieldError
 import com.idanreed.habits.ui.common.HabitsDialog
 import com.idanreed.habits.ui.common.dialogSecondaryText
 import com.idanreed.habits.ui.common.dialogText
 import com.idanreed.habits.ui.theme.LocalHabitsColors
+import com.idanreed.habits.ui.theme.Material
 import com.idanreed.habits.ui.theme.wholePx
 
 /** Every popup and picker the core can open (`ViewModel.dialog`). */
@@ -168,7 +170,10 @@ fun ColorPickerDialog(d: DialogVm.ColorPicker, onEvent: (Event) -> Unit, dismiss
     }
 }
 
-/** Upstream `CategoryDialog` and the server URL dialog. */
+/**
+ * Upstream `CategoryDialog` and the server URL dialog; a refused value comes
+ * back with its validation error under the field.
+ */
 @Composable
 fun TextInputDialog(d: DialogVm.TextInput, onEvent: (Event) -> Unit, dismiss: () -> Unit) {
     val colors = LocalHabitsColors.current
@@ -185,24 +190,32 @@ fun TextInputDialog(d: DialogVm.TextInput, onEvent: (Event) -> Unit, dismiss: ()
                     DialogButton(d.confirmLabel, "dialog-confirm", confirm),
                 ),
         ) {
-            TextField(
-                value = text,
-                onValueChange = { text = it },
-                singleLine = true,
-                placeholder = { Text(d.hint, color = colors.contrast60) },
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = { confirm() }),
-                colors =
-                    TextFieldDefaults.colors(
-                        focusedContainerColor = Color.Transparent,
-                        unfocusedContainerColor = Color.Transparent,
-                        focusedIndicatorColor = colors.accent,
-                        cursorColor = colors.accent,
-                        focusedTextColor = colors.dialogText,
-                        unfocusedTextColor = colors.dialogText,
-                    ),
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp).focusRequester(focus).testTag("text-input"),
-            )
+            Column(Modifier.padding(horizontal = 20.dp, vertical = 12.dp)) {
+                TextField(
+                    value = text,
+                    onValueChange = { text = it },
+                    singleLine = true,
+                    isError = d.error != null,
+                    placeholder = { Text(d.hint, color = colors.contrast60) },
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { confirm() }),
+                    colors =
+                        TextFieldDefaults.colors(
+                            focusedContainerColor = Color.Transparent,
+                            unfocusedContainerColor = Color.Transparent,
+                            errorContainerColor = Color.Transparent,
+                            focusedIndicatorColor = colors.accent,
+                            errorIndicatorColor = Material.errorRed,
+                            cursorColor = colors.accent,
+                            errorCursorColor = Material.errorRed,
+                            focusedTextColor = colors.dialogText,
+                            unfocusedTextColor = colors.dialogText,
+                            errorTextColor = colors.dialogText,
+                        ),
+                    modifier = Modifier.fillMaxWidth().focusRequester(focus).testTag("text-input"),
+                )
+                d.error?.let { FieldError(it, "text-input-error") }
+            }
         }
     }
 }
