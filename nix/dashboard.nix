@@ -56,11 +56,16 @@ let
       python
       pkgs.coreutils
       pkgs.curl
+      pkgs.git
     ];
     text = ''
       export PLAYWRIGHT_BROWSERS_PATH=${pkgs.playwright-driver.browsers}
       export PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS=true
-      out="''${1:-''${XDG_CACHE_HOME:-$HOME/.cache}/habits-clone/dashboard-shots}"
+      # Per checkout (sha256 of its path, 12 hex digits): worktrees' runs
+      # would otherwise overwrite each other's shots.
+      checkout=$(git rev-parse --show-toplevel 2>/dev/null || pwd)
+      key=$(printf '%s' "$checkout" | sha256sum | cut -c1-12)
+      out="''${1:-''${XDG_CACHE_HOME:-$HOME/.cache}/habits-clone/dashboard-shots/$key}"
       mkdir -p "$out"
       port=$(python3 -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')
       log=$(mktemp)
@@ -92,7 +97,7 @@ in
     dashboard-shots = {
       type = "app";
       program = lib.getExe shots;
-      meta.description = "Playwright screenshots of the dashboard demo into ~/.cache/habits-clone/dashboard-shots";
+      meta.description = "Playwright screenshots of the dashboard demo into ~/.cache/habits-clone/dashboard-shots/<checkout>";
     };
   };
 

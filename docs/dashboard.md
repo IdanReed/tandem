@@ -157,7 +157,9 @@ starts the demo with `--today 2026-11-30` and runs Playwright (Chromium from
 nixpkgs `playwright-driver.browsers`, Python bindings) over the overview and
 two detail pages (Meditate, yes/no; Read books, numerical), at 1280px and
 390px wide, light and dark: 12 full-page PNGs in
-`~/.cache/habits-clone/dashboard-shots/` (or `OUT_DIR`). It fails on any page
+`~/.cache/habits-clone/dashboard-shots/<checkout>/` (or `OUT_DIR`; `<checkout>`
+is the first 12 hex digits of the SHA-256 of the checkout's path, so worktrees
+don't overwrite each other's shots; the run prints the directory). It fails on any page
 error, console error, failed, off-origin or ≥400 request, on horizontal
 overflow, and on a calendar or punchcard that shows a cut column at its left
 edge, and it switches a score bucket to exercise the htmx swap. This is
