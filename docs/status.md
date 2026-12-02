@@ -73,6 +73,9 @@ The orchestrator keeps this file up to date. It's the resume point after compact
 - iOS SDK: download Xcode_27.1.xip (free Apple ID), then `nix run .#ios-sdk-setup -- ~/Downloads/Xcode_27.1.xip`. Until then, iOS is compiled only through Swift-on-Linux tests.
 
 ## Log
+- 2026-12-02:
+  - A watchdog-revived (unattended) session couldn't merge, commit or push: approvals aren't available headless. It left an uncommitted ledger note; the interactive session then merged R1 (214d63b, one backup per resume, core-17) and A1 (signed release build, keystore at ~/.config/habits-clone, cert SHA-256 BA:74:8B:…:2E:78).
+  - Lesson: the deadman revive can only report, not finish approval-gated steps.
 - 2026-12-01: BBS branch ready (step 15 done). Deploy (16) is BLOCKED on the user: nrs-* builds from the user's working copy, which has 10 unpushed commits and a failing sops check.
 - 2026-12-01: GHCR image published: ghcr.io/idanreed/tandem-server:0.1.0 @ sha256:fce32e2ac0f48b39a163e3e609829abbf5b91808fd9f8db1ea9c4422ee22fb0d (public, anonymous pull OK). Workflow run 46816581936 green (5 min).
 - 2026-12-01: M5 progress:
