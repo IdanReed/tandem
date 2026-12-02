@@ -21,6 +21,7 @@ import com.idanreed.habits.shared.Event
 import com.idanreed.habits.shared.SettingKey
 import java.io.File
 import java.util.regex.Pattern
+import kotlin.math.abs
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -38,6 +39,8 @@ import org.junit.runner.RunWith
  * backups are written there through `DocumentFile`, the newest five are kept,
  * and "Export full backup" lands there too.
  */
+private const val DAY_MS = 86_400_000L
+
 @RunWith(AndroidJUnit4::class)
 class BackupFolderTest {
     @get:Rule val compose = createEmptyComposeRule()
@@ -67,6 +70,10 @@ class BackupFolderTest {
     fun launch() {
         sh("rm -rf '$path'; mkdir -p '$path'\n")
         releaseGrants()
+        // The only automatic backups are the core's startup one (before a
+        // folder is picked) and the resume this test sends: coming back from
+        // the picker must not start another, unordered with the test's steps.
+        onMain { app.foregroundOnStart = false }
         resetApp()
         onMain { app.effects.platform.testInitialFolder = DocumentsContract.buildDocumentUri(authority, documentId) }
         Intents.init()
@@ -78,7 +85,10 @@ class BackupFolderTest {
     fun close() {
         scenario?.close()
         Intents.release()
-        onMain { app.effects.platform.testInitialFolder = null }
+        onMain {
+            app.effects.platform.testInitialFolder = null
+            app.foregroundOnStart = true
+        }
         releaseGrants()
         sh("rm -rf '$path'\n")
     }
@@ -90,8 +100,13 @@ class BackupFolderTest {
         button.click()
     }
 
-    private fun backups(): List<String> =
-        DocumentFile.fromTreeUri(targetContext, tree)!!.listFiles().mapNotNull { it.name }.sorted()
+    private fun folder(): DocumentFile = DocumentFile.fromTreeUri(targetContext, tree)!!
+
+    private fun backups(): List<String> = folder().listFiles().mapNotNull { it.name }.sorted()
+
+    /** Today's backup in the folder (not one the test seeded), if there is exactly one. */
+    private fun today(): String? =
+        backups().singleOrNull { it.startsWith("Loop Habits Backup ") && !it.contains("old-") }
 
     private fun summary(): String? =
         vm.settings?.sections?.flatMap { it.items }?.firstOrNull { it.key == SettingKey.PUBLICBACKUPFOLDER }?.summary
@@ -112,21 +127,33 @@ class BackupFolderTest {
         assertEquals(tree, grant.uri)
         assertTrue("read and write, kept across restarts", grant.isReadPermission && grant.isWritePermission)
 
-        // Coming back from the picker may already have run a backup. Let it
-        // finish, then start from seven old backups and an unrelated file.
-        Thread.sleep(3_000)
+        // Picking runs no backup (nothing resumed the app).
+        assertEquals(emptyList<String>(), backups())
+
+        // Seven old backups, one to seven days (and a minute) old, and an
+        // unrelated file.
         val seed =
             (1..7).joinToString("") { d ->
                 "touch -t \"\$(date -d @\$((\$(date +%s) - $d * 86400 - 60)) +%Y%m%d%H%M.%S)\" " +
                     "'$path/Loop Habits Backup old-$d.db'\n"
             }
-        sh("rm -f '$path'/*; echo keep > '$path/notes.txt'\n$seed")
+        sh("echo keep > '$path/notes.txt'\n$seed")
+        val now = System.currentTimeMillis()
+        for (d in 1..7) {
+            val age = now - folder().findFile("Loop Habits Backup old-$d.db")!!.lastModified()
+            val expected = d * DAY_MS + 60_000
+            assertTrue("old-$d is ${age}ms old, expected about ${expected}ms", abs(age - expected) < 30_000)
+        }
         assertEquals(8, backups().size)
 
         // A resume (upstream onResume → AutoBackup.run): the two oldest go
-        // and today's backup is written; notes.txt is left alone.
+        // and today's backup is written; notes.txt is left alone. Done when
+        // today's file is in the folder and its copy in the cache, which the
+        // core deletes after the folder's write returns, is gone.
         app.core.update(Event.App(AppEvent.Foreground))
-        compose.awaitCondition { backups().size == 7 && backups().none { it.endsWith("old-6.db") } }
+        compose.awaitCondition(30_000) {
+            today().let { it != null && !File(targetContext.cacheDir, "Backups/$it").exists() }
+        }
         val names = backups()
         assertEquals(
             listOf(
@@ -139,8 +166,9 @@ class BackupFolderTest {
             ),
             names.filter { it.contains("old-") || it == "notes.txt" },
         )
-        val today = names.single { it.startsWith("Loop Habits Backup ") && !it.contains("old-") }
-        val written = DocumentFile.fromTreeUri(targetContext, tree)!!.findFile(today)!!
+        assertEquals(7, names.size)
+        val today = today()!!
+        val written = folder().findFile(today)!!
         val header = targetContext.contentResolver.openInputStream(written.uri)!!.use { it.readBytes().copyOf(16) }
         assertArrayEquals("SQLite format 3\u0000".toByteArray(), header)
 

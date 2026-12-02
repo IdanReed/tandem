@@ -43,6 +43,20 @@ class HabitsApp : Application() {
     lateinit var core: Core
         private set
 
+    /**
+     * Tests: whether the process coming to the foreground sends
+     * `AppEvent.Foreground` (debug builds only). A test that needs exactly one
+     * resume turns it off and sends the event itself: returning from a system
+     * activity (a picker) would otherwise start another, unordered with the
+     * test's own steps.
+     */
+    @Volatile
+    var foregroundOnStart = true
+        set(value) {
+            check(BuildConfig.DEBUG) { "foregroundOnStart is a test hook" }
+            field = value
+        }
+
     override fun onCreate() {
         super.onCreate()
         effects =
@@ -68,7 +82,9 @@ class HabitsApp : Application() {
         ProcessLifecycleOwner.get().lifecycle.addObserver(
             object : DefaultLifecycleObserver {
                 // Upstream onResume: refresh, reminders, auto backup, widgets, and a sync.
-                override fun onStart(owner: LifecycleOwner) = core.update(Event.App(AppEvent.Foreground))
+                override fun onStart(owner: LifecycleOwner) {
+                    if (foregroundOnStart) core.update(Event.App(AppEvent.Foreground))
+                }
             },
         )
         SyncWorker.schedule(this)
