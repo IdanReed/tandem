@@ -80,6 +80,8 @@ pub const IMPORT_DATA_SUMMARY: &str =
 pub const EXPORT_AS_CSV_SUMMARY: &str = "Generates files that can be opened by spreadsheet software such as Microsoft Excel or OpenOffice Calc. This file cannot be imported back.";
 pub const EXPORT_FULL_BACKUP_SUMMARY: &str =
     "Generates a file that contains all your data. This file can be imported back.";
+pub const SELECT_PUBLIC_BACKUP_FOLDER: &str = "Select public backup folder";
+pub const NO_PUBLIC_BACKUP_FOLDER_SELECTED: &str = "No folder selected";
 pub const NIGHT_MODE: &str = "Dark theme";
 pub const USE_PURE_BLACK: &str = "Use pure black in dark theme";
 pub const PURE_BLACK_DESCRIPTION: &str = "Replaces gray backgrounds with pure black in dark theme. Reduces battery usage in phones with AMOLED display.";

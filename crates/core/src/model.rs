@@ -420,6 +420,16 @@ pub enum Pending {
     },
 }
 
+/// Why a `.db` backup goes to the public backup folder.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum BackupPurpose {
+    /// Upstream `AutoBackup`: on start and resume.
+    Auto,
+    /// Settings → "Export full backup" (upstream `ExportDBTask`): shared
+    /// afterwards.
+    Export,
+}
+
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct AccountState {
     /// The stored session was read (`Auth::Load` answered).

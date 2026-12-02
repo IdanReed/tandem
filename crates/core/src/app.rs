@@ -102,7 +102,21 @@ pub fn internal(event: Internal, model: &mut Model) -> Cmd {
         Internal::ImportFileDeleted(_) => Command::done(),
         Internal::Exported(r) => io_flows::on_exported(r, model),
         Internal::BackupsListed(r) => io_flows::on_backups_listed(r, model),
-        Internal::BackupWritten(_) => Command::done(),
+        Internal::BackupWritten(_) | Internal::BackupFolderPruned(_) => Command::done(),
+        Internal::BackupFolderPicked(r) => io_flows::on_backup_folder_picked(r, model),
+        Internal::BackupFolderListed { folder, result } => {
+            io_flows::on_backup_folder_listed(folder, result, model)
+        }
+        Internal::BackupStaged {
+            purpose,
+            folder,
+            result,
+        } => io_flows::on_backup_staged(purpose, folder, result, model),
+        Internal::BackupCopied {
+            purpose,
+            staged,
+            result,
+        } => io_flows::on_backup_copied(purpose, staged, result, model),
     }
 }
 

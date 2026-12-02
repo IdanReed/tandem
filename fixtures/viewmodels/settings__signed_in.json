@@ -162,6 +162,13 @@
           "summary": "Supports full backups exported by this app. See FAQ for more information.",
           "kind": "Action",
           "enabled": true
+        },
+        {
+          "key": "PublicBackupFolder",
+          "title": "Select public backup folder",
+          "summary": "/storage/emulated/0/Download",
+          "kind": "Action",
+          "enabled": true
         }
       ]
     },

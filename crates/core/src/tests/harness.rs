@@ -14,8 +14,8 @@ use habits_sync::{Change, HabitField, Hlc, ReplicaState, habit_changes, spread_k
 use crate::Habits;
 use crate::effects::{
     AuthOperation, AuthResult, AuthSession, Effect, IoOperation, IoResult, NotifyOperation,
-    PlatformOperation, Snapshot, StoreOperation, StoreResult, TimeOperation, TimeResult,
-    WidgetsOperation,
+    PlatformOperation, PlatformResult, Snapshot, StoreOperation, StoreResult, TimeOperation,
+    TimeResult, WidgetsOperation,
 };
 use crate::event::{AppEvent, Event, PlatformInfo, PlatformKind};
 use crate::model::Model;
@@ -205,6 +205,29 @@ pub fn default_io(op: &IoOperation) -> Option<IoResult> {
     }
 }
 
+type FolderHandler = Box<dyn FnMut(&PlatformOperation) -> Option<PlatformResult>>;
+
+/// The default public-folder answers: the picker is cancelled, the folder is
+/// empty, writes and deletes succeed.
+pub fn default_folder(op: &PlatformOperation) -> Option<PlatformResult> {
+    Some(match op {
+        PlatformOperation::PickFolder => PlatformResult::Picked { folder: None },
+        PlatformOperation::ListFolder { .. } => PlatformResult::Files { files: Vec::new() },
+        _ => PlatformResult::Done,
+    })
+}
+
+/// The platform operations the shell answers.
+fn is_platform_request(op: &PlatformOperation) -> bool {
+    matches!(
+        op,
+        PlatformOperation::PickFolder
+            | PlatformOperation::ListFolder { .. }
+            | PlatformOperation::WriteToFolder { .. }
+            | PlatformOperation::DeleteFromFolder { .. }
+    )
+}
+
 pub struct Shell {
     pub app: Habits,
     pub model: Model,
@@ -230,7 +253,11 @@ pub struct Shell {
     /// Park `Auth::Load` instead of answering it (a slow keystore at start).
     pub park_auth_load: bool,
     pub parked_auth: Vec<Request<AuthOperation>>,
+    /// Every platform operation, answered ones included.
     pub platform_log: Vec<PlatformOperation>,
+    /// Answers the folder requests; `None` parks one in `parked_platform`.
+    pub folder_handler: FolderHandler,
+    pub parked_platform: Vec<Request<PlatformOperation>>,
     pub notify_log: Vec<NotifyOperation>,
     pub widgets_log: Vec<WidgetsOperation>,
     pub renders: usize,
@@ -274,6 +301,8 @@ impl Shell {
             park_auth_load: false,
             parked_auth: Vec::new(),
             platform_log: Vec::new(),
+            folder_handler: Box::new(default_folder),
+            parked_platform: Vec::new(),
             notify_log: Vec::new(),
             widgets_log: Vec::new(),
             renders: 0,
@@ -396,7 +425,15 @@ impl Shell {
                 request.resolve(output).expect("auth request resolves");
             }
             Effect::Notify(request) => self.notify_log.push(request.operation),
-            Effect::Platform(request) => self.platform_log.push(request.operation),
+            Effect::Platform(mut request) => {
+                self.platform_log.push(request.operation.clone());
+                if is_platform_request(&request.operation) {
+                    match (self.folder_handler)(&request.operation) {
+                        Some(output) => request.resolve(output).expect("platform request resolves"),
+                        None => self.parked_platform.push(request),
+                    }
+                }
+            }
             Effect::Widgets(request) => self.widgets_log.push(request.operation),
         }
     }
@@ -465,6 +502,18 @@ impl Shell {
         for mut request in std::mem::take(&mut self.io) {
             let output = respond(&request.operation);
             request.resolve(output).expect("io request resolves");
+        }
+        self.settle();
+    }
+
+    /// Answers every parked platform request with `respond`, then settles.
+    pub fn resolve_platform(
+        &mut self,
+        mut respond: impl FnMut(&PlatformOperation) -> PlatformResult,
+    ) {
+        for mut request in std::mem::take(&mut self.parked_platform) {
+            let output = respond(&request.operation);
+            request.resolve(output).expect("platform request resolves");
         }
         self.settle();
     }

@@ -5,7 +5,7 @@ use crux_core::Command;
 
 use crate::effects::{
     AuthOperation, AuthResult, Effect, IoOperation, IoResult, NotifyOperation, PlatformOperation,
-    StoreOperation, StoreResult, TimeOperation, TimeResult, WidgetsOperation,
+    PlatformResult, StoreOperation, StoreResult, TimeOperation, TimeResult, WidgetsOperation,
 };
 use crate::event::{Event, Internal, TimerKind};
 use crate::model::{Model, Pending};
@@ -19,7 +19,15 @@ pub fn store(
     Command::request_from_shell(op).then_send(move |r| Event::internal(then(r)))
 }
 
-pub fn io(op: IoOperation, then: fn(IoResult) -> Internal) -> Cmd {
+pub fn io(op: IoOperation, then: impl FnOnce(IoResult) -> Internal + Send + 'static) -> Cmd {
+    Command::request_from_shell(op).then_send(move |r| Event::internal(then(r)))
+}
+
+/// A platform operation the shell answers (the public backup folder's).
+pub fn platform_request(
+    op: PlatformOperation,
+    then: impl FnOnce(PlatformResult) -> Internal + Send + 'static,
+) -> Cmd {
     Command::request_from_shell(op).then_send(move |r| Event::internal(then(r)))
 }
 

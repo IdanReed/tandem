@@ -3,6 +3,7 @@
 //! and the view-model fixtures.
 
 mod app_test;
+mod backup_folder_test;
 mod commands_test;
 mod edit_habit_test;
 mod fixtures_test;

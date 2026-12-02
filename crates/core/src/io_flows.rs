@@ -8,10 +8,13 @@ use habits_domain::list::{self, Order};
 
 use crate::cmd::{self, Cmd};
 use crate::edits;
-use crate::effects::{BackupFile, HabitWithEntries, IoOperation, IoResult, PlatformOperation};
+use crate::effects::{
+    BackupFile, HabitWithEntries, IoOperation, IoResult, PlatformOperation, PlatformResult,
+    is_backup_name,
+};
 use crate::event::{ImportEvent, Internal};
 use crate::format;
-use crate::model::{LocalEdit, Model, Mutation, Pending};
+use crate::model::{BackupPurpose, LocalEdit, Model, Mutation, Now, Pending};
 use crate::strings;
 
 /// Upstream `AutoBackup.run(keep = 5)`.
@@ -106,14 +109,28 @@ pub fn request_export_db() -> Cmd {
     cmd::now(Pending::ExportDb)
 }
 
+/// Upstream `ExportDBTask`: into the public backup folder when one is
+/// picked, else the app's `Backups` directory; then shared.
 pub fn export_db(model: &mut Model) -> Cmd {
+    match model.prefs.public_backup_folder() {
+        Some(folder) => stage_backup(BackupPurpose::Export, folder, model),
+        None => export_db_private(model),
+    }
+}
+
+/// Upstream `DatabaseUtils.saveDatabaseCopy`'s file name.
+fn backup_name(now: Now) -> String {
+    format!(
+        "Loop Habits Backup {}.db",
+        format::backup_timestamp(now.epoch_ms, now.utc_offset_ms)
+    )
+}
+
+fn export_db_private(model: &mut Model) -> Cmd {
     let (Some(dir), Some(now)) = (backups_dir(model), model.now) else {
         return cmd::message(strings::COULD_NOT_EXPORT);
     };
-    let path = format!(
-        "{dir}/Loop Habits Backup {}.db",
-        format::backup_timestamp(now.epoch_ms, now.utc_offset_ms)
-    );
+    let path = format!("{dir}/{}", backup_name(now));
     cmd::io(
         IoOperation::ExportLoopDb {
             path,
@@ -188,8 +205,23 @@ pub fn on_exported(result: IoResult, model: &mut Model) -> Cmd {
 // ── automatic backups ──
 
 /// Upstream `AutoBackup.run` (on every resume): list the backups, then
-/// [`backup_plan`].
+/// [`backup_plan`]. In the public backup folder when one is picked
+/// (`runInPublicDir`), else in the app's `Backups` directory
+/// (`runInPrivateDir`), which is also where a backup goes when the folder
+/// can't be used.
 pub fn auto_backup(model: &mut Model) -> Cmd {
+    match model.prefs.public_backup_folder() {
+        Some(folder) => cmd::platform_request(
+            PlatformOperation::ListFolder {
+                folder: folder.clone(),
+            },
+            move |result| Internal::BackupFolderListed { folder, result },
+        ),
+        None => auto_backup_private(model),
+    }
+}
+
+fn auto_backup_private(model: &mut Model) -> Cmd {
     match backups_dir(model) {
         Some(dir) => cmd::io(IoOperation::ListBackups { dir }, Internal::BackupsListed),
         None => Command::done(),
@@ -235,17 +267,162 @@ pub fn on_backups_listed(result: IoResult, model: &mut Model) -> Cmd {
         ));
     }
     if plan.write {
-        let path = format!(
-            "{dir}/Loop Habits Backup {}.db",
-            format::backup_timestamp(now.epoch_ms, now.utc_offset_ms)
-        );
         commands.push(cmd::io(
             IoOperation::ExportLoopDb {
-                path,
+                path: format!("{dir}/{}", backup_name(now)),
                 habits: backup_habits(model),
             },
             Internal::BackupWritten,
         ));
     }
     Command::all(commands)
+}
+
+// ── the public backup folder ──
+
+/// Settings → "Select public backup folder" (upstream
+/// `ACTION_OPEN_DOCUMENT_TREE`).
+pub fn request_pick_backup_folder() -> Cmd {
+    cmd::platform_request(PlatformOperation::PickFolder, Internal::BackupFolderPicked)
+}
+
+/// The picked folder replaces the previous one; a cancelled pick changes
+/// nothing (upstream returns on `data?.data == null`).
+pub fn on_backup_folder_picked(result: PlatformResult, model: &mut Model) -> Cmd {
+    if let PlatformResult::Picked {
+        folder: Some(folder),
+    } = result
+        && !folder.token.is_empty()
+    {
+        model
+            .prefs
+            .set_public_backup_folder(&folder.token, &folder.label);
+    }
+    Command::done()
+}
+
+/// Where a backup for the public folder is written before the shell copies
+/// it there (the core writes `.db` files to paths only).
+fn staging_dir(model: &Model) -> Option<String> {
+    model
+        .platform
+        .as_ref()
+        .map(|p| format!("{}/Backups", p.cache_dir))
+}
+
+/// `runInPublicDir`: the folder's `Loop Habits Backup *.db` files, planned
+/// as the app's directory is. A folder that can't be listed falls back to
+/// the app's directory.
+pub fn on_backup_folder_listed(folder: String, result: PlatformResult, model: &mut Model) -> Cmd {
+    let PlatformResult::Files { files } = result else {
+        return auto_backup_private(model);
+    };
+    let Some(now) = model.now else {
+        return Command::done();
+    };
+    let backups: Vec<BackupFile> = files
+        .into_iter()
+        .filter(|f| is_backup_name(&f.name))
+        .map(|f| BackupFile {
+            path: f.name,
+            modified_ms: f.modified_ms,
+        })
+        .collect();
+    let plan = backup_plan(&backups, now.epoch_ms, BACKUPS_KEPT);
+    let mut commands = Vec::new();
+    if !plan.delete.is_empty() {
+        commands.push(cmd::platform_request(
+            PlatformOperation::DeleteFromFolder {
+                folder: folder.clone(),
+                names: plan.delete,
+            },
+            Internal::BackupFolderPruned,
+        ));
+    }
+    if plan.write {
+        commands.push(stage_backup(BackupPurpose::Auto, folder, model));
+    }
+    Command::all(commands)
+}
+
+/// Writes the backup to the staging directory, for the shell to copy.
+fn stage_backup(purpose: BackupPurpose, folder: String, model: &mut Model) -> Cmd {
+    let (Some(dir), Some(now)) = (staging_dir(model), model.now) else {
+        return match purpose {
+            BackupPurpose::Auto => auto_backup_private(model),
+            BackupPurpose::Export => export_db_private(model),
+        };
+    };
+    cmd::io(
+        IoOperation::ExportLoopDb {
+            path: format!("{dir}/{}", backup_name(now)),
+            habits: backup_habits(model),
+        },
+        move |result| Internal::BackupStaged {
+            purpose,
+            folder,
+            result,
+        },
+    )
+}
+
+pub fn on_backup_staged(
+    purpose: BackupPurpose,
+    folder: String,
+    result: IoResult,
+    model: &mut Model,
+) -> Cmd {
+    let _ = model;
+    let IoResult::Written { path } = result else {
+        // The app's own storage failed; the folder wouldn't help.
+        return match purpose {
+            BackupPurpose::Auto => Command::done(),
+            BackupPurpose::Export => cmd::message(strings::COULD_NOT_EXPORT),
+        };
+    };
+    let name = path.rsplit('/').next().unwrap_or(&path).to_owned();
+    cmd::platform_request(
+        PlatformOperation::WriteToFolder {
+            folder,
+            source_path: path.clone(),
+            name,
+            mime_type: DB_MIME.to_owned(),
+        },
+        move |result| Internal::BackupCopied {
+            purpose,
+            staged: path,
+            result,
+        },
+    )
+}
+
+/// The copy is in the folder: an automatic backup's staged file goes; an
+/// export shares it (upstream shares the folder's copy). A copy that
+/// failed is written to the app's directory instead, as without a folder.
+pub fn on_backup_copied(
+    purpose: BackupPurpose,
+    staged: String,
+    result: PlatformResult,
+    model: &mut Model,
+) -> Cmd {
+    let copied = result == PlatformResult::Done;
+    if copied && purpose == BackupPurpose::Export {
+        return cmd::platform(PlatformOperation::ShareFile {
+            path: staged,
+            mime_type: DB_MIME.to_owned(),
+        });
+    }
+    let delete = cmd::io(
+        IoOperation::Delete {
+            paths: vec![staged],
+        },
+        Internal::BackupWritten,
+    );
+    if copied {
+        return delete;
+    }
+    delete.and(match purpose {
+        BackupPurpose::Auto => auto_backup_private(model),
+        BackupPurpose::Export => export_db_private(model),
+    })
 }

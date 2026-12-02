@@ -69,7 +69,13 @@ pub mod keys {
     pub const UNKNOWN_ENABLED: &str = "pref_unknown_enabled";
     pub const FIRST_WEEKDAY: &str = "pref_first_weekday";
     pub const SNOOZE_INTERVAL: &str = "pref_snooze_interval";
+    /// Upstream `SettingsFragment`'s key: the picked folder's token (on
+    /// Android, the tree URI string, as upstream stores it).
+    pub const PUBLIC_BACKUP_FOLDER: &str = "publicBackupFolder";
     // Beyond upstream.
+    /// The picked folder's display name (upstream derives it from the URI
+    /// each time; here the shell names it when picked).
+    pub const PUBLIC_BACKUP_FOLDER_LABEL: &str = "publicBackupFolderLabel";
     pub const SYNC_SERVER_URL: &str = "pref_sync_server_url";
     pub const AUTH_ISSUER: &str = "pref_auth_issuer";
     pub const AUTH_CLIENT_ID: &str = "pref_auth_client_id";
@@ -80,7 +86,7 @@ pub mod keys {
     pub const WIDGETS: &str = "pref_widgets";
 
     /// Every key the core reads at startup (`Store::Load { pref_keys }`).
-    pub const ALL: [&str; 32] = [
+    pub const ALL: [&str; 34] = [
         DEFAULT_HABIT_COLOR,
         DEFAULT_ORDER,
         DEFAULT_SECONDARY_ORDER,
@@ -107,6 +113,8 @@ pub mod keys {
         UNKNOWN_ENABLED,
         FIRST_WEEKDAY,
         SNOOZE_INTERVAL,
+        PUBLIC_BACKUP_FOLDER,
+        PUBLIC_BACKUP_FOLDER_LABEL,
         SYNC_SERVER_URL,
         AUTH_ISSUER,
         AUTH_CLIENT_ID,
@@ -480,6 +488,25 @@ impl Prefs {
         self.get_string(keys::SNOOZE_INTERVAL, "15")
             .parse()
             .unwrap_or(15)
+    }
+
+    /// Upstream `getString("publicBackupFolder", null)`: the folder token,
+    /// `None` until a folder is picked.
+    pub fn public_backup_folder(&self) -> Option<String> {
+        Some(self.get_string(keys::PUBLIC_BACKUP_FOLDER, "")).filter(|t| !t.is_empty())
+    }
+
+    /// What Settings shows for the picked folder: its label, else the token
+    /// (upstream shows the URI string when it can't make a path of it).
+    pub fn public_backup_folder_label(&self) -> Option<String> {
+        let token = self.public_backup_folder()?;
+        let label = self.get_string(keys::PUBLIC_BACKUP_FOLDER_LABEL, "");
+        Some(if label.is_empty() { token } else { label })
+    }
+
+    pub fn set_public_backup_folder(&mut self, token: &str, label: &str) {
+        self.put_string(keys::PUBLIC_BACKUP_FOLDER, token);
+        self.put_string(keys::PUBLIC_BACKUP_FOLDER_LABEL, label);
     }
 
     // ── beyond upstream ──

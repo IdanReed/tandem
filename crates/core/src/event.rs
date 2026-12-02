@@ -8,8 +8,8 @@
 use facet::Facet;
 use serde::{Deserialize, Serialize};
 
-use crate::effects::{AuthResult, IoResult, StoreResult, TimeResult};
-use crate::model::{Pending, RoundTag};
+use crate::effects::{AuthResult, IoResult, PlatformResult, StoreResult, TimeResult};
+use crate::model::{BackupPurpose, Pending, RoundTag};
 use crate::sync::{HttpOutcome, TokenResponse};
 use crate::views::show::ShowMenuAction;
 use crate::views::widgets::WidgetKind;
@@ -314,6 +314,9 @@ pub enum SettingKey {
     SignIn,
     SignOut,
     SyncNow,
+    /// Upstream's Database › "Select public backup folder"
+    /// (`publicBackupFolder`). Last, so the other keys keep their indices.
+    PublicBackupFolder,
 }
 
 #[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -477,4 +480,23 @@ pub enum Internal {
     Exported(IoResult),
     BackupsListed(IoResult),
     BackupWritten(IoResult),
+    // The public backup folder.
+    BackupFolderPicked(PlatformResult),
+    BackupFolderListed {
+        folder: String,
+        result: PlatformResult,
+    },
+    BackupFolderPruned(PlatformResult),
+    /// A backup written to the cache, to be copied into `folder`.
+    BackupStaged {
+        purpose: BackupPurpose,
+        folder: String,
+        result: IoResult,
+    },
+    /// The staged copy at `staged`, copied (or not) into the folder.
+    BackupCopied {
+        purpose: BackupPurpose,
+        staged: String,
+        result: PlatformResult,
+    },
 }

@@ -154,6 +154,15 @@ pub struct BackupFile {
     pub modified_ms: i64,
 }
 
+/// Upstream `AutoBackup`'s `^Loop Habits Backup .+\.db$`: the files
+/// automatic backups count and prune, in the app's directory
+/// (`IoOperation::ListBackups`) and in a public folder.
+pub fn is_backup_name(name: &str) -> bool {
+    name.strip_prefix("Loop Habits Backup ")
+        .and_then(|rest| rest.strip_suffix(".db"))
+        .is_some_and(|middle| !middle.is_empty())
+}
+
 impl Operation for IoOperation {
     type Output = IoResult;
 }
@@ -281,10 +290,68 @@ pub enum PlatformOperation {
     Haptic,
     /// Android: the reminder channel's system settings.
     OpenNotificationSettings,
+
+    // The public backup folder (upstream's `publicBackupFolder`). Unlike the
+    // operations above, these four are requests: answer each with a
+    // `PlatformResult`. `folder` is the token `PickFolder` answered with,
+    // opaque to the core.
+    /// The system folder picker. Keep access to the picked folder across
+    /// restarts (Android: a persisted tree URI permission; iOS: a
+    /// security-scoped bookmark), then answer `Picked` (`folder: None` when
+    /// cancelled).
+    PickFolder,
+    /// The folder's files: `Files`, or `Failed` when the folder can't be read
+    /// (permission revoked, folder gone).
+    ListFolder {
+        folder: String,
+    },
+    /// Copy the file at `source_path` into the folder as `name`: `Done`, or
+    /// `Failed`.
+    WriteToFolder {
+        folder: String,
+        source_path: String,
+        name: String,
+        mime_type: String,
+    },
+    /// Delete files from the folder by name (missing ones are ignored):
+    /// `Done`, or `Failed`.
+    DeleteFromFolder {
+        folder: String,
+        names: Vec<String>,
+    },
+}
+
+/// A folder the user picked: `token` is how the shell finds it again
+/// (Android: the tree URI; iOS: a bookmark), `label` what Settings shows
+/// (upstream: the folder's path).
+#[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+pub struct PickedFolder {
+    pub token: String,
+    pub label: String,
+}
+
+/// A file in a picked folder.
+#[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+pub struct FolderFile {
+    pub name: String,
+    /// Last modified (epoch ms).
+    pub modified_ms: i64,
+}
+
+/// The answer to the folder requests (`PickFolder`, `ListFolder`,
+/// `WriteToFolder`, `DeleteFromFolder`). The other platform operations are
+/// never answered.
+#[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+#[repr(C)]
+pub enum PlatformResult {
+    Picked { folder: Option<PickedFolder> },
+    Files { files: Vec<FolderFile> },
+    Done,
+    Failed { message: String },
 }
 
 impl Operation for PlatformOperation {
-    type Output = ();
+    type Output = PlatformResult;
 }
 
 // ──────────────────────────── Widgets (shell) ────────────────────────────

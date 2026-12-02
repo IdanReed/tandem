@@ -71,6 +71,7 @@ pub fn update(event: SettingsEvent, model: &mut Model) -> Cmd {
         SettingKey::ExportDb => return io_flows::request_export_db(),
         SettingKey::ExportCsv => return io_flows::request_export_csv_all(model),
         SettingKey::ImportData => return io_flows::request_import(),
+        SettingKey::PublicBackupFolder => return io_flows::request_pick_backup_folder(),
         SettingKey::Help => {
             return cmd::platform(PlatformOperation::OpenUrl {
                 url: HELP_URL.to_owned(),
@@ -398,6 +399,14 @@ pub fn view(model: &Model) -> SettingsVm {
                 SettingKey::ImportData,
                 strings::IMPORT_DATA,
                 strings::IMPORT_DATA_SUMMARY,
+            ),
+            // `updatePublicBackupFolderSummary`.
+            action(
+                SettingKey::PublicBackupFolder,
+                strings::SELECT_PUBLIC_BACKUP_FOLDER,
+                &prefs
+                    .public_backup_folder_label()
+                    .unwrap_or_else(|| strings::NO_PUBLIC_BACKUP_FOLDER_SELECTED.to_owned()),
             ),
         ],
     });

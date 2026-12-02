@@ -271,7 +271,17 @@ fn cases() -> Vec<(String, String)> {
     }));
     c.add("dialog__auth_server", &debug.view().dialog);
 
-    let mut signed_in = Shell::new().not_first_run();
+    // With a public backup folder picked (the signed-out one has none).
+    let mut signed_in = Shell::new()
+        .not_first_run()
+        .with_pref(
+            crate::prefs::keys::PUBLIC_BACKUP_FOLDER,
+            "content://com.android.externalstorage.documents/tree/primary%3ADownload",
+        )
+        .with_pref(
+            crate::prefs::keys::PUBLIC_BACKUP_FOLDER_LABEL,
+            "/storage/emulated/0/Download",
+        );
     signed_in.stored_session = Some(session());
     let mut signed_in = signed_in.start();
     signed_in.resolve_http(|_| {

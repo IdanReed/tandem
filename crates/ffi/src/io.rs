@@ -5,16 +5,10 @@
 
 use std::{fs, path::Path};
 
+pub use habits_core::effects::is_backup_name;
 use habits_core::effects::{BackupFile, HabitWithEntries, ImportStep, IoOperation, IoResult};
 use habits_domain::{Clock, ComputedHabit, EntryList, Habit, recompute};
 use habits_io::HabitChange;
-
-/// Upstream `AutoBackup`'s `^Loop Habits Backup .+\.db$`.
-pub fn is_backup_name(name: &str) -> bool {
-    name.strip_prefix("Loop Habits Backup ")
-        .and_then(|rest| rest.strip_suffix(".db"))
-        .is_some_and(|middle| !middle.is_empty())
-}
 
 fn entry_lists(habits: &[HabitWithEntries]) -> Vec<(Habit, EntryList)> {
     habits
