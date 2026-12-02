@@ -21,6 +21,7 @@ The orchestrator keeps this file up to date. It's the resume point after compact
 | M3 C1 Android infra + list/edit/settings/account | agent | merged | done | all screens/dialogs; AppAuth+Keystore; AlarmManager per DST contract; WorkManager; 14+3 instrumented incl. sign-in e2e with server check; parity ours 122 PNGs; deviations android-2..4 |
 | T5 parity review | agent | merged | done | docs/parity-review.md: data identical everywhere; 38/38 screens have chrome/styling defects (D1–D16); cards 27 exact + 33 acceptable + 22 defects. D2/D4 routed to F3; the rest → polish track P2 after F3 |
 | F4 cleartext gate (core/iOS/Android) + About links | agent | merged | done | https-only outside debug at core/iOS/Android; release plist without ATS exception; About = attribution + source; deviations sync-2, core-13. T2 743/743, T3 green on its branch |
+| R1 Tandem rename + D3 public backup folder | agent | worktree | in progress | Phase A (non-Android) now; Phase B (Android) after P2 merges, orchestrator notifies |
 | P2 Android parity polish D1,D3,D5–D16 + harness | agent | worktree | in progress | re-capture + re-review section in docs/parity-review.md |
 | M4 review (post-m2 crates + Android/iOS security) | agent | read-only | done | 1 finding: iOS release allows cleartext sync (NSAllowsLocalNetworking + no scheme gate on Server URL). Everything else sound (server-id rotation, azp/scope, logging, DST cache, Keystore, exported components, PendingIntents, Keychain, App Group) |
 | F3 core gaps (1)–(11) + shell updates | agent | merged | done | + D2/D4; T1 739/739, T2, T3 green on main; goldens: only intended settings/about changes |
@@ -64,6 +65,7 @@ The orchestrator keeps this file up to date. It's the resume point after compact
 - iOS SDK: download Xcode_27.1.xip (free Apple ID), then `nix run .#ios-sdk-setup -- ~/Downloads/Xcode_27.1.xip`. Until then, iOS is compiled only through Swift-on-Linux tests.
 
 ## Log
+- 2026-12-01: pushed main + tags to Forgejo `idan/tandem` (push-to-create; approved item 13). Gitleaks: no leaks in 183 commits. The GitHub push happens after the rename. Forgejo→GitHub push mirror needs a Forgejo UI token setup (optional, user); meanwhile both remotes are pushed directly.
 - 2026-12-01: User chose **Tandem**, D3 yes, partner later. Autonomous run approved, with deadman re-armed. Plan:
   1. Merge P2.
   2. Rename track (Tandem ids everywhere user-facing) + D3.
